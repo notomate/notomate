@@ -111,8 +111,8 @@ const CollabIllustration: React.FC<{ className?: string }> = ({ className }) => 
             </div>
 
             {/* Floating: calendar */}
-            <motion.div {...float(0)} className="absolute -top-40 -left-2">
-                <MiniCalendar className="w-44" />
+            <motion.div {...float(0)} className="absolute -top-10 -left-8">
+                <MiniCalendar />
             </motion.div>
 
             {/* Floating: map */}

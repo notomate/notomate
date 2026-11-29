@@ -8,42 +8,15 @@ const Bar: React.FC<{ className?: string }> = ({ className = "" }) => (
     <div className={`h-2 rounded-full bg-neutral-200 dark:bg-neutral-700 ${className}`} />
 );
 
-// Day index (0-based, within a 5×7 month grid) → event chip colour.
-const EVENTS: Record<number, string> = {
-    3: "bg-primary-300 dark:bg-primary-600",
-    9: "bg-amber-300 dark:bg-amber-500/70",
-    17: "bg-sky-300 dark:bg-sky-500/70",
-    18: "bg-sky-300 dark:bg-sky-500/70",
-    25: "bg-rose-300 dark:bg-rose-500/70",
-};
-const TODAY = 12;
-
-/** A small month view, echoing the app's calendar page. */
+/** A single calendar event: an icon and a line of placeholder text. */
 export const MiniCalendar: React.FC<{ className?: string }> = ({ className = "" }) => (
-    <div className={`${floatingCard} p-3 space-y-2 ${className}`}>
-        <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-md bg-primary-50 dark:bg-primary-900 flex items-center justify-center">
-                <Calendar className="!w-3.5 !h-3.5 text-primary dark:text-primary-300" />
-            </span>
-            <Bar className="w-14" />
-        </div>
-        <div className="grid grid-cols-7 gap-[3px]">
-            {Array.from({ length: 7 }, (_, i) => (
-                <span key={`h${i}`} className="h-1 mx-1 rounded-full bg-neutral-200 dark:bg-neutral-700" />
-            ))}
-            {Array.from({ length: 35 }, (_, i) => (
-                <span
-                    key={i}
-                    className={`h-5 rounded-[4px] p-[3px] flex flex-col justify-end ${
-                        i === TODAY
-                            ? "ring-1 ring-inset ring-primary bg-primary-50 dark:bg-primary-900"
-                            : "bg-neutral-50 dark:bg-neutral-800/60"
-                    }`}
-                >
-                    {EVENTS[i] && <span className={`h-1 rounded-full ${EVENTS[i]}`} />}
-                </span>
-            ))}
-        </div>
+    <div className={`${floatingCard} inline-flex items-center gap-2.5 px-3 py-2.5 ${className}`}>
+        <span className="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900 flex items-center justify-center shrink-0">
+            <Calendar className="!w-4 !h-4 text-primary dark:text-primary-300" />
+        </span>
+        <span className="text-sm font-medium text-neutral-700 dark:text-neutral-200 whitespace-nowrap">
+            10:00 Weekly sync
+        </span>
     </div>
 );
 
