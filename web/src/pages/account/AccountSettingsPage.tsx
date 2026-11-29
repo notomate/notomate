@@ -17,7 +17,8 @@ import { LANGUAGE_NATIVE_NAMES } from "@/lib/languages"
 import Avatar from "@/components/avatar/Avatar"
 import { Modal } from "@/components/ui/modal"
 import { Button } from "@/components/ui/button"
-import { Trash2, Plus, Copy, AlertTriangle, Edit, UserX, UserCheck, Check, Camera, X } from "lucide-react"
+import { Trash2, Plus, Copy, AlertTriangle, UserX, UserCheck, Check, Camera, X, KeyRound, Users } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 // A full-access key has an empty scope, which a select option cannot hold.
 const FULL_ACCESS_OPTION = "full"
@@ -767,10 +768,17 @@ const AccountSettingsPage = () => {
                             {/* Users Tab */}
                             {activeTab === 'users' && isOwner && (
                                 <div className="space-y-4">
-                                    <div className="flex justify-between items-center">
-                                        <p className="text-sm text-muted-foreground">
-                                            {t("pages.preferences.userList")}
-                                        </p>
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                                                {t("pages.preferences.userList")}
+                                            </h3>
+                                            {!usersLoading && users.length > 0 && (
+                                                <span className="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-neutral-100 dark:bg-neutral-800 text-xs font-medium text-muted-foreground tabular-nums">
+                                                    {users.length}
+                                                </span>
+                                            )}
+                                        </div>
                                         <Button onClick={() => setShowUserDialog(true)}>
                                             <Plus size={16} />
                                             {t("pages.preferences.createUser")}
@@ -778,82 +786,125 @@ const AccountSettingsPage = () => {
                                     </div>
 
                                     {usersLoading ? (
-                                        <div className="text-center py-8">{t("common.loading")}</div>
-                                    ) : users.length === 0 ? (
-                                        <div className="p-8 text-center text-muted-foreground">
-                                            {t("pages.preferences.noUsers")}
-                                        </div>
-                                    ) : (
-                                        <div className="space-y-2">
-                                            {users.map((u) => (
-                                                <div key={u.id} className="p-4 border border-gray-200 dark:border-neutral-700 rounded-lg">
-                                                    <div className="flex items-center justify-between">
-                                                        <div className="flex-1">
-                                                            <div className="flex items-center gap-2">
-                                                                <div className="font-semibold">{u.name}</div>
-                                                                <span className={`text-xs px-2 py-1 rounded ${
-                                                                    u.role === 'owner'
-                                                                        ? 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300'
-                                                                        : u.role === 'admin'
-                                                                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'
-                                                                        : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
-                                                                }`}>
-                                                                    {u.role === 'owner' && t("pages.preferences.roleOwner")}
-                                                                    {u.role === 'admin' && t("pages.preferences.roleAdmin")}
-                                                                    {u.role === 'user' && t("pages.preferences.roleUser")}
-                                                                </span>
-                                                                {u.disabled && (
-                                                                    <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded">
-                                                                        {t("pages.preferences.disabled")}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                            <p className="text-sm text-muted-foreground">
-                                                                {u.email}
-                                                            </p>
-                                                            <div className="text-xs text-muted-foreground mt-1">
-                                                                <span>{t("pages.preferences.created")}: {formatDate(u.created_at)}</span>
-                                                            </div>
-                                                        </div>
-                                                        {u.role !== 'owner' && (
-                                                            <div className="flex gap-2">
-                                                                <button
-                                                                    onClick={() => openPasswordDialog(u.id)}
-                                                                    className="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
-                                                                    title={t("pages.preferences.changePassword")}
-                                                                >
-                                                                    <Edit size={18} />
-                                                                </button>
-                                                                {u.disabled ? (
-                                                                    <button
-                                                                        onClick={() => handleEnableUser(u.id)}
-                                                                        className="p-2 text-green-500 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition-colors"
-                                                                        title={t("pages.preferences.enableUser")}
-                                                                    >
-                                                                        <UserCheck size={18} />
-                                                                    </button>
-                                                                ) : (
-                                                                    <button
-                                                                        onClick={() => handleDisableUser(u.id)}
-                                                                        className="p-2 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors"
-                                                                        title={t("pages.preferences.disableUser")}
-                                                                    >
-                                                                        <UserX size={18} />
-                                                                    </button>
-                                                                )}
-                                                                <button
-                                                                    onClick={() => handleDeleteUser(u.id)}
-                                                                    className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
-                                                                    title={t("actions.delete")}
-                                                                >
-                                                                    <Trash2 size={18} />
-                                                                </button>
-                                                            </div>
-                                                        )}
+                                        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 divide-y divide-neutral-200 dark:divide-neutral-800 overflow-hidden">
+                                            {[0, 1, 2].map((i) => (
+                                                <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+                                                    <Skeleton className="w-10 h-10 rounded-full" />
+                                                    <div className="flex-1 space-y-2">
+                                                        <Skeleton className="h-4 w-32" />
+                                                        <Skeleton className="h-3 w-48" />
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
+                                    ) : users.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center gap-3 py-12 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 text-center">
+                                            <div className="w-12 h-12 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
+                                                <Users size={22} className="text-muted-foreground" />
+                                            </div>
+                                            <p className="text-sm text-muted-foreground">
+                                                {t("pages.preferences.noUsers")}
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <ul className="rounded-xl border border-neutral-200 dark:border-neutral-800 divide-y divide-neutral-200 dark:divide-neutral-800 overflow-hidden bg-white dark:bg-neutral-900/40">
+                                            {users.map((u) => {
+                                                const isSelf = u.id === user?.id
+                                                const roleLabel = u.role === 'owner'
+                                                    ? t("pages.preferences.roleOwner")
+                                                    : u.role === 'admin'
+                                                    ? t("pages.preferences.roleAdmin")
+                                                    : t("pages.preferences.roleUser")
+                                                const roleClass = u.role === 'owner'
+                                                    ? 'bg-purple-50 text-purple-700 ring-purple-600/20 dark:bg-purple-500/10 dark:text-purple-300 dark:ring-purple-400/30'
+                                                    : u.role === 'admin'
+                                                    ? 'bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-400/30'
+                                                    : 'bg-neutral-50 text-neutral-600 ring-neutral-500/20 dark:bg-neutral-500/10 dark:text-neutral-300 dark:ring-neutral-400/30'
+                                                return (
+                                                    <li
+                                                        key={u.id}
+                                                        className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
+                                                    >
+                                                        <div className="relative shrink-0">
+                                                            <Avatar
+                                                                name={u.name}
+                                                                size={40}
+                                                                className={u.disabled ? "opacity-40 grayscale" : ""}
+                                                            />
+                                                            <span
+                                                                className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white dark:ring-neutral-900 ${
+                                                                    u.disabled ? 'bg-neutral-400' : 'bg-emerald-500'
+                                                                }`}
+                                                                title={u.disabled ? t("pages.preferences.disabled") : t("pages.preferences.active")}
+                                                            />
+                                                        </div>
+
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="flex items-center gap-2 min-w-0">
+                                                                <span className={`truncate font-medium ${u.disabled ? 'text-muted-foreground' : 'text-neutral-900 dark:text-neutral-100'}`}>
+                                                                    {u.name}
+                                                                </span>
+                                                                <span className={`shrink-0 inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${roleClass}`}>
+                                                                    {roleLabel}
+                                                                </span>
+                                                                {u.disabled && (
+                                                                    <span className="shrink-0 inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/30">
+                                                                        {t("pages.preferences.disabled")}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5 min-w-0">
+                                                                <span className="truncate">{u.email}</span>
+                                                                <span className="hidden sm:inline shrink-0">·</span>
+                                                                <span className="hidden sm:inline shrink-0">
+                                                                    {t("pages.preferences.created")} {formatDate(u.created_at)}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+
+                                                        {u.role !== 'owner' && !isSelf && (
+                                                            <div className="flex items-center gap-0.5 shrink-0 sm:opacity-60 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
+                                                                <button
+                                                                    onClick={() => openPasswordDialog(u.id)}
+                                                                    className="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:hover:text-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                                                                    title={t("pages.preferences.changePassword")}
+                                                                    aria-label={t("pages.preferences.changePassword")}
+                                                                >
+                                                                    <KeyRound size={16} />
+                                                                </button>
+                                                                {u.disabled ? (
+                                                                    <button
+                                                                        onClick={() => handleEnableUser(u.id)}
+                                                                        className="p-2 rounded-lg text-neutral-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors"
+                                                                        title={t("pages.preferences.enableUser")}
+                                                                        aria-label={t("pages.preferences.enableUser")}
+                                                                    >
+                                                                        <UserCheck size={16} />
+                                                                    </button>
+                                                                ) : (
+                                                                    <button
+                                                                        onClick={() => handleDisableUser(u.id)}
+                                                                        className="p-2 rounded-lg text-neutral-500 hover:text-orange-600 hover:bg-orange-50 dark:hover:text-orange-400 dark:hover:bg-orange-500/10 transition-colors"
+                                                                        title={t("pages.preferences.disableUser")}
+                                                                        aria-label={t("pages.preferences.disableUser")}
+                                                                    >
+                                                                        <UserX size={16} />
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    onClick={() => handleDeleteUser(u.id)}
+                                                                    className="p-2 rounded-lg text-neutral-500 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-500/10 transition-colors"
+                                                                    title={t("actions.delete")}
+                                                                    aria-label={t("actions.delete")}
+                                                                >
+                                                                    <Trash2 size={16} />
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </li>
+                                                )
+                                            })}
+                                        </ul>
                                     )}
                                 </div>
                             )}
