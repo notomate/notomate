@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Calendar, Check, FileText, Hash, Map as MapIcon, Zap } from "lucide-react";
+import { MiniMap } from "./MiniCards";
 
 interface Props {
     /** Name typed in the setup form; shown live in the mock sidebar. */
@@ -141,24 +142,9 @@ const WorkspacePreview: React.FC<Props> = ({ name, placeholder, className }) => 
                 </div>
             </div>
 
-            {/* Floating: automation */}
-            <motion.div
-                {...float(0)}
-                className="absolute -top-7 -right-8 w-44 rounded-xl bg-white dark:bg-neutral-900 shadow-xl ring-1 ring-black/5 dark:ring-white/10 p-3 space-y-2.5"
-            >
-                <div className="flex items-center gap-2">
-                    <span className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center">
-                        <Zap className="!w-4 !h-4 text-amber-600 dark:text-amber-400" />
-                    </span>
-                    <Bar className="w-16" />
-                </div>
-                <div className="flex items-center gap-1.5 pl-1">
-                    <span className="w-2 h-2 rounded-full bg-primary" />
-                    <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
-                    <span className="w-2 h-2 rounded-full bg-primary-300" />
-                    <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
-                    <span className="w-2 h-2 rounded-full ring-1 ring-primary-300" />
-                </div>
+            {/* Floating: map */}
+            <motion.div {...float(0)} className="absolute -top-20 -right-10">
+                <MiniMap className="w-44" />
             </motion.div>
 
             {/* Floating: collaborators */}

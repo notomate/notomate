@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { signIn } from '@/api/auth';
 import logo from '@/assets/app.svg'
-import BrandIcons from '@/components/illustrations/BrandIcons';
+import BrandPanel from '@/components/illustrations/BrandPanel';
+import CollabIllustration from '@/components/illustrations/CollabIllustration';
 import ProjectInfo from '@/components/ProjectInfo';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/stores/toast';
@@ -56,18 +57,9 @@ const SignIn: React.FC = () => {
     return (
         <div className="min-h-dvh flex bg-neutral-50 dark:bg-neutral-950">
             {/* Left branding panel */}
-            <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-primary/10 via-primary/5 to-transparent dark:from-primary/20 dark:via-primary/10 dark:to-transparent items-center justify-center p-12">
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-primary/20 via-transparent to-transparent" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <BrandIcons className="w-[85%] max-w-xl aspect-square" />
-                </div>
-                <div className="relative z-10 flex flex-col items-center gap-6 text-center max-w-md">
-                    <div className="w-24 h-24 rounded-3xl bg-white dark:bg-neutral-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-center p-4">
-                        <img src={logo} className="w-full h-full object-contain dark:invert" alt="Notomate" />
-                    </div>
-                    <h1 className="text-4xl font-bold text-neutral-900 dark:text-white tracking-tight">Notomate</h1>
-                </div>
-            </div>
+            <BrandPanel>
+                <CollabIllustration className="w-full max-w-lg" />
+            </BrandPanel>
 
             {/* Right form panel */}
             <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
