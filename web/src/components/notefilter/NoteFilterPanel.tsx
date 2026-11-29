@@ -302,7 +302,7 @@ interface NoteFilterSheetProps extends Omit<NoteFilterPanelProps, "sheet"> {
 export function NoteFilterSheet({ open, onOpenChange, ...panel }: NoteFilterSheetProps) {
     const { t } = useTranslation()
     return (
-        <BottomSheet open={open} onOpenChange={onOpenChange} className="max-h-[85dvh] flex flex-col">
+        <BottomSheet open={open} onOpenChange={onOpenChange} className="flex flex-col">
             <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-4">
                 <NoteFilterPanel {...panel} sheet />
             </div>

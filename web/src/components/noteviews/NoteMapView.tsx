@@ -119,7 +119,7 @@ const NoteMapView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, controls
                 <BottomSheet
                     open={!!selected && onPage}
                     onOpenChange={(open) => { if (!open) close() }}
-                    className="max-h-[70dvh] flex flex-col bg-neutral-50 dark:bg-neutral-950"
+                    className="flex flex-col bg-neutral-50 dark:bg-neutral-950"
                 >
                     {lastSelected.current && <PlaceNotes place={lastSelected.current} onClose={close} getLinkTo={getLinkTo} listProps={listProps} />}
                 </BottomSheet>

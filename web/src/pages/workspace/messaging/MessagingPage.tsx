@@ -190,7 +190,7 @@ const MessagingPage: FC = () => {
       <BottomSheet
         open={!isLg && isChannelSheetOpen}
         onOpenChange={setIsChannelSheetOpen}
-        className="max-h-[70vh] flex flex-col overflow-hidden"
+        className="flex flex-col overflow-hidden"
       >
         {channelListContent}
       </BottomSheet>

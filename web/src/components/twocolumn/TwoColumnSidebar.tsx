@@ -38,7 +38,7 @@ export const TwoColumnSidebar = ({ children, className = "" }: TwoColumnSidebarP
                 }
                 ${isHidden ? 'max-lg:hidden' : ''}
                 ${isDragging ? '' : 'transition-transform duration-300 ease-out'}
-                fixed bottom-0 left-0 right-0 max-h-[85vh] rounded-t-2xl dark:max-lg:ring-1 dark:max-lg:ring-white/10
+                fixed bottom-0 left-0 right-0 max-h-[calc(100dvh-var(--mobile-topbar-height))] rounded-t-2xl dark:max-lg:ring-1 dark:max-lg:ring-white/10
                 lg:static lg:w-96 lg:max-h-none lg:rounded-none lg:h-screen lg:flex-shrink-0
                 overflow-y-auto z-drawer ${className}`}
                 style={dragStyle}

@@ -3,6 +3,9 @@
 @tailwind utilities;
 
 :root {
+  /* Mobile top bar height (incl. bottom border). Bottom sheets cap at 100dvh minus this. */
+  --mobile-topbar-height: 3.5rem;
+
   /* User-selected brand color anchors the 600 shade. */
   --primary-h: 181;
   --primary-s: 59%;

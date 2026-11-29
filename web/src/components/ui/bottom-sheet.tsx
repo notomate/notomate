@@ -58,7 +58,7 @@ export function BottomSheet({ open, onOpenChange, children, className, stacked =
       />
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 rounded-t-xl pb-[calc(4px+env(safe-area-inset-bottom))] dark:ring-1 dark:ring-white/10 shadow-xl transition-transform duration-200 ease-out",
+          "fixed bottom-0 left-0 right-0 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 rounded-t-xl max-h-[calc(100dvh-var(--mobile-topbar-height))] overflow-y-auto pb-[calc(4px+env(safe-area-inset-bottom))] dark:ring-1 dark:ring-white/10 shadow-xl transition-transform duration-200 ease-out",
           stacked ? "z-modal" : "z-drawer",
           visible ? "translate-y-0" : "translate-y-full",
           className,
