@@ -386,7 +386,22 @@ export default {
       note: "笔记",
     }
   },
+  versions: {
+    title: "版本历史",
+    current: "当前版本",
+    empty: "暂无较早的版本。编辑笔记时会自动保留较早的版本。",
+    loadFailed: "无法加载版本历史",
+    loadMore: "加载更多",
+    loading: "加载中…",
+    preview: "版本预览",
+    untitled: "未命名",
+    restore: "恢复此版本",
+    restoreConfirm: "要恢复 {{time}} 的版本吗？当前内容会保留在版本历史中，可以再恢复回来。",
+    restored: "已恢复版本",
+    restoreFailed: "无法恢复此版本",
+  },
   actions: {
+    versionHistory: "版本历史",
     openNote: "打开",
     reload: "重新加载",
     signin: "登录",

@@ -220,7 +220,22 @@ export default {
       note: "Nota",
     }
   },
+  versions: {
+    title: "Historial de versiones",
+    current: "Versión actual",
+    empty: "Aún no hay versiones anteriores. Las versiones anteriores se guardan automáticamente al editar la nota.",
+    loadFailed: "No se pudo cargar el historial de versiones",
+    loadMore: "Cargar más",
+    loading: "Cargando…",
+    preview: "Vista previa de la versión",
+    untitled: "Sin título",
+    restore: "Restaurar esta versión",
+    restoreConfirm: "¿Restaurar la versión del {{time}}? El contenido actual se conserva en el historial, así que puedes deshacerlo.",
+    restored: "Versión restaurada",
+    restoreFailed: "No se pudo restaurar esta versión",
+  },
   actions: {
+    versionHistory: "Historial de versiones",
     openNote: "Abrir",
     reload: "Recargar",
     signin: "Iniciar Sesión",

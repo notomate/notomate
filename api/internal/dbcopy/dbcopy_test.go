@@ -123,6 +123,7 @@ func seed(t *testing.T, e Endpoint) {
 			"('ws', 'n3', 'lost', 'c', 'private', 'n9', 0, '2026-01-03T00:00:00Z'), " +
 			"('gone', 'n4', 'orphan', 'c', 'private', '', 0, '2026-01-04T00:00:00Z')", []any{strings.Repeat("長內容", 30000)}},
 		{"INSERT INTO comments (id, workspace_id, note_id, thread_id, quoted_text, body, edited) VALUES ('c1', 'ws', 'n1', 't', 'q', 'hi', 1), ('c2', 'ws', 'n4', 't', 'q', 'orphan', 0)", nil},
+		{"INSERT INTO note_versions (id, workspace_id, note_id, title, content, created_at) VALUES ('nv1', 'ws', 'n1', '舊', '{}', '2026-01-01T00:00:00Z'), ('nv2', 'gone', 'n4', 'orphan', '{}', '2026-01-04T00:00:00Z')", nil},
 		{"INSERT INTO views (workspace_id, id, name, type, data, visibility, note_id) VALUES ('ws', 'v1', 'board', 'kanban', '{}', 'workspace', ''), ('ws', 'v2', 'note view', 'kanban', '{}', 'workspace', 'n1'), ('ws', 'v3', 'dead', 'kanban', '{}', 'workspace', 'n9')", nil},
 		{"INSERT INTO view_objects (id, view_id, name, type, data) VALUES ('vo1', 'v1', 'o', 't', '{}'), ('vo2', 'v3', 'o', 't', '{}')", nil},
 		{"INSERT INTO yjs_documents (name, data, updated_at) VALUES ('doc', ?, 'now')", []any{[]byte{0, 1, 2, 255, 0}}},
@@ -195,7 +196,7 @@ func dump(t *testing.T, e Endpoint) map[string][]string {
 func checkCopied(t *testing.T, got map[string][]string) {
 	t.Helper()
 	counts := map[string]int{
-		"users": 2, "workspaces": 1, "workspace_users": 1, "notes": 3, "comments": 1,
+		"users": 2, "workspaces": 1, "workspace_users": 1, "notes": 3, "comments": 1, "note_versions": 1,
 		"views": 2, "view_objects": 1, "yjs_documents": 1, "workflow_job_logs": 2,
 		"settings": 1, "workflow_vars": 1, "files": 1, "note_files": 1, "backfills": 1,
 	}

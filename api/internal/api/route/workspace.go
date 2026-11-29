@@ -61,6 +61,11 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 	// Note-scoped views: returns all views belonging to a specific note
 	g.GET("/:workspaceId/notes/:noteId/views", h.GetNoteViews)
 
+	// Note history; see internal/noteversion
+	g.GET("/:workspaceId/notes/:noteId/versions", h.GetNoteVersions)
+	g.GET("/:workspaceId/notes/:noteId/versions/:versionId", h.GetNoteVersion)
+	g.POST("/:workspaceId/notes/:noteId/versions/:versionId/restore", h.RestoreNoteVersion)
+
 	// Note-scoped comments
 	g.GET("/:workspaceId/notes/:noteId/comments", h.GetNoteComments)
 	g.POST("/:workspaceId/notes/:noteId/comments", h.CreateComment)

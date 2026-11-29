@@ -220,7 +220,22 @@ export default {
       note: "Nota",
     }
   },
+  versions: {
+    title: "Cronologia versioni",
+    current: "Versione attuale",
+    empty: "Nessuna versione precedente. Le versioni precedenti vengono salvate automaticamente mentre la nota viene modificata.",
+    loadFailed: "Impossibile caricare la cronologia versioni",
+    loadMore: "Carica altro",
+    loading: "Caricamento…",
+    preview: "Anteprima versione",
+    untitled: "Senza titolo",
+    restore: "Ripristina questa versione",
+    restoreConfirm: "Ripristinare la versione del {{time}}? Il contenuto attuale resta nella cronologia, quindi puoi annullare.",
+    restored: "Versione ripristinata",
+    restoreFailed: "Impossibile ripristinare questa versione",
+  },
   actions: {
+    versionHistory: "Cronologia versioni",
     openNote: "Apri",
     reload: "Ricarica",
     signin: "Accedi",

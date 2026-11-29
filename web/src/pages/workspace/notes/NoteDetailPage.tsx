@@ -8,10 +8,15 @@ import NoteDetailView from "@/components/notedetail/NoteDetailView"
 import { useNoteCollab } from "@/hooks/use-note-collab"
 import NoteDetailMenu from "@/components/notedetailmenu/NoteDetailMenu"
 import CommentSidebar from "@/components/commentsidebar/CommentSidebar"
+import VersionHistorySidebar from "@/components/noteversions/VersionHistorySidebar"
 
 const NoteDetailPage = () => {
     const [note, setNote] = useState<NoteData | null>(null)
-    const [showComments, setShowComments] = useState(false)
+    // At most one side panel is open: comments or version history.
+    const [panel, setPanel] = useState<'comments' | 'history' | null>(null)
+    const showComments = panel === 'comments'
+    const showHistory = panel === 'history'
+    const togglePanel = (p: 'comments' | 'history') => setPanel(prev => prev === p ? null : p)
     const currentWorkspaceId = useCurrentWorkspaceId()
     const { noteId } = useParams()
     const queryClient = useQueryClient()
@@ -41,6 +46,7 @@ const NoteDetailPage = () => {
     // Reset note when navigating to a different note to avoid showing stale content
     useEffect(() => {
         setNote(null)
+        setPanel(prev => prev === 'history' ? null : prev)
     }, [noteId])
 
     useEffect(() => {
@@ -93,11 +99,11 @@ const NoteDetailPage = () => {
                     <div className="flex items-center gap-1">
                         <button
                             className={`p-2 rounded ${showComments ? 'text-primary' : 'text-muted-foreground'} hover:bg-gray-100 dark:hover:bg-neutral-800`}
-                            onClick={() => setShowComments(prev => !prev)}
+                            onClick={() => togglePanel('comments')}
                         >
                             <MessageCircle size={16} />
                         </button>
-                        <NoteDetailMenu note={note} />
+                        <NoteDetailMenu note={note} onShowHistory={() => setPanel('history')} />
                     </div>
                 ) : undefined}
                 wsTitle={wsTitle}
@@ -110,7 +116,18 @@ const NoteDetailPage = () => {
                     workspaceId={currentWorkspaceId}
                     noteId={noteId}
                     open={showComments}
-                    onOpenChange={setShowComments}
+                    onOpenChange={(o) => setPanel(o ? 'comments' : null)}
+                />
+            )}
+            {currentWorkspaceId && noteId && (
+                <VersionHistorySidebar
+                    workspaceId={currentWorkspaceId}
+                    noteId={noteId}
+                    open={showHistory}
+                    onOpenChange={(o) => setPanel(o ? 'history' : null)}
+                    room={room}
+                    currentUpdatedAt={note?.updated_at}
+                    currentUpdatedBy={note?.updated_by}
                 />
             )}
         </div>

@@ -387,7 +387,22 @@ export default {
       note: "Note",
     }
   },
+  versions: {
+    title: "Version history",
+    current: "Current version",
+    empty: "No earlier versions yet. Earlier versions are kept automatically as the note is edited.",
+    loadFailed: "Could not load version history",
+    loadMore: "Load more",
+    loading: "Loading…",
+    preview: "Version preview",
+    untitled: "Untitled",
+    restore: "Restore this version",
+    restoreConfirm: "Restore the version from {{time}}? The current content is kept in the history, so you can undo this.",
+    restored: "Version restored",
+    restoreFailed: "Could not restore this version",
+  },
   actions: {
+    versionHistory: "Version history",
     openNote: "Open",
     reload: "Reload",
     signin: "Sign in",

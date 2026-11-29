@@ -2,7 +2,7 @@ import { FC, useRef, useState, useEffect } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { deleteNote, NoteData, updateNoteVisibility, updateNotePinned } from "@/api/note"
 import { useTranslation } from "react-i18next"
-import { Trash2, Ellipsis, Globe2, Lock, Building, Pin, PinOff } from "lucide-react"
+import { Trash2, Ellipsis, Globe2, Lock, Building, Pin, PinOff, History } from "lucide-react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useToastStore } from "@/stores/toast"
 import { Visibility } from "@/types/visibility"
@@ -13,9 +13,11 @@ import { useIsLg } from "@/hooks/use-media-query"
 
 interface NoteDetailMenuProps {
     note: NoteData
+    /** Open the version history panel; the item is hidden without it. */
+    onShowHistory?: () => void
 }
 
-const NoteDetailMenu: FC<NoteDetailMenuProps> = ({ note }) => {
+const NoteDetailMenu: FC<NoteDetailMenuProps> = ({ note, onShowHistory }) => {
     const { t } = useTranslation()
     const { workspaceId } = useParams<{ workspaceId?: string }>()
     const { addToast } = useToastStore()
@@ -138,6 +140,12 @@ const NoteDetailMenu: FC<NoteDetailMenuProps> = ({ note }) => {
                 <button className={menuItemClass(sheet)} onClick={() => handleUpdateVisibility("public")}>
                     <span className={menuIconClass()}><Globe2 size={16} /></span>
                     {t("actions.makePublic")}
+                </button>
+            )}
+            {onShowHistory && (
+                <button className={menuItemClass(sheet)} onClick={() => { setIsMenuOpened(false); onShowHistory() }}>
+                    <span className={menuIconClass()}><History size={16} /></span>
+                    {t("actions.versionHistory")}
                 </button>
             )}
             <button className={menuItemClass(sheet, true)} onClick={handleDelete}>

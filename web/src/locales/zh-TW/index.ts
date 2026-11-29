@@ -387,7 +387,22 @@ export default {
       note: "筆記",
     }
   },
+  versions: {
+    title: "版本紀錄",
+    current: "目前版本",
+    empty: "尚無較早的版本。編輯筆記時會自動保留較早的版本。",
+    loadFailed: "無法載入版本紀錄",
+    loadMore: "載入更多",
+    loading: "載入中…",
+    preview: "版本預覽",
+    untitled: "未命名",
+    restore: "還原此版本",
+    restoreConfirm: "要還原 {{time}} 的版本嗎？目前的內容會保留在版本紀錄中，可以再還原回來。",
+    restored: "已還原版本",
+    restoreFailed: "無法還原此版本",
+  },
   actions: {
+    versionHistory: "版本紀錄",
     openNote: "開啟",
     reload: "重新載入",
     signin: "登入",

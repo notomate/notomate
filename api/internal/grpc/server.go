@@ -16,6 +16,7 @@ import (
 	"github.com/notomate/notomate/internal/db"
 	"github.com/notomate/notomate/internal/model"
 	"github.com/notomate/notomate/internal/notefile"
+	"github.com/notomate/notomate/internal/noteversion"
 	"github.com/notomate/notomate/internal/storage"
 	"github.com/notomate/notomate/internal/util"
 	"github.com/notomate/notomate/internal/workflow"
@@ -360,6 +361,7 @@ func (s *collabServer) UpdateNote(ctx context.Context, req *UpdateNoteRequest) (
 		}
 		return nil, status.Errorf(codes.Internal, "find note: %v", err)
 	}
+	noteversion.Record(s.db, note, req.Title, req.Content, false)
 	note.Title = req.Title
 	note.Content = req.Content
 	note.UpdatedAt = req.UpdatedAt

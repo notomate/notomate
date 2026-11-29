@@ -220,7 +220,22 @@ export default {
       note: "ノート",
     }
   },
+  versions: {
+    title: "バージョン履歴",
+    current: "現在のバージョン",
+    empty: "以前のバージョンはまだありません。ノートを編集すると、以前のバージョンが自動的に保存されます。",
+    loadFailed: "バージョン履歴を読み込めませんでした",
+    loadMore: "さらに読み込む",
+    loading: "読み込み中…",
+    preview: "バージョンのプレビュー",
+    untitled: "無題",
+    restore: "このバージョンを復元",
+    restoreConfirm: "{{time}} のバージョンを復元しますか？現在の内容は履歴に残るので、元に戻せます。",
+    restored: "バージョンを復元しました",
+    restoreFailed: "このバージョンを復元できませんでした",
+  },
   actions: {
+    versionHistory: "バージョン履歴",
     openNote: "開く",
     reload: "再読み込み",
     signin: "サインイン",

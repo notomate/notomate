@@ -63,6 +63,7 @@ var tables = []table{
 	{name: "workflow_secrets", fks: []fk{{column: "workspace_id", parent: "workspaces"}}},
 	{name: "workflow_files", fks: []fk{{column: "workspace_id", parent: "workspaces"}}},
 	{name: "comments", fks: []fk{{column: "note_id", parent: "notes"}, {column: "workspace_id", parent: "workspaces"}}},
+	{name: "note_versions", fks: []fk{{column: "note_id", parent: "notes"}, {column: "workspace_id", parent: "workspaces"}}},
 	{name: "channels", fks: []fk{{column: "workspace_id", parent: "workspaces"}}},
 	{name: "messages", fks: []fk{{column: "channel_id", parent: "channels"}, {column: "workspace_id", parent: "workspaces"}}},
 	{name: "workspace_integrations", fks: []fk{{column: "workspace_id", parent: "workspaces"}}},

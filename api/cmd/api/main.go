@@ -11,6 +11,7 @@ import (
 	"github.com/notomate/notomate/internal/bootstrap"
 	"github.com/notomate/notomate/internal/config"
 	grpcserver "github.com/notomate/notomate/internal/grpc"
+	"github.com/notomate/notomate/internal/noteversion"
 	"github.com/notomate/notomate/internal/server"
 	"github.com/notomate/notomate/internal/workflow"
 )
@@ -22,6 +23,13 @@ func main() {
 	log.Printf("Starting Notomate Web Server version: %s", Version)
 
 	config.Init()
+
+	if m := config.C.GetInt(config.NOTE_VERSION_INTERVAL_MINUTES); m >= 1 {
+		noteversion.Interval = time.Duration(m) * time.Minute
+	} else {
+		log.Printf("NOTE_VERSION_INTERVAL_MINUTES must be at least 1, using %s", noteversion.Interval)
+	}
+	log.Printf("Note versions: at most one every %s per note", noteversion.Interval)
 
 	if err := bootstrap.RunMigration(); err != nil {
 		log.Fatalf("Failed to run migrations: %v", err)

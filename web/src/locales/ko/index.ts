@@ -220,7 +220,22 @@ export default {
       note: "노트",
     }
   },
+  versions: {
+    title: "버전 기록",
+    current: "현재 버전",
+    empty: "아직 이전 버전이 없습니다. 노트를 편집하면 이전 버전이 자동으로 저장됩니다.",
+    loadFailed: "버전 기록을 불러오지 못했습니다",
+    loadMore: "더 보기",
+    loading: "불러오는 중…",
+    preview: "버전 미리보기",
+    untitled: "제목 없음",
+    restore: "이 버전으로 복원",
+    restoreConfirm: "{{time}} 버전으로 복원할까요? 현재 내용은 기록에 남아 있어 되돌릴 수 있습니다.",
+    restored: "버전을 복원했습니다",
+    restoreFailed: "이 버전을 복원하지 못했습니다",
+  },
   actions: {
+    versionHistory: "버전 기록",
     openNote: "열기",
     reload: "새로고침",
     signin: "로그인",

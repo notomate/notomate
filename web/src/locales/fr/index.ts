@@ -220,7 +220,22 @@ export default {
       note: "Note",
     }
   },
+  versions: {
+    title: "Historique des versions",
+    current: "Version actuelle",
+    empty: "Aucune version antérieure pour l’instant. Les versions antérieures sont conservées automatiquement lorsque la note est modifiée.",
+    loadFailed: "Impossible de charger l’historique des versions",
+    loadMore: "Charger plus",
+    loading: "Chargement…",
+    preview: "Aperçu de la version",
+    untitled: "Sans titre",
+    restore: "Restaurer cette version",
+    restoreConfirm: "Restaurer la version du {{time}} ? Le contenu actuel est conservé dans l’historique, vous pourrez donc revenir en arrière.",
+    restored: "Version restaurée",
+    restoreFailed: "Impossible de restaurer cette version",
+  },
   actions: {
+    versionHistory: "Historique des versions",
     openNote: "Ouvrir",
     reload: "Recharger",
     signin: "Se connecter",

@@ -10,6 +10,7 @@ type DB interface {
 	Uow
 	UserRepository
 	NoteRepository
+	NoteVersionRepository
 	CommentRepository
 	ChannelRepository
 	MessageRepository
@@ -54,6 +55,15 @@ type NoteRepository interface {
 	FindNote(n model.Note) (model.Note, error)
 	FindNotes(f model.NoteFilter) ([]model.Note, error)
 	GetNoteCountsByDate(workspaceID string, startDate string, timezoneOffsetMinutes int) (map[string]int, error)
+}
+// NoteVersionRepository stores past states of notes; see internal/noteversion.
+type NoteVersionRepository interface {
+	CreateNoteVersion(v model.NoteVersion) error
+	FindNoteVersion(id string) (model.NoteVersion, error)
+	FindLatestNoteVersion(noteID string) (model.NoteVersion, error)
+	// FindNoteVersions lists newest first and leaves Content empty.
+	FindNoteVersions(f model.NoteVersionFilter) ([]model.NoteVersion, error)
+	DeleteNoteVersionsByNote(noteID string) error
 }
 // SearchRepository keeps the structured search index (note_search,
 // note_tags, note_locations, note_events, ...) and the notes.search_indexed_at marker.

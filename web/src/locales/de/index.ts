@@ -220,7 +220,22 @@ export default {
       note: "Notiz",
     }
   },
+  versions: {
+    title: "Versionsverlauf",
+    current: "Aktuelle Version",
+    empty: "Noch keine früheren Versionen. Frühere Versionen werden beim Bearbeiten der Notiz automatisch gespeichert.",
+    loadFailed: "Versionsverlauf konnte nicht geladen werden",
+    loadMore: "Mehr laden",
+    loading: "Wird geladen…",
+    preview: "Versionsvorschau",
+    untitled: "Ohne Titel",
+    restore: "Diese Version wiederherstellen",
+    restoreConfirm: "Version vom {{time}} wiederherstellen? Der aktuelle Inhalt bleibt im Verlauf erhalten, sodass du es rückgängig machen kannst.",
+    restored: "Version wiederhergestellt",
+    restoreFailed: "Diese Version konnte nicht wiederhergestellt werden",
+  },
   actions: {
+    versionHistory: "Versionsverlauf",
     openNote: "Öffnen",
     reload: "Neu laden",
     signin: "Anmelden",

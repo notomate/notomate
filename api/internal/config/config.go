@@ -69,6 +69,10 @@ const (
 	SEARCH_WORKERS               = "search_workers"
 	SEARCH_SCAN_INTERVAL_SECONDS = "search_scan_interval_seconds"
 	SEARCH_BATCH_SIZE            = "search_batch_size"
+
+	// NOTE_VERSION_INTERVAL_MINUTES is the minimum gap between two automatic
+	// versions of a note (see internal/noteversion).
+	NOTE_VERSION_INTERVAL_MINUTES = "note_version_interval_minutes"
 )
 
 func Init() {
@@ -102,6 +106,7 @@ func Init() {
 	C.SetDefault(SEARCH_WORKERS, 2)
 	C.SetDefault(SEARCH_SCAN_INTERVAL_SECONDS, 3)
 	C.SetDefault(SEARCH_BATCH_SIZE, 100)
+	C.SetDefault(NOTE_VERSION_INTERVAL_MINUTES, 5)
 
 	C.AutomaticEnv()
 }
