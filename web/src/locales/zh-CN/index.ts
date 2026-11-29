@@ -987,7 +987,7 @@ export default {
     create: "创建笔记",
     createSuccess: "笔记创建成功",
     createError: "笔记创建失败",
-    untitled: "未命名"
+    untitled: "新页面"
   },
   editor: {
     // Block editor UI (@notomate/editor); untranslated keys fall back to English.

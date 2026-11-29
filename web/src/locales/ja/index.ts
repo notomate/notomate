@@ -718,7 +718,7 @@ export default {
     create: "ノートを作成",
     createSuccess: "ノートが正常に作成されました",
     createError: "ノートの作成に失敗しました",
-    untitled: "タイトルなし"
+    untitled: "新しいページ"
   },
   editor: {
     // Block editor UI (@notomate/editor); untranslated keys fall back to English.

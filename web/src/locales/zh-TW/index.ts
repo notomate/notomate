@@ -1055,7 +1055,7 @@ export default {
     create: "建立筆記",
     createSuccess: "筆記建立成功",
     createError: "筆記建立失敗",
-    untitled: "New page"
+    untitled: "新頁面"
   },
   editor: {
     // Block editor UI (@notomate/editor); untranslated keys fall back to English.

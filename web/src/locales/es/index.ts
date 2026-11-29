@@ -714,7 +714,7 @@ export default {
     create: "Crear Nota",
     createSuccess: "Nota creada exitosamente",
     createError: "Error al crear la nota",
-    untitled: "Sin Título"
+    untitled: "Nueva página"
   },
   editor: {
     // Block editor UI (@notomate/editor); untranslated keys fall back to English.

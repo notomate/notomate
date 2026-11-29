@@ -714,7 +714,7 @@ export default {
     create: "إنشاء ملاحظة",
     createSuccess: "تم إنشاء الملاحظة بنجاح",
     createError: "فشل إنشاء الملاحظة",
-    untitled: "بدون عنوان"
+    untitled: "صفحة جديدة"
   },
   editor: {
     // Block editor UI (@notomate/editor); untranslated keys fall back to English.

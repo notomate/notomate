@@ -714,7 +714,7 @@ export default {
     create: "노트 생성",
     createSuccess: "노트가 성공적으로 생성되었습니다",
     createError: "노트 생성 실패",
-    untitled: "제목 없음"
+    untitled: "새 페이지"
   },
   editor: {
     // Block editor UI (@notomate/editor); untranslated keys fall back to English.

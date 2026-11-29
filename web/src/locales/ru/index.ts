@@ -714,7 +714,7 @@ export default {
     create: "Создать заметку",
     createSuccess: "Заметка создана успешно",
     createError: "Ошибка создания заметки",
-    untitled: "Без названия"
+    untitled: "Новая страница"
   },
   editor: {
     // Block editor UI (@notomate/editor); untranslated keys fall back to English.
