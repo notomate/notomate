@@ -873,4 +873,7 @@ export default {
         }
     }
   },
+  illustrations: {
+    weeklySync: "Reunião semanal",
+  },
 } as const;

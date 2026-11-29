@@ -873,4 +873,7 @@ export default {
         }
     }
   },
+  illustrations: {
+    weeklySync: "주간 회의",
+  },
 } as const;

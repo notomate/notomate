@@ -1307,4 +1307,7 @@ export default {
     showLess: "顯示較少",
     attribution: "來自維基百科，自由的百科全書 ·"
   },
+  illustrations: {
+    weeklySync: "每週會議",
+  },
 } as const;

@@ -877,4 +877,7 @@ export default {
         }
     }
   },
+  illustrations: {
+    weeklySync: "週次ミーティング",
+  },
 } as const;

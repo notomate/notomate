@@ -1231,4 +1231,7 @@ export default {
     showLess: "Show less",
     attribution: "From Wikipedia, the free encyclopedia ·"
   },
+  illustrations: {
+    weeklySync: "Weekly sync",
+  },
 } as const;

@@ -1,5 +1,6 @@
 import React from "react";
 import { Calendar, MapPin } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 /** Shared surface for the small cards that float around the illustrations. */
 export const floatingCard = "rounded-xl bg-white dark:bg-neutral-900 shadow-xl ring-1 ring-black/5 dark:ring-white/10";
@@ -9,16 +10,19 @@ const Bar: React.FC<{ className?: string }> = ({ className = "" }) => (
 );
 
 /** A single calendar event: an icon and a line of placeholder text. */
-export const MiniCalendar: React.FC<{ className?: string }> = ({ className = "" }) => (
-    <div className={`${floatingCard} inline-flex items-center gap-2.5 px-3 py-2.5 ${className}`}>
-        <span className="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900 flex items-center justify-center shrink-0">
-            <Calendar className="!w-4 !h-4 text-primary dark:text-primary-300" />
-        </span>
-        <span className="text-sm font-medium text-neutral-700 dark:text-neutral-200 whitespace-nowrap">
-            10:00 Weekly sync
-        </span>
-    </div>
-);
+export const MiniCalendar: React.FC<{ className?: string }> = ({ className = "" }) => {
+    const { t } = useTranslation();
+    return (
+        <div className={`${floatingCard} inline-flex items-center gap-2.5 px-3 py-2.5 ${className}`}>
+            <span className="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900 flex items-center justify-center shrink-0">
+                <Calendar className="!w-4 !h-4 text-primary dark:text-primary-300" />
+            </span>
+            <span className="text-sm font-medium text-neutral-700 dark:text-neutral-200 whitespace-nowrap">
+                10:00 {t("illustrations.weeklySync")}
+            </span>
+        </div>
+    );
+};
 
 /** A small map tile with streets and a pinned note, echoing the map page. */
 export const MiniMap: React.FC<{ className?: string }> = ({ className = "" }) => (

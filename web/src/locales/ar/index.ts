@@ -873,4 +873,7 @@ export default {
         }
     }
   },
+  illustrations: {
+    weeklySync: "الاجتماع الأسبوعي",
+  },
 } as const;

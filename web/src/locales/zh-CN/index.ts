@@ -1236,4 +1236,7 @@ export default {
     showLess: "收起",
     attribution: "来自维基百科，自由的百科全书 ·"
   },
+  illustrations: {
+    weeklySync: "每周例会",
+  },
 } as const;

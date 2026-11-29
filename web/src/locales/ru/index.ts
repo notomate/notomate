@@ -873,4 +873,7 @@ export default {
         }
     }
   },
+  illustrations: {
+    weeklySync: "Еженедельная встреча",
+  },
 } as const;
