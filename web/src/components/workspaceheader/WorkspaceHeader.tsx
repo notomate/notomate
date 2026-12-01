@@ -7,8 +7,9 @@ import MobileTopBar from "@/components/mobiletopbar/MobileTopBar"
 import { useAppLayout } from "@/components/applayout/AppLayout"
 
 /**
- * Mobile top bar for workspace pages, titled with the workspace name. On the
- * workspace home it also links to the workspace settings.
+ * Mobile top bar for workspace pages, titled with the workspace name, which
+ * links to the workspace home. On the workspace home it also links to the
+ * workspace settings.
  */
 const WorkspaceHeader = () => {
     const workspaceId = useCurrentWorkspaceId()
@@ -19,7 +20,11 @@ const WorkspaceHeader = () => {
 
     return (
         <MobileTopBar
-            title={getWorkspaceById(workspaceId)?.name ?? t("menu.workspace")}
+            title={
+                <Link to={`/workspaces/${workspaceId}`}>
+                    {getWorkspaceById(workspaceId)?.name ?? t("menu.workspace")}
+                </Link>
+            }
             onOpenSidebar={onOpenSidebar}
             rightActions={isHome ? (
                 <Link
