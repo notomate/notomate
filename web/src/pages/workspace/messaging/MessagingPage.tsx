@@ -8,6 +8,7 @@ import { getWorkspaceMembers } from "@/api/workspace"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { useToastStore } from "@/stores/toast"
 import { Modal } from "@/components/ui/modal"
+import { Button } from "@/components/ui/button"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { useIsLg } from "@/hooks/use-media-query"
@@ -164,7 +165,7 @@ const MessagingPage: FC = () => {
                 onClick={() => setIsChannelSheetOpen(true)}
               >
                 <Hash size={16} className="text-muted-foreground shrink-0" />
-                <span className="font-medium text-sm text-gray-800 dark:text-gray-100 truncate">{t("messaging.channels")}</span>
+                <span className="font-medium text-base text-gray-800 dark:text-gray-100 truncate">{t("messaging.channels")}</span>
                 <ChevronDown size={14} className="text-muted-foreground shrink-0" />
               </button>
             </div>
@@ -173,7 +174,7 @@ const MessagingPage: FC = () => {
                 <span>{channels.length === 0 ? t("messaging.noChannels") : t("messaging.selectChannel")}</span>
                 {channels.length === 0 && (
                   <button
-                    className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 border dark:border-neutral-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 border dark:border-neutral-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                     onClick={() => setDialogMode("create")}
                   >
                     <Plus size={14} />
@@ -220,16 +221,12 @@ const MessagingPage: FC = () => {
             onKeyDown={e => { if (e.key === "Enter") handleSubmitDialog() }}
           />
           <div className="flex justify-end gap-2 mt-1">
-            <button className="text-xs px-3 py-1.5 text-muted-foreground hover:text-gray-700 dark:hover:text-gray-300" onClick={closeDialog}>
+            <Button variant="outline" onClick={closeDialog}>
               {t("actions.cancel")}
-            </button>
-            <button
-              className="text-xs px-3 py-1.5 bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active rounded disabled:opacity-50"
-              disabled={!formName.trim()}
-              onClick={handleSubmitDialog}
-            >
+            </Button>
+            <Button disabled={!formName.trim()} onClick={handleSubmitDialog}>
               {dialogMode === "rename" ? t("actions.save") : t("messaging.createChannel")}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>

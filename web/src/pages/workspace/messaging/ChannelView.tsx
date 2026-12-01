@@ -1,7 +1,7 @@
 import { FC, useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { Hash, Send, Pencil, Trash2, MoreVertical, ChevronDown } from "lucide-react"
+import { Hash, Send, Pencil, Trash2, Ellipsis, ChevronDown, type LucideIcon } from "lucide-react"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import { ChannelData } from "@/api/channel"
 import { MessageData, deleteMessage, getMessages, updateMessage } from "@/api/message"
@@ -13,6 +13,9 @@ import Avatar from "@/components/avatar/Avatar"
 import CommentEditor from "@/components/commentsidebar/CommentEditor"
 import { renderCommentBody } from "@/components/commentsidebar/commentMarkdown"
 import { cn } from "@/lib/utils"
+import { BottomSheet } from "@/components/ui/bottom-sheet"
+import { menuIconClass, menuItemClass, menuListClass, menuSurfaceClass } from "@/components/ui/menu"
+import { useIsLg } from "@/hooks/use-media-query"
 
 interface ChannelViewProps {
   workspaceId: string
@@ -35,6 +38,65 @@ function formatRelativeTime(t: (key: string, opts?: any) => string, dateString?:
   const m = (date.getMonth() + 1).toString().padStart(2, "0")
   const d = date.getDate().toString().padStart(2, "0")
   return y === now.getFullYear() ? t("time.date_md", { month: m, day: d }) : t("time.date_ymd", { year: y, month: m, day: d })
+}
+
+interface ActionItem {
+  icon: LucideIcon
+  label: string
+  onSelect: () => void
+  danger?: boolean
+}
+
+/**
+ * An "⋯" menu like the note page's: a dropdown on wide screens and a bottom
+ * sheet in the single-column (below lg) layout.
+ */
+const ActionsMenu: FC<{ items: ActionItem[], small?: boolean }> = ({ items, small }) => {
+  const { t } = useTranslation()
+  const isLg = useIsLg()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const triggerClass = cn("rounded text-icon hover:bg-icon-hover hover:text-foreground shrink-0", small ? "p-1" : "p-2")
+  const trigger = <Ellipsis size={small ? 14 : 16} />
+
+  if (isLg) {
+    return (
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <button className={triggerClass} aria-label={t("files.more_actions")}>{trigger}</button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content align="end" sideOffset={4} className={cn("min-w-[240px] z-popover", menuSurfaceClass, menuListClass)}>
+            {items.map(({ icon: Icon, label, onSelect, danger }) => (
+              <DropdownMenu.Item
+                key={label}
+                className={cn(menuItemClass(false, danger), "cursor-pointer outline-none data-[highlighted]:bg-neutral-100 dark:data-[highlighted]:bg-neutral-800")}
+                onSelect={onSelect}
+              >
+                <span className={menuIconClass(danger)}><Icon size={16} /></span>
+                {label}
+              </DropdownMenu.Item>
+            ))}
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    )
+  }
+
+  return (
+    <>
+      <button className={triggerClass} aria-label={t("files.more_actions")} onClick={() => setSheetOpen(true)}>{trigger}</button>
+      <BottomSheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <div className={menuListClass}>
+          {items.map(({ icon: Icon, label, onSelect, danger }) => (
+            <button key={label} className={menuItemClass(true, danger)} onClick={() => { setSheetOpen(false); onSelect() }}>
+              <span className={menuIconClass(danger)}><Icon size={16} /></span>
+              {label}
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
+    </>
+  )
 }
 
 const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canManageChannel, onRenameChannel, onDeleteChannel, onOpenChannelList }) => {
@@ -156,17 +218,17 @@ const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canM
               onClick={onOpenChannelList}
             >
               <Hash size={16} className="text-muted-foreground shrink-0" />
-              <span className="font-medium text-sm text-gray-800 dark:text-gray-100 truncate">{channel.name}</span>
+              <span className="font-medium text-base text-gray-800 dark:text-gray-100 truncate">{channel.name}</span>
               <ChevronDown size={14} className="text-muted-foreground shrink-0 lg:hidden" />
             </button>
           ) : (
             <>
               <Hash size={16} className="text-muted-foreground shrink-0" />
-              <span className="font-medium text-sm text-gray-800 dark:text-gray-100 truncate">{channel.name}</span>
+              <span className="font-medium text-base text-gray-800 dark:text-gray-100 truncate">{channel.name}</span>
             </>
           )}
           {channel.description && (
-            <span className="text-xs text-muted-foreground truncate hidden sm:inline">— {channel.description}</span>
+            <span className="text-sm text-muted-foreground truncate hidden sm:inline">— {channel.description}</span>
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -192,35 +254,10 @@ const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canM
             </div>
           )}
           {canManageChannel && (
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <button className="p-1 text-muted-foreground hover:text-gray-700 dark:hover:text-gray-200 shrink-0">
-                  <MoreVertical size={16} />
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  align="end"
-                  sideOffset={4}
-                  className="min-w-[160px] bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border dark:border-neutral-700 rounded-lg shadow-lg p-1 z-popover"
-                >
-                  <DropdownMenu.Item
-                    className="flex items-center gap-2 px-2 py-1.5 text-xs rounded cursor-pointer outline-none hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                    onSelect={onRenameChannel}
-                  >
-                    <Pencil size={12} />
-                    {t("messaging.renameChannel")}
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item
-                    className="flex items-center gap-2 px-2 py-1.5 text-xs rounded cursor-pointer outline-none text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                    onSelect={onDeleteChannel}
-                  >
-                    <Trash2 size={12} />
-                    {t("messaging.deleteChannel")}
-                  </DropdownMenu.Item>
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
+            <ActionsMenu items={[
+              { icon: Pencil, label: t("messaging.renameChannel"), onSelect: onRenameChannel },
+              { icon: Trash2, label: t("messaging.deleteChannel"), onSelect: onDeleteChannel, danger: true },
+            ]} />
           )}
         </div>
       </div>
@@ -234,7 +271,7 @@ const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canM
             if (item.kind === "notice") {
               const memberName = members.find(m => m.user_id === item.notice.userId)?.user_name ?? item.notice.userId
               return (
-                <div key={item.notice.id} className="text-center text-xs text-muted-foreground">
+                <div key={item.notice.id} className="text-center text-sm text-muted-foreground">
                   {t(item.notice.type === "join" ? "messaging.userJoinedChannel" : "messaging.userLeftChannel", { name: memberName })}
                 </div>
               )
@@ -264,10 +301,10 @@ const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canM
                       focusRing={false}
                     />
                     <div className="flex justify-end gap-2 mt-1">
-                      <button className="text-xs px-2 py-1 text-muted-foreground hover:text-gray-700 dark:hover:text-gray-300" onClick={() => setEditingId(null)}>
+                      <button className="text-sm px-3 py-1.5 rounded-md text-muted-foreground hover:bg-icon-hover hover:text-foreground" onClick={() => setEditingId(null)}>
                         {t("actions.cancel")}
                       </button>
-                      <button className="text-xs px-3 py-1 bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active rounded disabled:opacity-50" disabled={!editingBody.trim()} onClick={handleSubmitEdit}>
+                      <button className="text-sm px-3 py-1.5 bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active rounded-md disabled:opacity-50" disabled={!editingBody.trim()} onClick={handleSubmitEdit}>
                         {t("actions.save")}
                       </button>
                     </div>
@@ -285,35 +322,10 @@ const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canM
                       <span className="text-xs text-muted-foreground whitespace-nowrap">{formatRelativeTime(t, message.created_at)}</span>
                       {message.edited && <span className="text-xs text-muted-foreground whitespace-nowrap">{t("messaging.edited")}</span>}
                       {isOwn && (
-                        <DropdownMenu.Root>
-                          <DropdownMenu.Trigger asChild>
-                            <button className="p-0.5 text-muted-foreground hover:text-gray-700 dark:hover:text-gray-200 shrink-0">
-                              <MoreVertical size={14} />
-                            </button>
-                          </DropdownMenu.Trigger>
-                          <DropdownMenu.Portal>
-                            <DropdownMenu.Content
-                              align="end"
-                              sideOffset={4}
-                              className="min-w-[140px] bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border dark:border-neutral-700 rounded-lg shadow-lg p-1 z-popover"
-                            >
-                              <DropdownMenu.Item
-                                className="flex items-center gap-2 px-2 py-1.5 text-xs rounded cursor-pointer outline-none hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                                onSelect={() => handleStartEdit(message)}
-                              >
-                                <Pencil size={12} />
-                                {t("actions.edit")}
-                              </DropdownMenu.Item>
-                              <DropdownMenu.Item
-                                className="flex items-center gap-2 px-2 py-1.5 text-xs rounded cursor-pointer outline-none text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                                onSelect={() => handleDelete(message)}
-                              >
-                                <Trash2 size={12} />
-                                {t("actions.delete")}
-                              </DropdownMenu.Item>
-                            </DropdownMenu.Content>
-                          </DropdownMenu.Portal>
-                        </DropdownMenu.Root>
+                        <ActionsMenu small items={[
+                          { icon: Pencil, label: t("actions.edit"), onSelect: () => handleStartEdit(message) },
+                          { icon: Trash2, label: t("actions.delete"), onSelect: () => handleDelete(message), danger: true },
+                        ]} />
                       )}
                     </div>
                   </div>
