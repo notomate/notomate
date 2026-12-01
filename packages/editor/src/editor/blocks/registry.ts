@@ -88,6 +88,11 @@ export interface BlockSpec {
     /** Props read from the element (e.g. an image's src); content inside a non-text block is not parsed further. */
     props?: (el: Element) => BlockProps;
   };
+  /**
+   * Backspace / Delete on a block selection removes this block. Default true; false
+   * keeps it (e.g. an embedded view) so it is only removed from the block menu.
+   */
+  deletableByKey?: boolean;
   /** Ctrl/Cmd+Enter while editing (e.g. tick a todo). */
   onModEnter?: (block: Block) => void;
   /** Copy as Markdown. `text` is the plain text; `index` is the 1-based run among same-type siblings. */

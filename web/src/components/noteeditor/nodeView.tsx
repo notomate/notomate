@@ -117,10 +117,12 @@ interface NodeSpecOptions {
   menu?: BlockMenuEntry | readonly BlockMenuEntry[]
   /** Pasted HTML elements this node is created from. */
   parseHtml?: BlockSpec['parseHtml']
+  /** False keeps the block when Backspace / Delete hits a block selection. */
+  deletableByKey?: boolean
 }
 
 /** A notomate node as an editor block type. */
-export function nodeSpec(type: string, Component: ComponentType<NodeViewProps>, { defaults, menu, parseHtml }: NodeSpecOptions): BlockSpec {
+export function nodeSpec(type: string, Component: ComponentType<NodeViewProps>, { defaults, menu, parseHtml, deletableByKey }: NodeSpecOptions): BlockSpec {
   function NodeBlock({ block }: BlockComponentProps) {
     const options = useContext(NodeOptionsContext)
     const selected = useEditor((s) => s.selection.ids.includes(block.id))
@@ -154,5 +156,6 @@ export function nodeSpec(type: string, Component: ComponentType<NodeViewProps>, 
     actions: actionsOf,
     menu,
     parseHtml,
+    deletableByKey,
   }
 }

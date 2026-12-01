@@ -2,6 +2,7 @@ import type { KeyboardEvent, ClipboardEvent } from 'react';
 import { clearSelection, commit, requestFocus, selectBlocks, useEditor } from '../model/store';
 import { isAncestor, moveBlocks, rangeBetween, siblingsOf, topLevel, visibleOrder } from '../model/tree';
 import { isTextBlock } from '../model/types';
+import { getSpec } from '../blocks/registry';
 import {
   deleteBlocks,
   duplicateBlocks,
@@ -78,10 +79,16 @@ export function onSinkKeyDown(e: KeyboardEvent) {
       clearSelection();
       return;
     case 'Backspace':
-    case 'Delete':
+    case 'Delete': {
       e.preventDefault();
-      deleteBlocks(ids);
+      // Blocks that opt out stay; the rest of the selection is still deleted.
+      const deletable = ids.filter((id) => {
+        const b = doc.blocks[id];
+        return !b || getSpec(b.type)?.deletableByKey !== false;
+      });
+      if (deletable.length) deleteBlocks(deletable);
       return;
+    }
     case 'Enter': {
       e.preventDefault();
       const top = topLevel(doc, ids);
