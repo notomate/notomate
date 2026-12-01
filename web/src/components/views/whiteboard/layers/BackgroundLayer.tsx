@@ -4,7 +4,7 @@ interface BackgroundLayerProps {
     viewport: { x: number; y: number; zoom: number };
 }
 
-const GRID_SIZE = 50;
+const GRID_SIZE = 24;
 
 const BackgroundLayer: React.FC<BackgroundLayerProps> = ({ viewport }) => {
     const scaledGrid = GRID_SIZE * viewport.zoom;
@@ -28,8 +28,8 @@ const BackgroundLayer: React.FC<BackgroundLayerProps> = ({ viewport }) => {
                     <circle
                         cx={scaledGrid / 2}
                         cy={scaledGrid / 2}
-                        r={1.5}
-                        className="fill-neutral-300 dark:fill-neutral-600"
+                        r={Math.max(0.8, 1.2 * viewport.zoom)}
+                        className="fill-[#c8cdd6] dark:fill-neutral-600"
                     />
                 </pattern>
             </defs>

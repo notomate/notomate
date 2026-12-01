@@ -1,4 +1,4 @@
-import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardTextData, WhiteboardEdgeData, ConnectionPointType } from '../../../../types/view';
+import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardImageData, WhiteboardTextData, WhiteboardEdgeData, ConnectionPointType } from '../../../../types/view';
 import { CanvasObject, WhiteboardObject, Bounds, Point, ConnectionPoint } from '../tools/types';
 
 /**
@@ -13,7 +13,11 @@ export const getObjectBounds = (
     // Check canvas objects
     const canvasObj = canvasObjects.get(objId);
     if (canvasObj) {
-        if (canvasObj.type === 'stroke') {
+        if (canvasObj.type === 'image') {
+            const data = canvasObj.data as WhiteboardImageData;
+            if (!data?.position || !data?.dimensions) return null;
+            return { x: data.position.x, y: data.position.y, width: data.dimensions.width, height: data.dimensions.height };
+        } else if (canvasObj.type === 'stroke') {
             const data = canvasObj.data as WhiteboardStrokeData;
             const validPoints = data.points.filter(p => p && typeof p.x === 'number' && typeof p.y === 'number');
             if (validPoints.length === 0) return null;

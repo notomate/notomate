@@ -1,11 +1,13 @@
 import React from 'react';
 import { CanvasObject, WhiteboardObject, Viewport } from '../tools/types';
-import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardTextData, WhiteboardNoteData } from '../../../../types/view';
+import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardTextData, WhiteboardNoteData, WhiteboardImageData, WhiteboardViewRefData } from '../../../../types/view';
 import StrokeCanvas from './objects/StrokeCanvas';
 import ShapeCanvas from './objects/ShapeCanvas';
 import TextObject from './objects/TextObject';
 import ShapeLabel from './objects/ShapeLabel';
 import NoteOverlay from '../NoteOverlay';
+import ViewRefOverlay from '../ViewRefOverlay';
+import ImageObject from './objects/ImageObject';
 
 interface MiddleLayerProps {
     canvasObjects: Map<string, CanvasObject>;
@@ -38,6 +40,9 @@ const MiddleLayer: React.FC<MiddleLayerProps> = ({
         >
             {/* Strokes */}
             {Array.from(canvasObjects.entries()).map(([id, obj]) => {
+                if (obj.type === 'image') {
+                    return <ImageObject key={id} data={obj.data as WhiteboardImageData} viewport={viewport} />;
+                }
                 if (obj.type === 'stroke') {
                     return <StrokeCanvas key={id} data={obj.data as WhiteboardStrokeData} viewport={viewport} />;
                 }
@@ -58,6 +63,16 @@ const MiddleLayer: React.FC<MiddleLayerProps> = ({
                 if (obj.type === 'whiteboard_text') {
                     if (id === editingId) return null;
                     return <TextObject key={id} data={obj.data as WhiteboardTextData} viewport={viewport} />;
+                }
+                if (obj.type === 'whiteboard_view') {
+                    return (
+                        <ViewRefOverlay
+                            key={id}
+                            name={obj.name}
+                            data={obj.data as WhiteboardViewRefData}
+                            viewport={viewport}
+                        />
+                    );
                 }
                 if (obj.type === 'whiteboard_note') {
                     const noteData: WhiteboardNoteData = typeof obj.data === 'string'

@@ -6,7 +6,7 @@ import { WhiteboardShapeData } from '../../../types/view';
  * of a hard border keeps the chrome light over the canvas.
  */
 export const ISLAND =
-    'rounded-lg bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.08),0_6px_20px_rgba(0,0,0,0.06)] ' +
+    'rounded-xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.08),0_6px_20px_rgba(0,0,0,0.06)] ' +
     'dark:bg-neutral-800 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_1px_3px_rgba(0,0,0,0.4),0_6px_20px_rgba(0,0,0,0.3)]';
 
 /**
@@ -61,4 +61,7 @@ export const ISLAND_BTN =
 
 /** Active/pressed state for ISLAND_BTN and property buttons. */
 export const ISLAND_BTN_ACTIVE =
-    '!bg-primary-light !text-primary dark:!text-primary-300';
+    '!bg-primary !text-primary-foreground shadow-sm hover:!bg-primary-hover';
+
+/** Default size (world units) of an embedded map / calendar card. */
+export const VIEW_REF_SIZE = { width: 320, height: 120 };

@@ -7,7 +7,7 @@ interface Props {
     onOpenChange: (open: boolean) => void;
 }
 
-const TOOL_ORDER: Tool[] = ['hand', 'select', 'rectangle', 'circle', 'edge', 'line', 'pen', 'text', 'note', 'eraser'];
+const TOOL_ORDER: Tool[] = ['select', 'hand', 'pen', 'rectangle', 'circle', 'line', 'edge', 'text', 'note', 'image', 'eraser'];
 
 const Keys = ({ keys }: { keys: string[] }) => (
     <span className="flex shrink-0 items-center gap-1">
@@ -62,6 +62,8 @@ const WhiteboardShortcutsDialog = ({ open, onOpenChange }: Props) => {
                         <Row label={t('whiteboard.redo')} keys={['Ctrl Shift Z', 'Ctrl Y']} />
                         <Row label={t('whiteboard.addToSelection')} keys={['Shift + Click']} />
                         <Row label={t('whiteboard.delete')} keys={['Delete', 'Backspace']} />
+                        <Row label={t('whiteboard.group')} keys={['Ctrl G']} />
+                        <Row label={t('whiteboard.ungroup')} keys={['Ctrl Shift G']} />
                         <Row label={t('whiteboard.deselect')} keys={['Esc']} />
                         <Row label={t('whiteboard.shortcuts')} keys={['?']} />
                     </div>

@@ -1,16 +1,22 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { WhiteboardTextData, WhiteboardEdgeData, WhiteboardShapeData, WhiteboardStrokeData, WhiteboardTextStyle, ViewObjectType, ConnectionPointType } from '../../../types/view';
+import { WhiteboardTextData, WhiteboardEdgeData, WhiteboardShapeData, WhiteboardStrokeData, WhiteboardTextStyle, WhiteboardImageData, ViewObjectType, ConnectionPointType } from '../../../types/view';
 import { useTranslation } from 'react-i18next';
 import WhiteboardToolbar from './WhiteboardToolbar';
-import WhiteboardToolProperties, { DrawingDefaults, ShapeStyle } from './WhiteboardToolProperties';
+import WhiteboardToolProperties, { DrawingDefaults, ShapeStyle, hasToolProperties } from './WhiteboardToolProperties';
+import { useIsLg } from '@/hooks/use-media-query';
 import WhiteboardShortcutsDialog from './WhiteboardShortcutsDialog';
 import AddElementDialog from './AddElementDialog';
+import AddViewDialog from './AddViewDialog';
+import WhiteboardControls from './WhiteboardControls';
+import SelectionHint from './SelectionHint';
+import { uploadFile } from '@/api/file';
+import { useToastStore } from '@/stores/toast';
 import InlineTextEditor from './InlineTextEditor';
 import { useWhiteboardCollab } from '../../../hooks/use-whiteboard-collab';
-import { Minus, Plus, Maximize, Menu, Trash2, Keyboard, CircleHelp, PenLine, Undo2, Redo2 } from 'lucide-react';
+import { Maximize, Menu, Trash2, Keyboard, PenLine, SlidersHorizontal } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import Tooltip from '@/components/tooltip/Tooltip';
-import { ISLAND, ISLAND_BTN, SHAPE_TEXT_SIZE, isTextableShape } from './ui';
+import { ISLAND, ISLAND_BTN, ISLAND_BTN_ACTIVE, SHAPE_TEXT_SIZE, isTextableShape } from './ui';
 
 const isEditableTarget = (target: EventTarget | null) => {
     const el = target as HTMLElement | null;
@@ -26,7 +32,12 @@ import {
     Point,
     Bounds,
     TOOL_SHORTCUTS,
-    TOOL_NUMBERS
+    TOOL_NUMBERS,
+    ShapeTool,
+    ObjectTool,
+    isShapeTool,
+    isObjectTool,
+    generateId,
 } from './tools/types';
 import { useViewport } from './hooks/useViewport';
 import { usePenTool } from './tools/usePenTool';
@@ -37,6 +48,7 @@ import { useEraserTool } from './tools/useEraserTool';
 import { useSelectTool } from './tools/useSelectTool';
 import { findObjectAtPosition } from './objects/hitDetection';
 import { getObjectBounds, checkResizeHandle, checkConnectionPoint, getConnectionPointPosition, updateConnectedEdges, findNearestConnectionPoint, findObjectsInSelectionBox } from './objects/bounds';
+import { expandToGroups, getGroupId, getGroupBounds, selectedGroupId } from './objects/groups';
 
 // Layer components
 import BackgroundLayer from './layers/BackgroundLayer';
@@ -66,6 +78,11 @@ const WhiteboardViewComponent = ({
 }: WhiteboardViewComponentProps) => {
     const isReadOnly = isPublic || readOnly;
     const { t } = useTranslation();
+    const { addToast } = useToastStore();
+    // Single-column layout (below lg): chrome hugs the top and bottom edges, the middle stays clear
+    const isCompact = !useIsLg();
+    // In the single-column layout the property panel is opened on demand
+    const [isPropsOpen, setIsPropsOpen] = useState(false);
 
     // WebSocket integration for real-time sync
     const {
@@ -116,8 +133,17 @@ const WhiteboardViewComponent = ({
     // Lock state
     const [isLocked, setIsLocked] = useState(false);
 
+    // Last shape / object picked in the toolbox sub-menus
+    const [lastShapeTool, setLastShapeTool] = useState<ShapeTool>('rectangle');
+    const [lastObjectTool, setLastObjectTool] = useState<ObjectTool>('note');
+
     // Dialog state
     const [isAddingNote, setIsAddingNote] = useState(false);
+    const [addingViewType, setAddingViewType] = useState<'map' | 'calendar' | null>(null);
+    // World position of the click that placed a note / view / image
+    const [placeAt, setPlaceAt] = useState<Point>({ x: 100, y: 100 });
+    const placeAtRef = useRef<Point | null>(null);
+    const imageInputRef = useRef<HTMLInputElement>(null);
     const [showShortcuts, setShowShortcuts] = useState(false);
 
     // Canvas size (for PenPreviewCanvas dimensions)
@@ -245,7 +271,14 @@ const WhiteboardViewComponent = ({
         if (currentTool !== 'select' && currentTool !== 'hand') {
             setSelectedObjectIds([]);
         }
+        if (isShapeTool(currentTool)) setLastShapeTool(currentTool);
+        if (isObjectTool(currentTool)) setLastObjectTool(currentTool);
     }, [currentTool]);
+
+    // The single-column style panel closes once there is nothing left to style
+    useEffect(() => {
+        if (!hasToolProperties(currentTool, selectedObjectIds.length)) setIsPropsOpen(false);
+    }, [currentTool, selectedObjectIds.length]);
 
     // Drop selected ids whose objects no longer exist (after undo/redo or a remote delete)
     useEffect(() => {
@@ -289,6 +322,12 @@ const WhiteboardViewComponent = ({
         });
         return map;
     }, [selectedObjectIds, canvasObjects, viewObjects, getCtx]);
+
+    // Dashed outline around each group with a selected member
+    const groupBounds = useMemo(
+        () => getGroupBounds(selectedObjectIds, canvasObjects, viewObjects, getCtx()),
+        [selectedObjectIds, canvasObjects, viewObjects, getCtx]
+    );
 
     // Derived tool previews for OverlayLayer
     const shapePreview = useMemo(() => {
@@ -435,21 +474,24 @@ const WhiteboardViewComponent = ({
                 }
 
                 const isAlreadySelected = selectedObjectIds.includes(clickedObject.id);
+                // A grouped object is picked together with the rest of its group
+                const members = expandToGroups([clickedObject.id], canvasObjects, viewObjects);
 
                 if (isAlreadySelected && isShiftKey) {
-                    // Shift-click on selected object = deselect it, no drag
-                    selectTool.selectObject(clickedObject.id, true);
+                    // Shift-click on selected object = deselect it (and its group), no drag
+                    setSelectedObjectIds(prev => prev.filter(id => !members.includes(id)));
                 } else if (isAlreadySelected) {
                     // Click on already-selected object = keep all selections, drag all
                     selectTool.startDragging(pos);
                 } else if (isShiftKey) {
                     // Shift-click on unselected = add to selection, drag all including new
-                    selectTool.selectObject(clickedObject.id, true);
-                    selectTool.startDragging(pos, [...selectedObjectIds, clickedObject.id]);
+                    const next = [...new Set([...selectedObjectIds, ...members])];
+                    setSelectedObjectIds(next);
+                    selectTool.startDragging(pos, next);
                 } else {
-                    // Click on unselected object = replace selection, drag only it
-                    selectTool.selectObject(clickedObject.id, false);
-                    selectTool.startDragging(pos, [clickedObject.id]);
+                    // Click on unselected object = replace selection, drag only it (or its group)
+                    setSelectedObjectIds(members);
+                    selectTool.startDragging(pos, members);
                 }
             } else {
                 if (!isShiftKey) {
@@ -475,7 +517,14 @@ const WhiteboardViewComponent = ({
             setCurrentTool('select');
             setEditing({ id, kind: 'text' });
         } else if (currentTool === 'note') {
+            setPlaceAt(pos);
             setIsAddingNote(true);
+        } else if (currentTool === 'map' || currentTool === 'calendar') {
+            setPlaceAt(pos);
+            setAddingViewType(currentTool);
+        } else if (currentTool === 'image') {
+            placeAtRef.current = pos;
+            imageInputRef.current?.click();
         } else if (currentTool === 'edge') {
             // Snap the arrow's start onto a nearby connection point, if any
             const startCP = findNearestConnectionPoint(pos.x, pos.y, canvasObjects, viewObjects, null, ctx);
@@ -637,7 +686,7 @@ const WhiteboardViewComponent = ({
                     height: Math.abs(selectTool.selectionBox.currentY - selectTool.selectionBox.startY)
                 };
                 const objectsInBox = findObjectsInSelectionBox(box, canvasObjects, viewObjects, ctx);
-                selectTool.finishSelectionBox(objectsInBox);
+                selectTool.finishSelectionBox(expandToGroups(objectsInBox, canvasObjects, viewObjects));
             } else {
                 selectTool.finishSelectionBox([]);
             }
@@ -1055,6 +1104,154 @@ const WhiteboardViewComponent = ({
         if (updates.roundness !== undefined) setCurrentRoundness(updates.roundness);
     }, []);
 
+    // --- Groups (a shared groupId on each member's data) ---
+
+    const canUngroup = selectedObjectIds.some(id => !!getGroupId(id, canvasObjects, viewObjects));
+    const canGroup = selectedObjectIds.length >= 2 && selectedGroupId(selectedObjectIds, canvasObjects, viewObjects) === null;
+
+    /** Sets (or, with undefined, removes) the groupId of the given objects. */
+    const setGroupOf = useCallback((ids: string[], groupId: string | undefined) => {
+        const withGroup = <T extends { data: unknown }>(o: T): T => {
+            const rest: Record<string, unknown> = { ...(o.data as Record<string, unknown>) };
+            if (groupId) rest.groupId = groupId; else delete rest.groupId;
+            return { ...o, data: rest };
+        };
+        const canvasChanged: CanvasObject[] = [];
+        const viewChanged: WhiteboardObject[] = [];
+        ids.forEach(id => {
+            const c = canvasObjects.get(id);
+            if (c) { canvasChanged.push(withGroup(c)); return; }
+            const v = viewObjects.get(id);
+            if (v) viewChanged.push(withGroup(v));
+        });
+        if (canvasChanged.length) {
+            setCanvasObjects(prev => {
+                const m = new Map(prev);
+                canvasChanged.forEach(o => m.set(o.id, o));
+                return m;
+            });
+            canvasChanged.forEach(o => sendUpdate({ type: 'update_canvas_object', object: o }));
+        }
+        if (viewChanged.length) {
+            setViewObjects(prev => {
+                const m = new Map(prev);
+                viewChanged.forEach(o => m.set(o.id, o));
+                return m;
+            });
+            viewChanged.forEach(o => sendUpdate({ type: 'update_view_object', object: o }));
+        }
+    }, [canvasObjects, viewObjects, sendUpdate]);
+
+    const handleGroup = useCallback(() => {
+        if (selectedObjectIds.length < 2) return;
+        setGroupOf(selectedObjectIds, generateId());
+    }, [selectedObjectIds, setGroupOf]);
+
+    const handleUngroup = useCallback(() => {
+        const grouped = selectedObjectIds.filter(id => !!getGroupId(id, canvasObjects, viewObjects));
+        if (grouped.length) setGroupOf(grouped, undefined);
+    }, [selectedObjectIds, canvasObjects, viewObjects, setGroupOf]);
+
+    // --- Rectangle <-> circle ---
+
+    const selectedShapeType = useMemo((): 'rectangle' | 'circle' | null => {
+        if (selectedObjectIds.length !== 1) return null;
+        const obj = canvasObjects.get(selectedObjectIds[0]);
+        if (obj?.type !== 'shape') return null;
+        const type = (obj.data as WhiteboardShapeData).type;
+        return type === 'rectangle' || type === 'circle' ? type : null;
+    }, [selectedObjectIds, canvasObjects]);
+
+    const handleConvertShape = useCallback((type: 'rectangle' | 'circle') => {
+        if (selectedObjectIds.length !== 1) return;
+        const id = selectedObjectIds[0];
+        const obj = canvasObjects.get(id);
+        if (obj?.type !== 'shape') return;
+        const d = obj.data as WhiteboardShapeData;
+        if (d.type === type || d.type === 'line') return;
+
+        let next: WhiteboardShapeData;
+        if (type === 'circle') {
+            // Circle inscribed in the rectangle (circles store their radius in dimensions.width)
+            const w = Math.abs(d.dimensions.width);
+            const h = Math.abs(d.dimensions.height);
+            const x = Math.min(d.position.x, d.position.x + d.dimensions.width);
+            const y = Math.min(d.position.y, d.position.y + d.dimensions.height);
+            next = { ...d, type: 'circle', position: { x: x + w / 2, y: y + h / 2 }, dimensions: { width: Math.min(w, h) / 2, height: 0 } };
+        } else {
+            // Square circumscribing the circle
+            const r = Math.hypot(d.dimensions.width, d.dimensions.height);
+            next = { ...d, type: 'rectangle', position: { x: d.position.x - r, y: d.position.y - r }, dimensions: { width: r * 2, height: r * 2 } };
+        }
+        const updated: CanvasObject = { ...obj, data: next };
+        const nextCanvas = new Map(canvasObjects).set(id, updated);
+        setCanvasObjects(nextCanvas);
+        sendUpdate({ type: 'update_canvas_object', object: updated });
+
+        // Keep attached arrows on the new outline
+        const edges = updateConnectedEdges(id, nextCanvas, viewObjects, getCtx());
+        if (edges.length) {
+            setViewObjects(prev => {
+                const m = new Map(prev);
+                edges.forEach(e => m.set(e.id, e));
+                return m;
+            });
+            edges.forEach(e => sendUpdate({ type: 'update_view_object', object: e }));
+        }
+    }, [selectedObjectIds, canvasObjects, viewObjects, sendUpdate, getCtx]);
+
+    // --- Image upload ---
+
+    const handleImageFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        const at = placeAtRef.current;
+        placeAtRef.current = null;
+        if (!file || !workspaceId) return;
+
+        // Centre of the visible area when there was no click (e.g. shortcut + picker)
+        let center = at;
+        if (!center && containerRef.current) {
+            const r = containerRef.current.getBoundingClientRect();
+            center = screenToCanvas(r.left + r.width / 2, r.top + r.height / 2);
+        }
+        center ??= { x: 0, y: 0 };
+
+        try {
+            const res = await uploadFile(workspaceId, file);
+            const src = `/api/v1/workspaces/${workspaceId}/files/${res.filename}`;
+            let w = res.width ?? 0;
+            let h = res.height ?? 0;
+            if (!w || !h) {
+                const size = await new Promise<{ w: number; h: number }>((resolve) => {
+                    const img = new Image();
+                    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+                    img.onerror = () => resolve({ w: 400, h: 300 });
+                    img.src = src;
+                });
+                w = size.w;
+                h = size.h;
+            }
+            // Fit within 400 units, like a freshly dropped picture
+            const scale = Math.min(1, 400 / Math.max(w, h));
+            w *= scale;
+            h *= scale;
+            const data: WhiteboardImageData = {
+                position: { x: center.x - w / 2, y: center.y - h / 2 },
+                dimensions: { width: w, height: h },
+                src,
+                name: res.original_name,
+            };
+            const obj: CanvasObject = { id: generateId(), type: 'image', data };
+            setCanvasObjects(prev => new Map(prev).set(obj.id, obj));
+            sendUpdate({ type: 'add_canvas_object', object: obj });
+            setCurrentTool('select');
+            setSelectedObjectIds([obj.id]);
+        } catch {
+            addToast({ title: t('whiteboard.imageUploadFailed'), type: 'error' });
+        }
+    }, [workspaceId, screenToCanvas, sendUpdate, addToast, t]);
+
     // Get cursor style
     const getCursor = useCallback(() => {
         if (selectTool.isResizing) {
@@ -1074,7 +1271,11 @@ const WhiteboardViewComponent = ({
             case 'select':
             case 'marquee':
             case 'note':
+            case 'map':
+            case 'calendar':
                 return 'default';
+            case 'image':
+                return 'copy';
             case 'text':
                 return 'text';
             default:
@@ -1180,6 +1381,10 @@ const WhiteboardViewComponent = ({
             } else if (e.key === ' ' && !penTool.isDrawing && !selectTool.isDragging && !selectTool.isResizing) {
                 e.preventDefault();
                 setIsSpacePressed(true);
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'g') {
+                e.preventDefault();
+                if (isReadOnly || isLocked || isInteracting) return;
+                if (e.shiftKey) handleUngroup(); else handleGroup();
             } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
                 e.preventDefault();
                 if (isReadOnly || isLocked || isInteracting) return;
@@ -1220,7 +1425,7 @@ const WhiteboardViewComponent = ({
             window.removeEventListener('keydown', handleKeyDown);
             window.removeEventListener('keyup', handleKeyUp);
         };
-    }, [selectedObjectIds, canvasObjects, viewObjects, penTool.isDrawing, selectTool.isDragging, selectTool.isResizing, isPanning, isReadOnly, isLocked, isInteracting, undo, redo, handleZoomIn, handleZoomOut, handleResetZoom, handleFitToContent]);
+    }, [selectedObjectIds, canvasObjects, viewObjects, penTool.isDrawing, selectTool.isDragging, selectTool.isResizing, isPanning, isReadOnly, isLocked, isInteracting, undo, redo, handleZoomIn, handleZoomOut, handleResetZoom, handleFitToContent, handleGroup, handleUngroup]);
 
     // Determine loading state
     const shouldShowLoading = !disableWebSocket && !isInitialized && !(isPublic && initialCanvasObjects && initialViewObjects);
@@ -1240,7 +1445,7 @@ const WhiteboardViewComponent = ({
 
     return (
         <>
-            <div ref={containerRef} className="relative isolate w-full h-full bg-neutral-50 dark:bg-neutral-900 overflow-hidden">
+            <div ref={containerRef} className="relative isolate w-full h-full bg-[#f5f6f8] dark:bg-neutral-900 overflow-hidden select-none">
 
                 {/* Hidden canvas for text measurement (ctx only, never displayed) */}
                 <canvas ref={hiddenCanvasRef} style={{ display: 'none' }} />
@@ -1288,6 +1493,7 @@ const WhiteboardViewComponent = ({
                     currentFill={currentFill}
                     currentRoundness={currentRoundness}
                     snapPoint={endpointDrag?.snap?.position ?? null}
+                    groupBounds={groupBounds}
                 />
 
                 {/* [4] Event capture div — transparent, captures all pointer events */}
@@ -1384,90 +1590,93 @@ const WhiteboardViewComponent = ({
                     </DropdownMenu.Root>
                 )}
 
-                {/* Zoom + undo/redo controls (bottom-left) */}
-                <div className="absolute bottom-[4.25rem] sm:bottom-3 left-3 z-50 flex items-center gap-2">
-                <div className={`flex items-center p-1 ${ISLAND}`}>
-                    <Tooltip text={`${t('whiteboard.zoomOut')} (Ctrl −)`} side="top">
-                        <button type="button" onClick={handleZoomOut} aria-label={t('whiteboard.zoomOut')} className={`${ISLAND_BTN} !h-8 !w-8`}>
-                            <Minus size={15} />
-                        </button>
-                    </Tooltip>
-                    <Tooltip text={`${t('whiteboard.resetZoom')} (Ctrl 0)`} side="top">
-                        <button
-                            type="button"
-                            onClick={handleResetZoom}
-                            className="h-8 min-w-[3.5rem] rounded-md px-1 text-xs font-medium tabular-nums text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-700"
-                        >
-                            {Math.round(viewport.zoom * 100)}%
-                        </button>
-                    </Tooltip>
-                    <Tooltip text={`${t('whiteboard.zoomIn')} (Ctrl +)`} side="top">
-                        <button type="button" onClick={handleZoomIn} aria-label={t('whiteboard.zoomIn')} className={`${ISLAND_BTN} !h-8 !w-8`}>
-                            <Plus size={15} />
-                        </button>
-                    </Tooltip>
-                    <div className="mx-1 h-5 w-px bg-neutral-200 dark:bg-neutral-700" />
-                    <Tooltip text={`${t('whiteboard.fitToScreen')} (Shift 1)`} side="top">
-                        <button type="button" onClick={handleFitToContent} aria-label={t('whiteboard.fitToScreen')} className={`${ISLAND_BTN} !h-8 !w-8`}>
-                            <Maximize size={14} />
-                        </button>
-                    </Tooltip>
-                </div>
-                {!isReadOnly && (
-                    <div className={`flex items-center p-1 ${ISLAND}`}>
-                        <Tooltip text={`${t('whiteboard.undo')} (Ctrl Z)`} side="top">
-                            <button
-                                type="button"
-                                onClick={undo}
-                                disabled={!canUndo || isLocked}
-                                aria-label={t('whiteboard.undo')}
-                                className={`${ISLAND_BTN} !h-8 !w-8`}
-                            >
-                                <Undo2 size={15} />
-                            </button>
-                        </Tooltip>
-                        <Tooltip text={`${t('whiteboard.redo')} (Ctrl Shift Z)`} side="top">
-                            <button
-                                type="button"
-                                onClick={redo}
-                                disabled={!canRedo || isLocked}
-                                aria-label={t('whiteboard.redo')}
-                                className={`${ISLAND_BTN} !h-8 !w-8`}
-                            >
-                                <Redo2 size={15} />
-                            </button>
-                        </Tooltip>
-                    </div>
-                )}
-                </div>
+                {/* Undo / redo, zoom and lock (bottom-centre; top-centre in the single-column layout) */}
+                <WhiteboardControls
+                    zoom={viewport.zoom}
+                    readOnly={isReadOnly}
+                    isLocked={isLocked}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    onUndo={undo}
+                    onRedo={redo}
+                    onZoomIn={handleZoomIn}
+                    onZoomOut={handleZoomOut}
+                    onResetZoom={handleResetZoom}
+                    onFit={handleFitToContent}
+                    onToggleLock={() => setIsLocked(v => !v)}
+                    compact={isCompact}
+                />
 
-                {/* Help (bottom-right) */}
-                {!isReadOnly && (
-                    <Tooltip text={`${t('whiteboard.shortcuts')} (?)`} side="left">
-                        <button
-                            type="button"
-                            onClick={() => setShowShortcuts(true)}
-                            aria-label={t('whiteboard.shortcuts')}
-                            className={`absolute bottom-3 right-3 z-50 hidden sm:flex ${ISLAND} ${ISLAND_BTN}`}
-                        >
-                            <CircleHelp size={17} strokeWidth={1.75} />
-                        </button>
-                    </Tooltip>
-                )}
+                {isCompact ? (
+                    /* Single-column: everything docked along the bottom edge */
+                    !isReadOnly && (
+                        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-50 flex flex-col items-center gap-2 [&>*]:pointer-events-auto">
+                            {isPropsOpen && !isLocked && hasToolProperties(currentTool, selectedObjectIds.length) && (
+                                <WhiteboardToolProperties
+                                    currentTool={currentTool}
+                                    isPublic={isPublic}
+                                    defaults={{ color: currentColor, strokeWidth: currentStrokeWidth, fill: currentFill, roundness: currentRoundness }}
+                                    onDefaultsChange={handleDefaultsChange}
+                                    selectionCount={selectedObjectIds.length}
+                                    onDelete={handleDelete}
+                                    selectedShapeStyle={selectedShapeStyle}
+                                    onShapeStyleUpdate={handleShapeStyleUpdate}
+                                    onShapeTextUpdate={handleShapeTextUpdate}
+                                    selectedTextData={getSelectedTextData()}
+                                    onTextUpdate={handleTextPropertyUpdate}
+                                    selectedEdgeData={getSelectedEdgeData()}
+                                    onEdgeUpdate={handleEdgePropertyUpdate}
+                                    selectedShapeType={selectedShapeType}
+                                    onConvertShape={handleConvertShape}
+                                    className="w-full max-w-md max-h-[40vh]"
+                                />
+                            )}
+                            {!isLocked && hasToolProperties(currentTool, selectedObjectIds.length) && (
+                                <div className="!pointer-events-none flex w-full items-center justify-end gap-2 [&>*]:pointer-events-auto">
+                                    <SelectionHint
+                                        compact
+                                        count={selectedObjectIds.length}
+                                        canGroup={canGroup}
+                                        canUngroup={canUngroup}
+                                        onGroup={handleGroup}
+                                        onUngroup={handleUngroup}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsPropsOpen(v => !v)}
+                                        aria-label={t('whiteboard.style')}
+                                        aria-pressed={isPropsOpen}
+                                        className={`${ISLAND} ${ISLAND_BTN} shrink-0 ${isPropsOpen ? ISLAND_BTN_ACTIVE : ''}`}
+                                    >
+                                        <SlidersHorizontal size={17} strokeWidth={1.75} />
+                                    </button>
+                                </div>
+                            )}
+                            <WhiteboardToolbar
+                                compact
+                                currentTool={currentTool}
+                                setCurrentTool={setCurrentTool}
+                                shapeTool={lastShapeTool}
+                                objectTool={lastObjectTool}
+                                isLocked={isLocked}
+                            />
+                        </div>
+                    )
+                ) : (
+                    <>
+                    {/* Toolbox (left edge, with shape / object sub-menus) */}
+                    {!isReadOnly && (
+                        <WhiteboardToolbar
+                            currentTool={currentTool}
+                            setCurrentTool={setCurrentTool}
+                            shapeTool={lastShapeTool}
+                            objectTool={lastObjectTool}
+                            isLocked={isLocked}
+                        />
+                    )}
 
-                {/* Toolbar (visible while locked so it can be unlocked; tools are disabled) */}
-                {!isReadOnly && (
-                    <WhiteboardToolbar
-                        currentTool={currentTool}
-                        setCurrentTool={setCurrentTool}
-                        isLocked={isLocked}
-                        onToggleLock={() => setIsLocked(v => !v)}
-                    />
-                )}
-
-                {/* Property panel, below the menu button */}
-                {!isLocked && !isReadOnly && (
-                    <div className="absolute left-0 top-12 bottom-0 pointer-events-none z-50 [&>*]:pointer-events-auto">
+                    {/* Property panel (right edge) */}
+                    {!isLocked && !isReadOnly && (
                         <WhiteboardToolProperties
                             currentTool={currentTool}
                             isPublic={isPublic}
@@ -1482,8 +1691,22 @@ const WhiteboardViewComponent = ({
                             onTextUpdate={handleTextPropertyUpdate}
                             selectedEdgeData={getSelectedEdgeData()}
                             onEdgeUpdate={handleEdgePropertyUpdate}
+                            selectedShapeType={selectedShapeType}
+                            onConvertShape={handleConvertShape}
                         />
-                    </div>
+                    )}
+
+                    {/* Selection count, delete hint, group / ungroup (bottom-right) */}
+                    {!isReadOnly && !isLocked && (
+                        <SelectionHint
+                            count={selectedObjectIds.length}
+                            canGroup={canGroup}
+                            canUngroup={canUngroup}
+                            onGroup={handleGroup}
+                            onUngroup={handleUngroup}
+                        />
+                    )}
+                    </>
                 )}
 
                 {/* Empty state */}
@@ -1519,6 +1742,32 @@ const WhiteboardViewComponent = ({
                         if (!open) setCurrentTool('select');
                     }}
                     onElementAdded={handleElementAdded}
+                    position={placeAt}
+                />
+            )}
+
+            {!isReadOnly && workspaceId && viewId && (
+                <AddViewDialog
+                    workspaceId={workspaceId}
+                    viewId={viewId}
+                    viewType={addingViewType}
+                    position={placeAt}
+                    onOpenChange={(open) => {
+                        if (open) return;
+                        setAddingViewType(null);
+                        setCurrentTool('select');
+                    }}
+                    onElementAdded={handleElementAdded}
+                />
+            )}
+
+            {!isReadOnly && (
+                <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleImageFile}
                 />
             )}
         </>

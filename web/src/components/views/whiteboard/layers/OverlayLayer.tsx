@@ -49,6 +49,8 @@ interface OverlayLayerProps {
     currentRoundness?: 'sharp' | 'round';
     /** Connection point an edge endpoint will snap to while being dragged. */
     snapPoint?: Point | null;
+    /** Outline of each group that has a selected member. */
+    groupBounds?: Map<string, Bounds>;
 }
 
 const computeEdgePath = getEdgePath;
@@ -102,6 +104,7 @@ const OverlayLayer: React.FC<OverlayLayerProps> = ({
     currentFill = null,
     currentRoundness = 'round',
     snapPoint = null,
+    groupBounds,
 }) => {
     const zoom = viewport.zoom;
     const arrowSize = 10;
@@ -231,6 +234,25 @@ const OverlayLayer: React.FC<OverlayLayerProps> = ({
                                 );
                             })}
                         </g>
+                    );
+                })}
+
+                {/* Group outlines (dashed, around all members) */}
+                {groupBounds && Array.from(groupBounds.entries()).map(([gid, b]) => {
+                    const pad = selPad * 2.5;
+                    return (
+                        <rect
+                            key={`group-${gid}`}
+                            x={b.x - pad}
+                            y={b.y - pad}
+                            width={b.width + pad * 2}
+                            height={b.height + pad * 2}
+                            rx={4 / zoom}
+                            fill="none"
+                            style={SEL}
+                            strokeWidth={strokeInv}
+                            strokeDasharray={`${6 / zoom} ${4 / zoom}`}
+                        />
                     );
                 })}
 

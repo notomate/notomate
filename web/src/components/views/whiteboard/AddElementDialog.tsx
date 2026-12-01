@@ -15,6 +15,8 @@ interface AddElementDialogProps {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
     onElementAdded?: (element: any) => void;
+    /** World position of the click that opened the dialog (the note's top-left). */
+    position?: { x: number; y: number };
 }
 
 const AddElementDialog = ({
@@ -22,7 +24,8 @@ const AddElementDialog = ({
     viewId,
     isOpen,
     onOpenChange,
-    onElementAdded
+    onElementAdded,
+    position: clickPosition,
 }: AddElementDialogProps) => {
     const { t } = useTranslation();
     const { addToast } = useToastStore();
@@ -38,7 +41,7 @@ const AddElementDialog = ({
 
     const addElementMutation = useMutation({
         mutationFn: async (noteId: string) => {
-            const position = { x: 100, y: 100 };
+            const position = clickPosition ?? { x: 100, y: 100 };
 
             // Find the selected note to get its title
             const selectedNote = notes.find((n: any) => n.id === noteId);

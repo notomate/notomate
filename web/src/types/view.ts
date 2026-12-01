@@ -162,9 +162,19 @@ export interface WhiteboardNoteData {
   height?: number;
 }
 
+/** An uploaded picture placed on the board (stored as a canvas object). */
+export interface WhiteboardImageData {
+  position: { x: number; y: number };
+  dimensions: { width: number; height: number };
+  src: string;
+  name?: string;
+  groupId?: string;
+}
+
 export interface WhiteboardViewRefData {
   position: { x: number; y: number };
   viewId: string;
+  viewType?: ViewType;
   width?: number;
   height?: number;
 }

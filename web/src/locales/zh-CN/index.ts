@@ -978,7 +978,22 @@ export default {
     redo: "重做",
     edges: "边角",
     sharp: "直角",
-    round: "圆角"
+    round: "圆角",
+    shape: "图形",
+    connect: "连线",
+    object: "对象",
+    image: "图片",
+    map: "地图",
+    calendar: "日历",
+    addMap: "添加地图",
+    addCalendar: "添加日历",
+    shapeType: "图形",
+    group: "编组",
+    ungroup: "取消编组",
+    selectedCount: "已选择 {{count}} 个对象",
+    deleteHint: "按 Delete / Backspace 删除",
+    imageUploadFailed: "图片上传失败",
+    style: "样式"
   },
   notes: {
     contentPlaceholder: "开始写...",

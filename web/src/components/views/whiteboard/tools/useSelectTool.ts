@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardTextData, WhiteboardEdgeData } from '../../../../types/view';
+import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardImageData, WhiteboardTextData, WhiteboardEdgeData } from '../../../../types/view';
 import { CanvasObject, WhiteboardObject, Point, Bounds, ResizeHandle } from './types';
 
 interface UseSelectToolOptions {
@@ -117,8 +117,8 @@ export const useSelectTool = ({
                 const minX = Math.min(...data.points.map(p => p.x));
                 const minY = Math.min(...data.points.map(p => p.y));
                 return { x: minX, y: minY };
-            } else if (canvasObj.type === 'shape') {
-                const data = canvasObj.data as WhiteboardShapeData;
+            } else if (canvasObj.type === 'shape' || canvasObj.type === 'image') {
+                const data = canvasObj.data as WhiteboardShapeData | WhiteboardImageData;
                 return { ...data.position };
             }
         }
@@ -225,8 +225,8 @@ export const useSelectTool = ({
                         ...data,
                         points: data.points.map(p => ({ x: p.x + offsetX, y: p.y + offsetY }))
                     };
-                } else if (updatedObj.type === 'shape') {
-                    const data = updatedObj.data as WhiteboardShapeData;
+                } else if (updatedObj.type === 'shape' || updatedObj.type === 'image') {
+                    const data = updatedObj.data as WhiteboardShapeData | WhiteboardImageData;
                     updatedObj.data = {
                         ...data,
                         position: newPos
@@ -322,6 +322,12 @@ export const useSelectTool = ({
                         x: newX + ((p.x - resizeStartBounds.x) / origWidth) * newWidth,
                         y: newY + ((p.y - resizeStartBounds.y) / origHeight) * newHeight
                     }))
+                };
+            } else if (canvasObj.type === 'image') {
+                updatedObj.data = {
+                    ...(origData as WhiteboardImageData),
+                    position: { x: newX, y: newY },
+                    dimensions: { width: newWidth, height: newHeight }
                 };
             } else if (canvasObj.type === 'shape') {
                 const shapeData = origData as WhiteboardShapeData;

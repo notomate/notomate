@@ -1,6 +1,17 @@
-import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardTextData, WhiteboardEdgeData, WhiteboardNoteData, ViewObjectType } from '../../../../types/view';
+import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardImageData, WhiteboardTextData, WhiteboardEdgeData, WhiteboardNoteData, ViewObjectType } from '../../../../types/view';
 
-export type Tool = 'hand' | 'select' | 'marquee' | 'pen' | 'eraser' | 'rectangle' | 'circle' | 'line' | 'text' | 'note' | 'edge';
+export type Tool = 'hand' | 'select' | 'marquee' | 'pen' | 'eraser' | 'rectangle' | 'circle' | 'line' | 'text' | 'note' | 'map' | 'calendar' | 'edge' | 'image';
+
+/** Tools grouped under the toolbox's "Shape" button (picked in its sub-menu). */
+export const SHAPE_TOOLS = ['rectangle', 'circle', 'line'] as const;
+export type ShapeTool = typeof SHAPE_TOOLS[number];
+
+/** Tools grouped under the toolbox's "Object" button (picked in its sub-menu). */
+export const OBJECT_TOOLS = ['note', 'map', 'calendar'] as const;
+export type ObjectTool = typeof OBJECT_TOOLS[number];
+
+export const isShapeTool = (t: Tool): t is ShapeTool => (SHAPE_TOOLS as readonly Tool[]).includes(t);
+export const isObjectTool = (t: Tool): t is ObjectTool => (OBJECT_TOOLS as readonly Tool[]).includes(t);
 
 /** Letter shortcuts for each tool (handled in WhiteboardViewComponent). */
 export const TOOL_SHORTCUTS: Partial<Record<Tool, string>> = {
@@ -14,6 +25,7 @@ export const TOOL_SHORTCUTS: Partial<Record<Tool, string>> = {
     text: 'T',
     note: 'N',
     eraser: 'E',
+    image: 'I',
 };
 
 /** Number-row shortcuts, shown as the small badge on each toolbar button. */
@@ -31,8 +43,8 @@ export const TOOL_NUMBERS: Partial<Record<Tool, string>> = {
 
 export interface CanvasObject {
     id: string;
-    type: 'stroke' | 'shape';
-    data: WhiteboardStrokeData | WhiteboardShapeData;
+    type: 'stroke' | 'shape' | 'image';
+    data: WhiteboardStrokeData | WhiteboardShapeData | WhiteboardImageData;
 }
 
 export interface WhiteboardObject {

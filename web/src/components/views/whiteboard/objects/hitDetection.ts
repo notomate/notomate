@@ -1,4 +1,4 @@
-import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardTextData, WhiteboardEdgeData } from '../../../../types/view';
+import { WhiteboardStrokeData, WhiteboardShapeData, WhiteboardImageData, WhiteboardTextData, WhiteboardEdgeData } from '../../../../types/view';
 import { CanvasObject, WhiteboardObject } from '../tools/types';
 import { distanceToEdge } from './edgeGeometry';
 
@@ -63,7 +63,14 @@ export const findObjectAtPosition = (
         try {
             const data = obj.data;
 
-            if (obj.type === 'stroke') {
+            if (obj.type === 'image') {
+                const img = data as WhiteboardImageData;
+                if (img?.position && img?.dimensions &&
+                    x >= img.position.x && x <= img.position.x + img.dimensions.width &&
+                    y >= img.position.y && y <= img.position.y + img.dimensions.height) {
+                    return { id, type: 'canvas' };
+                }
+            } else if (obj.type === 'stroke') {
                 const strokeData = data as WhiteboardStrokeData;
                 const minX = Math.min(...strokeData.points.map(p => p.x));
                 const maxX = Math.max(...strokeData.points.map(p => p.x));

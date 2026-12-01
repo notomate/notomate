@@ -11,7 +11,7 @@ interface UseWhiteboardCollabOptions {
 
 export interface CanvasObject {
   id: string
-  type: 'stroke' | 'shape'
+  type: 'stroke' | 'shape' | 'image'
   data: any
 }
 

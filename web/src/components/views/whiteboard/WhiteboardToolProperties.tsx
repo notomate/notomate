@@ -1,6 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { Popover } from 'radix-ui';
-import { Bold, Italic, Underline, Trash2, Minus, MoveRight, MoveLeft, MoveHorizontal } from 'lucide-react';
+import { Bold, Italic, Underline, Trash2, Minus, MoveRight, MoveLeft, MoveHorizontal, Square, Circle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tool } from './tools/types';
 import { WhiteboardTextData, WhiteboardEdgeData, WhiteboardTextStyle } from '../../../types/view';
@@ -41,6 +41,11 @@ interface WhiteboardToolPropertiesProps {
     onTextUpdate?: (updates: Partial<WhiteboardTextData>) => void;
     selectedEdgeData?: WhiteboardEdgeData | null;
     onEdgeUpdate?: (updates: Partial<WhiteboardEdgeData>) => void;
+    /** Kind of the single selected rectangle / circle, which can be switched to the other kind. */
+    selectedShapeType?: 'rectangle' | 'circle' | null;
+    onConvertShape?: (type: 'rectangle' | 'circle') => void;
+    /** Replaces the default right-edge placement (the single-column layout docks it at the bottom). */
+    className?: string;
 }
 
 // --- Palettes ---
@@ -69,6 +74,11 @@ const FONT_SIZES = [
 const DRAWING_TOOLS: Tool[] = ['pen', 'rectangle', 'circle', 'line', 'edge'];
 const FILLABLE_TOOLS: Tool[] = ['rectangle', 'circle'];
 
+/** Whether the panel has anything to show: a selection, or the defaults of a drawing / text tool. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const hasToolProperties = (tool: Tool, selectionCount: number) =>
+    selectionCount > 0 || DRAWING_TOOLS.includes(tool) || tool === 'text';
+
 const CHECKER = 'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%) 50% / 8px 8px';
 
 const WhiteboardToolProperties = ({
@@ -85,13 +95,16 @@ const WhiteboardToolProperties = ({
     onTextUpdate,
     selectedEdgeData,
     onEdgeUpdate,
+    selectedShapeType,
+    onConvertShape,
+    className,
 }: WhiteboardToolPropertiesProps) => {
     const { t } = useTranslation();
 
     const hasSelection = selectionCount > 0;
     const showToolDefaults = !hasSelection && (DRAWING_TOOLS.includes(currentTool) || currentTool === 'text');
 
-    if (isPublic || (!hasSelection && !showToolDefaults)) {
+    if (isPublic || !hasToolProperties(currentTool, selectionCount)) {
         return null;
     }
 
@@ -108,7 +121,7 @@ const WhiteboardToolProperties = ({
 
     return (
         <div
-            className={`${ISLAND} absolute left-3 top-3 z-50 w-[13.25rem] max-h-[calc(100%-5.5rem)] sm:max-h-[calc(100%-1.5rem)] overflow-y-auto p-3`}
+            className={`${ISLAND} overflow-y-auto p-3 ${className ?? 'absolute right-3 top-1/2 z-50 w-[13.25rem] max-h-[calc(100%-8.5rem)] -translate-y-1/2'}`}
         >
             <div className="flex flex-col gap-3.5">
                 {/* ---- Defaults for the active drawing tool ---- */}
@@ -152,6 +165,18 @@ const WhiteboardToolProperties = ({
                 {/* ---- Selected strokes / shapes ---- */}
                 {selectedShapeStyle && onShapeStyleUpdate && (
                     <>
+                        {selectedShapeType && onConvertShape && (
+                            <Section label={t('whiteboard.shapeType')}>
+                                <ButtonRow
+                                    value={selectedShapeType}
+                                    onChange={onConvertShape}
+                                    options={[
+                                        { value: 'rectangle', title: t('whiteboard.rectangle'), icon: <Square size={15} /> },
+                                        { value: 'circle', title: t('whiteboard.circle'), icon: <Circle size={15} /> },
+                                    ]}
+                                />
+                            </Section>
+                        )}
                         <Section label={labels.stroke}>
                             <ColorRow
                                 quick={STROKE_QUICK}
