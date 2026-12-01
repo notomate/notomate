@@ -1,4 +1,4 @@
-import React, { CSSProperties, useEffect, useRef } from 'react';
+import React, { CSSProperties, useLayoutEffect, useRef } from 'react';
 import { WhiteboardShapeData, WhiteboardTextData } from '../../../types/view';
 import { Viewport } from './tools/types';
 import { INK } from './ui';
@@ -23,8 +23,10 @@ const InlineTextEditor: React.FC<InlineTextEditorProps> = (props) => {
     const ref = useRef<HTMLDivElement>(null);
     const done = useRef(false);
 
-    // Seed the content once and select it all, so typing replaces it
-    useEffect(() => {
+    // Seed the content once and select it all, so typing replaces it. A layout
+    // effect, so that when the editor is mounted with flushSync from a tap the
+    // focus happens inside the gesture and mobile browsers open the keyboard.
+    useLayoutEffect(() => {
         const el = ref.current;
         if (!el) return;
         el.innerText = data.text ?? '';

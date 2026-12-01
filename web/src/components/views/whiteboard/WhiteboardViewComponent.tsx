@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { WhiteboardTextData, WhiteboardEdgeData, WhiteboardShapeData, WhiteboardStrokeData, WhiteboardTextStyle, WhiteboardImageData, ViewObjectType, ConnectionPointType } from '../../../types/view';
 import { useTranslation } from 'react-i18next';
 import WhiteboardToolbar from './WhiteboardToolbar';
@@ -144,6 +145,14 @@ const WhiteboardViewComponent = ({
     const [placeAt, setPlaceAt] = useState<Point>({ x: 100, y: 100 });
     const placeAtRef = useRef<Point | null>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
+
+    // Touch bookkeeping. Mobile browsers only open the keyboard when an editor is
+    // focused inside a tap (touchend), so text editing starts there; and the
+    // emulated mouse events that follow a tap must not run the handlers again.
+    const lastTouchAtRef = useRef(0);
+    const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+    const lastTapRef = useRef<{ x: number; y: number; time: number } | null>(null);
+    const pendingTextAtRef = useRef<Point | null>(null);
     const [showShortcuts, setShowShortcuts] = useState(false);
 
     // Canvas size (for PenPreviewCanvas dimensions)
@@ -511,6 +520,11 @@ const WhiteboardViewComponent = ({
         } else if (currentTool === 'rectangle' || currentTool === 'circle' || currentTool === 'line') {
             shapeTool.startDrawing(pos);
         } else if (currentTool === 'text') {
+            // On touch the text is created on touchend, where focusing opens the keyboard
+            if ('touches' in e) {
+                pendingTextAtRef.current = pos;
+                return;
+            }
             // Keep the click from stealing focus from the editor that opens below
             e.preventDefault();
             const id = textTool.createText(pos);
@@ -799,6 +813,12 @@ const WhiteboardViewComponent = ({
             setLastPanPoint({ x: distance, y: midY });
             (e.currentTarget as any).twoFingerMidpoint = { x: midX, y: midY };
         } else {
+            const touch = e.touches[0];
+            lastTouchAtRef.current = Date.now();
+            touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+            // Tapping the canvas ends an open edit (the emulated mousedown that would
+            // normally blur it is suppressed below)
+            if (editing) (document.activeElement as HTMLElement | null)?.blur();
             if (currentTool === 'pen' || currentTool === 'eraser' || currentTool === 'text' ||
                 currentTool === 'rectangle' || currentTool === 'circle' || currentTool === 'line') {
                 e.preventDefault();
@@ -864,10 +884,49 @@ const WhiteboardViewComponent = ({
             delete (e.currentTarget as any).pinchZoomCenter;
         }
         if (e.touches.length === 0) {
+            lastTouchAtRef.current = Date.now();
             if (penTool.isDrawing || selectTool.isDragging || endpointDrag || isPanning) {
                 e.preventDefault();
             }
             handlePointerUp(e);
+
+            const touch = e.changedTouches[0];
+            const start = touchStartRef.current;
+            touchStartRef.current = null;
+            const isTap = !!touch && !!start && Date.now() - start.time < 500 &&
+                Math.hypot(touch.clientX - start.x, touch.clientY - start.y) < 10;
+
+            // Text tool: create the text and focus its editor within this tap
+            const textAt = pendingTextAtRef.current;
+            pendingTextAtRef.current = null;
+            if (textAt) {
+                e.preventDefault();
+                if (isTap) {
+                    flushSync(() => {
+                        const id = textTool.createText(textAt);
+                        setCurrentTool('select');
+                        setEditing({ id, kind: 'text' });
+                    });
+                }
+                return;
+            }
+
+            // Double-tap = double-click: edit a shape label / text, or add text
+            if (!isTap || !touch) {
+                lastTapRef.current = null;
+                return;
+            }
+            const now = Date.now();
+            const prev = lastTapRef.current;
+            if (prev && now - prev.time < 350 && Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 25) {
+                lastTapRef.current = null;
+                if (!isReadOnly && !isLocked && currentTool === 'select') {
+                    e.preventDefault();
+                    flushSync(() => editAt(touch.clientX, touch.clientY));
+                }
+            } else {
+                lastTapRef.current = { x: touch.clientX, y: touch.clientY, time: now };
+            }
         }
     };
 
@@ -912,10 +971,23 @@ const WhiteboardViewComponent = ({
         }
     };
 
-    // Double-click: edit the text of a shape / text object, or add text on empty canvas
+    // Double-click / double-tap: edit the text of a shape / text object, or add text on empty canvas
     const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
         if (isReadOnly || isLocked || currentTool !== 'select' || isSpacePressed) return;
-        const pos = screenToCanvas(e.clientX, e.clientY);
+        if (isEmulatedMouse(e)) return;
+        editAt(e.clientX, e.clientY);
+    };
+
+    /** True for the mouse events a browser emulates right after a touch (already handled as touch). */
+    const isEmulatedMouse = (e: React.MouseEvent) => {
+        if (Date.now() - lastTouchAtRef.current > 800) return false;
+        // Also keeps the emulated mousedown from moving focus out of an open editor
+        e.preventDefault();
+        return true;
+    };
+
+    const editAt = (clientX: number, clientY: number) => {
+        const pos = screenToCanvas(clientX, clientY);
         const hit = findObjectAtPosition(pos.x, pos.y, canvasObjects, viewObjects, getCtx());
         if (hit) {
             startTextEdit(hit.id);
@@ -1500,9 +1572,9 @@ const WhiteboardViewComponent = ({
                 <div
                     className="absolute inset-0"
                     style={{ zIndex: 40, cursor: getCursor(), touchAction: 'none' }}
-                    onMouseDown={handlePointerDown}
-                    onMouseMove={handlePointerMove}
-                    onMouseUp={handlePointerUp}
+                    onMouseDown={(e) => { if (!isEmulatedMouse(e)) handlePointerDown(e); }}
+                    onMouseMove={(e) => { if (!isEmulatedMouse(e)) handlePointerMove(e); }}
+                    onMouseUp={(e) => { if (!isEmulatedMouse(e)) handlePointerUp(e); }}
                     onTouchStart={handleTouchStart}
                     onTouchMove={handleTouchMove}
                     onTouchEnd={handleTouchEnd}
