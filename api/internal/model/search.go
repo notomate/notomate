@@ -60,6 +60,23 @@ type NoteRating struct {
 	Label       string  `json:"label"`
 }
 
+// NoteViewRef is a view (map, calendar, ...) embedded in a note. A view can be
+// embedded in several notes, so this is what lists where it is used.
+type NoteViewRef struct {
+	WorkspaceID string `json:"-"`
+	NoteID      string `json:"-" gorm:"primaryKey"`
+	ViewID      string `json:"-" gorm:"primaryKey"`
+}
+
+func (NoteViewRef) TableName() string { return "note_view_refs" }
+
+// ViewNote is a note that embeds a view, as listed with the view.
+type ViewNote struct {
+	ViewID string `json:"-"`
+	NoteID string `json:"id"`
+	Title  string `json:"title"`
+}
+
 // NoteSearchIndex is everything the indexer stores for one note.
 type NoteSearchIndex struct {
 	Body      string
@@ -68,6 +85,7 @@ type NoteSearchIndex struct {
 	Blocks    []NoteBlock
 	Events    []NoteEvent
 	Ratings   []NoteRating
+	ViewRefs  []NoteViewRef
 	TasksOpen int
 	TasksDone int
 }

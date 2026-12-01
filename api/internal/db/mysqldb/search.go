@@ -58,3 +58,7 @@ func (s MySQLDB) FindNoteEvents(noteIDs []string) ([]model.NoteEvent, error) {
 func (s MySQLDB) FindTags(workspaceID, userID, prefix string, limit int) ([]model.TagCount, error) {
 	return db.FindTags(s.getDB(), workspaceID, userID, prefix, limit)
 }
+
+func (s MySQLDB) FindViewNotes(workspaceID, userID string, viewIDs []string) ([]model.ViewNote, error) {
+	return db.FindViewNotes(s.getDB(), workspaceID, userID, viewIDs)
+}

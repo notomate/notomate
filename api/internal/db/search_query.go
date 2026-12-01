@@ -133,6 +133,11 @@ func replaceNoteSearchIndex(g *gorm.DB, workspaceID, noteID string, idx model.No
 				return err
 			}
 		}
+		if len(idx.ViewRefs) > 0 {
+			if err := tx.CreateInBatches(idx.ViewRefs, 200).Error; err != nil {
+				return err
+			}
+		}
 		if len(idx.Events) > 0 {
 			if err := tx.CreateInBatches(idx.Events, 200).Error; err != nil {
 				return err
@@ -154,7 +159,22 @@ func replaceNoteSearchIndex(g *gorm.DB, workspaceID, noteID string, idx model.No
 
 // indexModels are the tables holding a note's search index rows.
 func indexModels() []any {
-	return []any{&model.NoteSearch{}, &model.NoteTag{}, &model.NoteLocation{}, &model.NoteBlock{}, &model.NoteEvent{}, &model.NoteRating{}}
+	return []any{&model.NoteSearch{}, &model.NoteTag{}, &model.NoteLocation{}, &model.NoteBlock{}, &model.NoteEvent{}, &model.NoteRating{}, &model.NoteViewRef{}}
+}
+
+// FindViewNotes lists, for each of the views, the notes that embed it and the
+// user may see, ordered by title.
+func FindViewNotes(g *gorm.DB, workspaceID, userID string, viewIDs []string) ([]model.ViewNote, error) {
+	var res []model.ViewNote
+	if len(viewIDs) == 0 {
+		return res, nil
+	}
+	q := g.Table("note_view_refs r").
+		Select("r.view_id AS view_id, notes.id AS note_id, notes.title AS title").
+		Joins("JOIN notes ON notes.id = r.note_id").
+		Where("r.workspace_id = ? AND r.view_id IN ?", workspaceID, viewIDs)
+	err := visibleNote(q, "notes", userID).Order("notes.title, notes.id").Scan(&res).Error
+	return res, err
 }
 
 func deleteNoteSearchIndex(tx *gorm.DB, noteID string) error {

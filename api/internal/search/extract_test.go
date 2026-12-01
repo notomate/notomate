@@ -144,3 +144,19 @@ func TestExtractBlockFacets(t *testing.T) {
 		t.Errorf("body: %s", idx.Body)
 	}
 }
+
+func TestExtractViewRefs(t *testing.T) {
+	idx := Extract("ws", "n1", "", `{"type":"doc","content":[
+	 {"type":"viewNode","attrs":{"viewId":"v1","viewType":"map","name":"Trip"}},
+	 {"type":"viewNode","attrs":{"viewId":"v2","viewType":"kanban"}},
+	 {"type":"viewNode","attrs":{"viewId":"v1","viewType":"map"}},
+	 {"type":"viewNode","attrs":{"viewId":null,"pick":true}}
+	]}`, nil)
+
+	if len(idx.ViewRefs) != 2 || idx.ViewRefs[0].ViewID != "v1" || idx.ViewRefs[1].ViewID != "v2" {
+		t.Fatalf("view refs (a repeated view once, a block without a view skipped): %+v", idx.ViewRefs)
+	}
+	if r := idx.ViewRefs[0]; r.WorkspaceID != "ws" || r.NoteID != "n1" {
+		t.Errorf("view ref ids: %+v", r)
+	}
+}

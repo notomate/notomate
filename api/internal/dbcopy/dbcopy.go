@@ -80,6 +80,7 @@ var tables = []table{
 	{name: "note_blocks"},
 	{name: "note_events"},
 	{name: "note_ratings"},
+	{name: "note_view_refs"},
 }
 
 const migrationsTable = "schema_migrations"

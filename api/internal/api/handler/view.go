@@ -38,6 +38,8 @@ type GetViewResponse struct {
 	CreatedBy   string `json:"created_by"`
 	UpdatedAt   string `json:"updated_at"`
 	UpdatedBy   string `json:"updated_by"`
+	// Notes embedding the view that the user may see; only on the view list.
+	Notes []model.ViewNote `json:"notes,omitempty"`
 }
 
 func (h Handler) GetViews(c echo.Context) error {
@@ -71,6 +73,20 @@ func (h Handler) GetViews(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 
+	viewIDs := make([]string, 0, len(views))
+	for _, v := range views {
+		viewIDs = append(viewIDs, v.ID)
+	}
+	user := c.Get("user").(model.User)
+	viewNotes, err := h.db.FindViewNotes(workspaceId, user.ID, viewIDs)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	notesByView := map[string][]model.ViewNote{}
+	for _, n := range viewNotes {
+		notesByView[n.ViewID] = append(notesByView[n.ViewID], n)
+	}
+
 	res := []GetViewResponse{}
 
 	for _, v := range views {
@@ -86,6 +102,7 @@ func (h Handler) GetViews(c echo.Context) error {
 			CreatedBy:   h.getUserNameByID(v.CreatedBy),
 			UpdatedAt:   v.UpdatedAt,
 			UpdatedBy:   h.getUserNameByID(v.UpdatedBy),
+			Notes:       notesByView[v.ID],
 		})
 	}
 

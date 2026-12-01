@@ -24,3 +24,7 @@ func newSearchTestDB(t *testing.T) *PostgresDB {
 	}
 	return s
 }
+
+func TestViewNotes(t *testing.T) {
+	dbtest.ViewNotes(t, newSearchTestDB(t))
+}

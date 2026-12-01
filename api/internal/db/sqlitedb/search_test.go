@@ -13,3 +13,7 @@ func TestSearchIndex(t *testing.T) {
 func TestFindNotes(t *testing.T) {
 	dbtest.FindNotes(t, newTestDB(t))
 }
+
+func TestViewNotes(t *testing.T) {
+	dbtest.ViewNotes(t, newTestDB(t))
+}

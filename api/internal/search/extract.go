@@ -83,6 +83,8 @@ type extractor struct {
 	blocks    map[string]int
 	events    []model.NoteEvent
 	ratings   []model.NoteRating
+	viewIDs   []string
+	seenViews map[string]bool
 	tasksOpen int
 	tasksDone int
 }
@@ -90,10 +92,13 @@ type extractor struct {
 // maxBlockType keeps node type names within the indexed VARCHAR(64).
 const maxBlockType = 64
 
+// maxViewID keeps view ids within the indexed VARCHAR(255).
+const maxViewID = 255
+
 // Extract builds the index of a note from its title, its TipTap JSON
 // content and the bodies of its comments.
 func Extract(workspaceID, noteID, title, content string, comments []string) model.NoteSearchIndex {
-	e := &extractor{seenTags: map[string]bool{}, blocks: map[string]int{}}
+	e := &extractor{seenTags: map[string]bool{}, blocks: map[string]int{}, seenViews: map[string]bool{}}
 	e.write(title)
 	e.sep()
 
@@ -129,6 +134,10 @@ func Extract(workspaceID, noteID, title, content string, comments []string) mode
 		e.ratings[i].NoteID = noteID
 		e.ratings[i].Seq = i
 	}
+	viewRefs := make([]model.NoteViewRef, 0, len(e.viewIDs))
+	for _, id := range e.viewIDs {
+		viewRefs = append(viewRefs, model.NoteViewRef{WorkspaceID: workspaceID, NoteID: noteID, ViewID: id})
+	}
 	blocks := make([]model.NoteBlock, 0, len(e.blocks))
 	for typ, n := range e.blocks {
 		blocks = append(blocks, model.NoteBlock{WorkspaceID: workspaceID, NoteID: noteID, Type: typ, Count: n})
@@ -141,6 +150,7 @@ func Extract(workspaceID, noteID, title, content string, comments []string) mode
 		Blocks:    blocks,
 		Events:    e.events,
 		Ratings:   e.ratings,
+		ViewRefs:  viewRefs,
 		TasksOpen: e.tasksOpen,
 		TasksDone: e.tasksDone,
 	}
@@ -182,6 +192,12 @@ func (e *extractor) node(n map[string]any) {
 		// The block's date input stores a plain YYYY-MM-DD day.
 		if d := str(attrs["date"]); isDay(d) {
 			e.events = append(e.events, model.NoteEvent{Date: d, Title: str(attrs["title"])})
+		}
+	case "viewNode":
+		// Embedded views; one view may appear in many notes, or twice in one.
+		if id := str(attrs["viewId"]); id != "" && len(id) <= maxViewID && !e.seenViews[id] {
+			e.seenViews[id] = true
+			e.viewIDs = append(e.viewIDs, id)
 		}
 	case "ratingNode":
 		rating, okRating := num(attrs["rating"])

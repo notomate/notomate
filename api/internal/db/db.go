@@ -80,6 +80,7 @@ type SearchRepository interface {
 	FindNoteTags(noteIDs []string) ([]model.NoteTag, error)
 	FindNoteLocations(noteIDs []string) ([]model.NoteLocation, error)
 	FindNoteEvents(noteIDs []string) ([]model.NoteEvent, error)
+	FindViewNotes(workspaceID, userID string, viewIDs []string) ([]model.ViewNote, error)
 	FindTags(workspaceID, userID, prefix string, limit int) ([]model.TagCount, error)
 }
 type CommentRepository interface {
