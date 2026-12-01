@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { Tag, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { getSearchTags, searchNotes } from "@/api/search"
+import type { NoteData } from "@/api/note"
 import { getWorkspaceMembers } from "@/api/workspace"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import NoteList from "@/components/notecard/NoteList"
@@ -12,6 +14,11 @@ import { SelectField } from "@/components/ui/select-field"
 import { FilteredNoteListLayout } from "@/components/notefilter/FilteredNoteListLayout"
 import { useNoteFilters } from "@/components/notefilter/note-filters"
 import WorkspaceHomeHeader from "@/components/workspaceheader/WorkspaceHomeHeader"
+import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
+import NoteMapView from "@/components/noteviews/NoteMapView"
+import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
+import NoteViewSwitch from "@/components/noteviews/NoteViewSwitch"
+import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/noteviews/note-views"
 
 const PAGE_SIZE = 30
 /** SelectField value for "no creator filter"; Radix reserves "". */
@@ -35,7 +42,10 @@ const TagChip = ({ tag, onRemove }: { tag: string; onRemove: () => void }) => {
     )
 }
 
-/** Workspace home: links to the workspace pages and a pinned filter, then note search. */
+/**
+ * Workspace home: links to the workspace pages and a pinned filter, then note search
+ * as a list, calendar or map, like Explore.
+ */
 const SearchPage = () => {
     const { t } = useTranslation()
     const currentWorkspaceId = useCurrentWorkspaceId()
@@ -48,6 +58,11 @@ const SearchPage = () => {
     const { filters, params, update, reset, activeCount, sortChanged } = useNoteFilters()
     const observerRef = useRef<IntersectionObserver | null>(null)
     const scrollRef = useRef<HTMLDivElement | null>(null)
+
+    // The view lives in the URL (?view=calendar|map), as on Explore.
+    const [searchParams, setSearchParams] = useSearchParams()
+    const view = parseNoteView(searchParams.get("view"))
+    const setView = (v: NoteView) => setSearchParams(v === "list" ? {} : { view: v }, { replace: true })
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedQuery(query.trim()), 300)
@@ -95,7 +110,7 @@ const SearchPage = () => {
                 pageNumber: Number(pageParam),
                 pageSize: PAGE_SIZE,
             }),
-        enabled: !!currentWorkspaceId,
+        enabled: !!currentWorkspaceId && view === "list",
         getNextPageParam: (lastPage, allPages) =>
             lastPage.notes.length === PAGE_SIZE ? allPages.length + 1 : undefined,
         refetchOnWindowFocus: false,
@@ -135,8 +150,58 @@ const SearchPage = () => {
         </>
     )
 
+    const linkTo = (note: NoteData) => `/workspaces/${currentWorkspaceId}/notes/${note.id}`
+    const viewListProps = {
+        workspaceId: currentWorkspaceId,
+        showActions: true,
+        onCreatorClick: (note: NoteData) => setCreatorId(note.created_by_id!),
+    }
+
+    if (view === "calendar") {
+        return (
+            <div className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
+                <div className="w-full max-w-6xl mx-auto px-4 pt-4 xl:pt-6 pb-8">
+                    <div className="flex flex-wrap items-center gap-2 mb-3">
+                        <NoteSearchInput value={query} onChange={setQuery} placeholder={t("placeholder.search")} className="flex-1 min-w-[12rem] lg:max-w-xs lg:ml-auto" />
+                        {chips}
+                        <NoteViewSwitch value={view} onChange={setView} />
+                    </div>
+                    <NoteCalendarView
+                        queryKey={["notes-calendar", currentWorkspaceId, debouncedQuery, creatorId, tags]}
+                        fetchNotes={(filters) => searchNotes(currentWorkspaceId, { query: debouncedQuery, creatorId, tags, filters, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                        enabled={!!currentWorkspaceId}
+                        getLinkTo={linkTo}
+                        listProps={viewListProps}
+                    />
+                </div>
+            </div>
+        )
+    }
+
+    if (view === "map") {
+        return (
+            <NoteMapView
+                queryKey={["notes-map", currentWorkspaceId, debouncedQuery, creatorId, tags]}
+                fetchNotes={(bbox) => searchNotes(currentWorkspaceId, { query: debouncedQuery, creatorId, tags, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                enabled={!!currentWorkspaceId}
+                getLinkTo={linkTo}
+                listProps={viewListProps}
+                controls={
+                    <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                            <NoteSearchInput value={query} onChange={setQuery} placeholder={t("placeholder.search")} floating className="flex-1 min-w-0" />
+                            <NoteViewSwitch value={view} onChange={setView} floating />
+                        </div>
+                        {chips && <div className="self-start flex flex-wrap items-center gap-1.5">{chips}</div>}
+                    </div>
+                }
+            />
+        )
+    }
+
     return (
         <FilteredNoteListLayout
+            actions={<NoteViewSwitch value={view} onChange={setView} />}
             scrollRef={scrollRef}
             header={
                 <WorkspaceHomeHeader
