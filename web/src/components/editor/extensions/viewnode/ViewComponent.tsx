@@ -2,8 +2,10 @@ import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView
 import { Map, CalendarDays, Kanban, PenTool, Sheet, ExternalLink, Loader2 } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { ViewType } from "@/types/view"
+import { getView } from "@/api/view"
 import SpreadsheetViewComponent from "@/components/views/spreadsheet/SpreadsheetViewComponent"
 import WhiteboardViewComponent from "@/components/views/whiteboard/WhiteboardViewComponent"
 import { MapInlinePreview, CalendarInlinePreview, KanbanInlinePreview } from "./ViewNodeInlinePreview"
@@ -25,6 +27,16 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
     const navigate = useNavigate()
     const { t } = useTranslation()
     const hasCreated = useRef(false)
+
+    // The block keeps the name it was embedded with; show the view's current one,
+    // so a rename elsewhere shows here too. Same cache as the view's own page.
+    const { data: liveView } = useQuery({
+        queryKey: ['view', extension.options.workspaceId, viewId],
+        queryFn: () => getView(extension.options.workspaceId, viewId),
+        enabled: !!viewId && !!extension.options.workspaceId,
+        retry: false,
+    })
+    const displayName: string = liveView?.name || name
 
     useEffect(() => {
         if (viewId || pick || hasCreated.current) return
@@ -88,7 +100,7 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                 >
                     <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-neutral-800/50 border-b dark:border-neutral-700">
                         <span className="text-blue-500 dark:text-blue-400 flex-shrink-0">{meta.icon}</span>
-                        <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{name || meta.label}</span>
+                        <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{displayName || meta.label}</span>
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button
                                 onClick={(e) => { e.stopPropagation(); handleNavigate() }}
@@ -128,8 +140,8 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                 onClick={handleNavigate}
             >
                 <span className="text-blue-500 dark:text-blue-400 flex-shrink-0">{meta.icon}</span>
-                <span className={`flex-1 text-sm font-medium truncate ${name ? 'text-gray-700 dark:text-gray-300' : 'text-muted-foreground italic'}`}>
-                    {name || meta.label}
+                <span className={`flex-1 text-sm font-medium truncate ${displayName ? 'text-gray-700 dark:text-gray-300' : 'text-muted-foreground italic'}`}>
+                    {displayName || meta.label}
                 </span>
                 <span className="text-xs text-muted-foreground flex-shrink-0 px-1.5 py-0.5 rounded bg-gray-100 dark:bg-neutral-700">
                     {meta.label}

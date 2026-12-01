@@ -2,15 +2,50 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { FileText, Search, Trash2 } from "lucide-react"
-import { deleteView, getViews } from "@/api/view"
+import { FileText, Pencil, Search, Trash2 } from "lucide-react"
+import { deleteView, getViews, updateView } from "@/api/view"
 import type { View, ViewType } from "@/types/view"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { toast } from "@/stores/toast"
+import { Modal } from "@/components/ui/modal"
+import { Button } from "@/components/ui/button"
 import OneColumn from "@/components/onecolumn/OneColumn"
 import { VIEW_TYPES, VIEW_TYPE_INFO, viewPath } from "@/components/views/view-types"
 
 const PAGE_SIZE = 50
+
+/** Modal for renaming a view; saves only a non-empty, changed name. */
+const RenameViewModal = ({ view, saving, onSave, onClose }: {
+    view: View | null, saving: boolean, onSave: (name: string) => void, onClose: () => void,
+}) => {
+    const { t } = useTranslation()
+    const [value, setValue] = useState("")
+    useEffect(() => { if (view) setValue(view.name) }, [view])
+    const name = value.trim()
+    const canSave = !!view && !!name && name !== view.name && !saving
+    const submit = () => { if (canSave) onSave(name) }
+    return (
+        <Modal open={!!view} onOpenChange={(open) => { if (!open && !saving) onClose() }} title={t("actions.rename")} className="max-w-[420px]" showClose>
+            <form onSubmit={(e) => { e.preventDefault(); submit() }} className="space-y-4">
+                <div>
+                    <label htmlFor="rename-view" className="block text-sm font-medium mb-1">{t("common.name")}</label>
+                    <input
+                        id="rename-view"
+                        autoFocus
+                        value={value}
+                        onChange={(e) => setValue(e.target.value)}
+                        onFocus={(e) => e.target.select()}
+                        className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                </div>
+                <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={onClose} disabled={saving}>{t("actions.cancel")}</Button>
+                    <Button type="submit" disabled={!canSave}>{t("actions.save")}</Button>
+                </div>
+            </form>
+        </Modal>
+    )
+}
 
 const chipClass = (active: boolean) =>
     `shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors ${active
@@ -61,6 +96,17 @@ const ViewsPage = () => {
         mutationFn: (viewId: string) => deleteView(workspaceId, viewId),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["views", workspaceId] }),
         onError: () => toast.error(t("views.objectDeletedError")),
+    })
+
+    const [renaming, setRenaming] = useState<View | null>(null)
+    const renameMutation = useMutation({
+        mutationFn: ({ id, name }: { id: string, name: string }) => updateView(workspaceId, id, { name }),
+        onSuccess: (_, { id }) => {
+            queryClient.invalidateQueries({ queryKey: ["views", workspaceId] })
+            queryClient.invalidateQueries({ queryKey: ["view", workspaceId, id] })
+            setRenaming(null)
+        },
+        onError: () => toast.error(t("views.objectUpdatedError")),
     })
 
     const handleDelete = (view: View) => {
@@ -159,6 +205,15 @@ const ViewsPage = () => {
                                         </div>
                                         <button
                                             type="button"
+                                            onClick={() => setRenaming(view)}
+                                            title={t("actions.rename")}
+                                            aria-label={t("actions.rename")}
+                                            className="shrink-0 p-2 rounded text-muted-foreground hover:bg-neutral-100 hover:text-gray-700 dark:hover:bg-neutral-700 dark:hover:text-gray-200 disabled:opacity-50"
+                                        >
+                                            <Pencil size={15} />
+                                        </button>
+                                        <button
+                                            type="button"
                                             onClick={() => handleDelete(view)}
                                             disabled={deleteMutation.isPending}
                                             title={t("actions.delete")}
@@ -176,6 +231,12 @@ const ViewsPage = () => {
                 </div>
             </div>
         </div>
+        <RenameViewModal
+            view={renaming}
+            saving={renameMutation.isPending}
+            onSave={(name) => renaming && renameMutation.mutate({ id: renaming.id, name })}
+            onClose={() => setRenaming(null)}
+        />
     </OneColumn>
 }
 
