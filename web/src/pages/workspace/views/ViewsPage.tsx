@@ -35,7 +35,7 @@ const RenameViewModal = ({ view, saving, onSave, onClose }: {
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
                         onFocus={(e) => e.target.select()}
-                        className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800 placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800 placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-neutral-300 dark:focus:ring-neutral-600"
                     />
                 </div>
                 <div className="flex justify-end gap-2">
@@ -49,8 +49,8 @@ const RenameViewModal = ({ view, saving, onSave, onClose }: {
 
 const chipClass = (active: boolean) =>
     `shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors ${active
-        ? "border-primary-300 dark:border-primary-700 bg-primary-lighter text-primary"
-        : "border-neutral-200 dark:border-neutral-700 text-gray-700 dark:text-gray-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"}`
+        ? "border-transparent bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
+        : "border-neutral-200 dark:border-neutral-700 text-foreground hover:bg-icon-hover"}`
 
 /**
  * Every view in the workspace (maps, calendars, kanbans, whiteboards, spreadsheets),
@@ -122,7 +122,7 @@ const ViewsPage = () => {
                     <div className="sm:text-xl font-semibold h-10 flex items-center min-w-0">
                         <span className="truncate">{t("menu.views")}</span>
                     </div>
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 focus-within:border-neutral-400 dark:focus-within:border-neutral-500">
                         <Search size={16} className="shrink-0 text-icon" />
                         <input
                             type="text"
@@ -142,25 +142,28 @@ const ViewsPage = () => {
                         const { icon: Icon, labelKey } = VIEW_TYPE_INFO[vt]
                         return (
                             <button key={vt} type="button" onClick={() => setType(vt)} aria-pressed={type === vt} className={chipClass(type === vt)}>
-                                <Icon size={14} className="shrink-0" />
+                                <Icon size={14} className="shrink-0 opacity-70" />
                                 {t(labelKey)}
                             </button>
                         )
                     })}
                 </div>
 
-                <div className="bg-white dark:bg-neutral-800 rounded shadow-sm w-full">
+                <div className="w-full overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800">
                     {isLoading ? (
                         <div className="divide-y divide-neutral-100 dark:divide-neutral-700 animate-pulse">
                             {[0, 1, 2].map((i) => (
-                                <div key={i} className="flex items-center gap-3 p-4">
-                                    <div className="h-5 w-5 rounded bg-gray-200 dark:bg-neutral-700" />
-                                    <div className="h-4 w-1/3 rounded bg-gray-200 dark:bg-neutral-700" />
+                                <div key={i} className="flex items-center gap-3 px-4 py-3">
+                                    <div className="h-9 w-9 rounded-md bg-neutral-100 dark:bg-neutral-700" />
+                                    <div className="flex-1 space-y-2">
+                                        <div className="h-4 w-1/3 rounded bg-neutral-100 dark:bg-neutral-700" />
+                                        <div className="h-3 w-1/4 rounded bg-neutral-100 dark:bg-neutral-700" />
+                                    </div>
                                 </div>
                             ))}
                         </div>
                     ) : views.length === 0 ? (
-                        <div className="p-8 text-center text-sm text-muted-foreground">
+                        <div className="p-8 text-center text-sm text-icon">
                             {needle ? t("views.noMatch") : t("views.empty")}
                         </div>
                     ) : (
@@ -169,35 +172,37 @@ const ViewsPage = () => {
                                 const info = VIEW_TYPE_INFO[view.type]
                                 const Icon = info?.icon ?? FileText
                                 return (
-                                    <div key={view.id} className="flex items-start gap-3 p-4">
-                                        <Icon size={18} className="shrink-0 mt-0.5 text-primary" />
+                                    <div key={view.id} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-700/40">
+                                        <div className="shrink-0 grid place-items-center h-9 w-9 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-icon">
+                                            <Icon size={18} />
+                                        </div>
                                         <div className="flex-1 min-w-0">
-                                            <Link to={viewPath(workspaceId, view.type, view.id)} className="font-medium hover:underline truncate block">
+                                            <Link to={viewPath(workspaceId, view.type, view.id)} className="block truncate font-medium text-foreground hover:underline">
                                                 {view.name || (info ? t(info.labelKey) : view.type)}
                                             </Link>
-                                            <div className="text-xs text-muted-foreground flex gap-2">
+                                            <div className="mt-0.5 flex gap-1.5 text-xs text-icon">
                                                 {info && <span>{t(info.labelKey)}</span>}
-                                                <span>•</span>
+                                                {info && <span aria-hidden>·</span>}
                                                 <span>{t("views.updatedAt")} {new Date(view.updated_at).toLocaleDateString()}</span>
                                             </div>
                                             {/* A view can be embedded in several notes, or in none. */}
                                             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                                                 {view.notes?.length ? (
                                                     <>
-                                                        <span className="text-muted-foreground">{t("views.usedIn")}</span>
+                                                        <span className="text-icon">{t("views.usedIn")}</span>
                                                         {view.notes.map((note) => (
                                                             <Link
                                                                 key={note.id}
                                                                 to={`/workspaces/${workspaceId}/notes/${note.id}`}
-                                                                className="inline-flex items-center gap-1 max-w-[12rem] px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-700 text-gray-700 dark:text-gray-200 hover:bg-neutral-200 dark:hover:bg-neutral-600"
+                                                                className="inline-flex items-center gap-1 max-w-[12rem] px-2 py-0.5 rounded-md bg-icon-hover text-foreground hover:bg-neutral-200 dark:hover:bg-neutral-600"
                                                             >
-                                                                <FileText size={12} className="shrink-0 text-muted-foreground" />
+                                                                <FileText size={12} className="shrink-0 text-icon" />
                                                                 <span className="truncate">{note.title || t("notes.untitled")}</span>
                                                             </Link>
                                                         ))}
                                                     </>
                                                 ) : (
-                                                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                                    <span className="px-2 py-0.5 rounded-md border border-dashed border-neutral-300 dark:border-neutral-600 text-icon">
                                                         {t("views.notEmbedded")}
                                                     </span>
                                                 )}
@@ -208,7 +213,7 @@ const ViewsPage = () => {
                                             onClick={() => setRenaming(view)}
                                             title={t("actions.rename")}
                                             aria-label={t("actions.rename")}
-                                            className="shrink-0 p-2 rounded text-icon hover:bg-icon-hover hover:text-foreground disabled:opacity-50"
+                                            className="shrink-0 mt-1 p-1.5 rounded-md text-icon hover:bg-icon-hover hover:text-foreground disabled:opacity-50"
                                         >
                                             <Pencil size={15} />
                                         </button>
@@ -218,7 +223,7 @@ const ViewsPage = () => {
                                             disabled={deleteMutation.isPending}
                                             title={t("actions.delete")}
                                             aria-label={t("actions.delete")}
-                                            className="shrink-0 p-2 rounded text-icon hover:bg-icon-hover hover:text-red-500 disabled:opacity-50"
+                                            className="shrink-0 mt-1 p-1.5 rounded-md text-icon hover:bg-icon-hover hover:text-red-500 disabled:opacity-50"
                                         >
                                             <Trash2 size={15} />
                                         </button>
