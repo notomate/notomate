@@ -554,6 +554,13 @@ export default {
     more_actions: "더 보기"
   },
   views: {
+    all: "전체",
+    empty: "이 워크스페이스에는 아직 뷰가 없습니다",
+    noMatch: "일치하는 뷰가 없습니다",
+    usedIn: "사용 중인 노트",
+    notEmbedded: "어떤 노트에도 없음",
+    existing: "기존 뷰",
+    pickExisting: "추가할 뷰 선택",
     title: "보기",
     newView: "새 보기",
     createView: "보기 생성",

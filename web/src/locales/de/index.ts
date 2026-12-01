@@ -554,6 +554,13 @@ export default {
     more_actions: "Weitere Aktionen"
   },
   views: {
+    all: "Alle",
+    empty: "Dieser Arbeitsbereich hat noch keine Ansichten",
+    noMatch: "Keine passenden Ansichten",
+    usedIn: "Verwendet in",
+    notEmbedded: "In keiner Notiz",
+    existing: "Vorhandene Ansicht",
+    pickExisting: "Ansicht zum Hinzufügen wählen",
     title: "Ansichten",
     newView: "Neue Ansicht",
     createView: "Ansicht erstellen",

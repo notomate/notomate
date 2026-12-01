@@ -73,6 +73,8 @@ export interface View {
   created_by: string;
   updated_at: string;
   updated_by: string;
+  /** Notes embedding the view that the user may see; only on the view list. */
+  notes?: { id: string; title: string }[];
 }
 
 export interface CreateViewRequest {

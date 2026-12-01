@@ -31,6 +31,7 @@ import MapMarkerDetailPage from './pages/workspace/map/MapMarkerDetailPage';
 import KanbanPage from './pages/workspace/kanban/KanbanPage';
 import WhiteboardPage from './pages/workspace/whiteboard/WhiteboardPage';
 import SpreadsheetPage from './pages/workspace/spreadsheet/SpreadsheetPage';
+import ViewsPage from './pages/workspace/views/ViewsPage';
 import AccountSettingsPage from './pages/account/AccountSettingsPage';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -94,6 +95,7 @@ function App() {
               <Route path='notes' element={<Navigate to=".." replace />} />
               <Route path='notes/search' element={<Navigate to=".." replace />} />
               <Route path='files' element={<FilesPage />} />
+              <Route path='views' element={<ViewsPage />} />
               <Route path='calendar' element={<Navigate to="..?view=calendar" replace />} />
               <Route path='map' element={<Navigate to="..?view=map" replace />} />
               <Route path='settings' element={<Settings />} />

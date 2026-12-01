@@ -554,6 +554,13 @@ export default {
     more_actions: "Mais ações"
   },
   views: {
+    all: "Todas",
+    empty: "Este workspace ainda não tem visualizações",
+    noMatch: "Nenhuma visualização encontrada",
+    usedIn: "Usada em",
+    notEmbedded: "Em nenhuma nota",
+    existing: "Visualização existente",
+    pickExisting: "Escolha uma visualização para adicionar",
     title: "Exibições",
     newView: "Nova Exibição",
     createView: "Criar Exibição",

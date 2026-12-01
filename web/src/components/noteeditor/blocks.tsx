@@ -5,6 +5,7 @@ import {
   Image,
   Images,
   Kanban,
+  LayoutGrid,
   Map,
   MapPin,
   Music,
@@ -218,12 +219,21 @@ export function noteBlocks(t: TFunction, { googleMapsEnabled }: NoteBlockOptions
     // Views
     nodeSpec('viewNode', ViewComponent, {
       defaults: { viewId: null, viewType: 'map', name: '' },
+      // Keep a stray Backspace / Delete from removing an embedded view; the block menu still can.
+      deletableByKey: false,
       menu: [
         view('map', t('editor.MapView'), Map, 'map location geography view'),
         view('calendar', t('editor.CalendarView'), CalendarDays, 'calendar schedule event view'),
         view('kanban', t('editor.KanbanView'), Kanban, 'kanban board task view'),
         view('whiteboard', t('editor.WhiteboardView'), PenTool, 'whiteboard draw canvas view'),
         view('spreadsheet', t('editor.SpreadsheetView'), Sheet, 'spreadsheet table sheet excel view'),
+        {
+          label: t('views.existing'),
+          icon: icon(LayoutGrid),
+          keywords: 'existing view embed reuse map calendar kanban whiteboard spreadsheet',
+          group: views,
+          props: { pick: true },
+        },
       ],
     }),
 

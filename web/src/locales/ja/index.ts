@@ -558,6 +558,13 @@ export default {
     more_actions: "その他の操作"
   },
   views: {
+    all: "すべて",
+    empty: "このワークスペースにはまだビューがありません",
+    noMatch: "一致するビューがありません",
+    usedIn: "使用中のノート",
+    notEmbedded: "どのノートにもありません",
+    existing: "既存のビュー",
+    pickExisting: "追加するビューを選択",
     title: "ビュー",
     newView: "新しいビュー",
     createView: "ビューを作成",

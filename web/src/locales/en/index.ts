@@ -725,6 +725,13 @@ export default {
     more_actions: "More actions"
   },
   views: {
+    all: "All",
+    empty: "No views in this workspace yet",
+    noMatch: "No matching views",
+    usedIn: "Used in",
+    notEmbedded: "Not in any note",
+    existing: "Existing view",
+    pickExisting: "Choose a view to add",
     title: "Views",
     newView: "New View",
     createView: "Create View",

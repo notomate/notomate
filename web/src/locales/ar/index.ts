@@ -554,6 +554,13 @@ export default {
     more_actions: "مزيد من الإجراءات"
   },
   views: {
+    all: "الكل",
+    empty: "لا توجد طرق عرض في مساحة العمل هذه بعد",
+    noMatch: "لا توجد طرق عرض مطابقة",
+    usedIn: "مستخدمة في",
+    notEmbedded: "ليست في أي ملاحظة",
+    existing: "طريقة عرض موجودة",
+    pickExisting: "اختر طريقة عرض لإضافتها",
     title: "العروض",
     newView: "عرض جديد",
     createView: "إنشاء عرض",

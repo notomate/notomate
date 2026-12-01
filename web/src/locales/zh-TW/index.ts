@@ -725,6 +725,13 @@ export default {
     more_actions: "更多動作"
   },
   views: {
+    all: "全部",
+    empty: "這個工作區還沒有視圖",
+    noMatch: "找不到符合的視圖",
+    usedIn: "用於",
+    notEmbedded: "未嵌入任何筆記",
+    existing: "現有視圖",
+    pickExisting: "選擇要加入的視圖",
     title: "視圖",
     newView: "新增視圖",
     createView: "建立視圖",

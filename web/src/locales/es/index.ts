@@ -554,6 +554,13 @@ export default {
     more_actions: "Más acciones"
   },
   views: {
+    all: "Todas",
+    empty: "Este espacio de trabajo aún no tiene vistas",
+    noMatch: "No hay vistas que coincidan",
+    usedIn: "Usada en",
+    notEmbedded: "No está en ninguna nota",
+    existing: "Vista existente",
+    pickExisting: "Elige una vista para añadir",
     title: "Vistas",
     newView: "Nueva Vista",
     createView: "Crear Vista",
