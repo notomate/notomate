@@ -19,23 +19,24 @@ const WhiteboardPage = () => {
     })
 
     if (isViewLoading) {
-        return <div className="flex justify-center items-center h-screen">{t('common.loading')}</div>
+        return <div className="flex justify-center items-center h-full">{t('common.loading')}</div>
     }
 
     if (!view) {
-        return <div className="flex justify-center items-center h-screen">{t('views.viewNotFound')}</div>
+        return <div className="flex justify-center items-center h-full">{t('views.viewNotFound')}</div>
     }
 
     return (
         <OneColumn>
-            <div className="flex flex-col h-screen">
+            {/* Fill what the layout leaves below the mobile top bar, not the whole screen */}
+            <div className="flex flex-col h-full min-h-0">
                 <ViewHeader
                     viewId={view.id}
                     workspaceId={currentWorkspaceId}
                     viewName={view.name}
                     viewType="whiteboard"
                 />
-                <div className="flex-1 overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-hidden">
                     <WhiteboardViewComponent
                         view={view}
                         workspaceId={currentWorkspaceId}
