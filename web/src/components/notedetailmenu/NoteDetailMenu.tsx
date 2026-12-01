@@ -158,7 +158,7 @@ const NoteDetailMenu: FC<NoteDetailMenuProps> = ({ note, onShowHistory }) => {
     return (
         <>
             <div className="relative">
-                <button ref={buttonRef} className="p-2" onClick={handleOpenMenu}>
+                <button ref={buttonRef} className="p-2 rounded text-icon hover:bg-icon-hover hover:text-foreground" onClick={handleOpenMenu}>
                     <Ellipsis size={16} />
                 </button>
                 {isLg && isMenuOpened && (

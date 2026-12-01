@@ -66,7 +66,7 @@ const ViewHeader = ({ viewId, workspaceId, viewName, viewType, rightActions, ico
                     value={localName}
                     onChange={handleNameChange}
                     placeholder={t("notes.untitled")}
-                    className="text-sm font-semibold text-gray-700 dark:text-gray-200 border-none outline-none bg-transparent placeholder:text-gray-300 dark:placeholder:text-gray-600 min-w-0"
+                    className="text-sm font-semibold text-gray-700 dark:text-gray-200 border-none outline-none bg-transparent min-w-0"
                 />
             </div>
             {rightActions && <div className="flex gap-2">{rightActions}</div>}

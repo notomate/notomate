@@ -16,6 +16,9 @@ export default {
         "muted-foreground": "var(--muted-foreground)",
         heading: "var(--heading)",
         disabled: "var(--disabled)",
+        placeholder: "var(--placeholder)",
+        icon: "var(--icon)",
+        "icon-hover": "var(--icon-hover-bg)",
         primary: {
           DEFAULT: 'var(--primary)',
           50: 'var(--primary-50)',

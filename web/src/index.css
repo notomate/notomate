@@ -26,6 +26,11 @@
   --muted-foreground: theme('colors.neutral.700');
   --heading: theme('colors.neutral.900');
   --disabled: theme('colors.neutral.400');
+  /* Same as the block editor's --text-faint / --text-soft / --hover, so placeholders and
+     icon buttons outside it match the editor's. */
+  --placeholder: #37352f59;
+  --icon: #37352fa6;
+  --icon-hover-bg: #37352f14;
   --primary-foreground: white;
   --primary: var(--primary-600);
   --primary-hover: var(--primary-700);
@@ -40,6 +45,9 @@
   --muted-foreground: theme('colors.neutral.300');
   --heading: theme('colors.neutral.100');
   --disabled: theme('colors.neutral.600');
+  --placeholder: #ffffff47;
+  --icon: #ffffff8c;
+  --icon-hover-bg: #ffffff0f;
   --primary-foreground: theme('colors.neutral.900');
   --primary: var(--primary-500);
   --primary-hover: var(--primary-300);
@@ -140,7 +148,7 @@ svg.lucide-icon{
 }
 
 [contenteditable][data-placeholder]:empty:not(.ne-root *):before {
-  @apply text-muted-foreground;
+  color: var(--placeholder);
 }
 
 .note-comment-mark {
