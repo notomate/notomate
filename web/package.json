@@ -11,7 +11,7 @@
     "preview": "vite preview"
   },
   "overrides": {
-    "minimatch": ">=11.0.1",
+    "minimatch": ">=11.0.8",
     "ws": "^8.23.1",
     "postcss-selector-parser": "^7.1.7",
     "@fortune-sheet/core": {
