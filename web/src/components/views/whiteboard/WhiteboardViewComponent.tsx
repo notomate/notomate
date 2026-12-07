@@ -153,6 +153,8 @@ const WhiteboardViewComponent = ({
     const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
     const lastTapRef = useRef<{ x: number; y: number; time: number } | null>(null);
     const pendingTextAtRef = useRef<Point | null>(null);
+    // Mouse button that started the gesture in progress, if any
+    const mouseButtonRef = useRef<number | null>(null);
     const [showShortcuts, setShowShortcuts] = useState(false);
 
     // Canvas size (for PenPreviewCanvas dimensions)
@@ -930,6 +932,15 @@ const WhiteboardViewComponent = ({
         }
     };
 
+    // The system took the touch over (notification, app switch): end the gesture, it is not a tap
+    const handleTouchCancel = (e: React.TouchEvent<HTMLDivElement>) => {
+        touchStartRef.current = null;
+        lastTapRef.current = null;
+        pendingTextAtRef.current = null;
+        setLastPanPoint(null);
+        handlePointerUp(e);
+    };
+
     /** Opens the inline editor for a shape (rectangle / circle) or text object; false if it takes no text. */
     const startTextEdit = (id: string): boolean => {
         const shape = canvasObjects.get(id);
@@ -1447,6 +1458,7 @@ const WhiteboardViewComponent = ({
                 e.preventDefault();
                 handleDelete();
             } else if (e.key === 'Escape') {
+                if (selectTool.isSelecting) selectTool.finishSelectionBox([]);
                 setSelectedObjectIds([]);
             } else if (e.key === '?') {
                 setShowShortcuts(v => !v);
@@ -1498,6 +1510,47 @@ const WhiteboardViewComponent = ({
             window.removeEventListener('keyup', handleKeyUp);
         };
     }, [selectedObjectIds, canvasObjects, viewObjects, penTool.isDrawing, selectTool.isDragging, selectTool.isResizing, isPanning, isReadOnly, isLocked, isInteracting, undo, redo, handleZoomIn, handleZoomOut, handleResetZoom, handleFitToContent, handleGroup, handleUngroup]);
+
+    // A mouse gesture starts on the canvas but is followed on the window, so it still
+    // ends when the button is released over a panel or outside the whiteboard.
+    const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+        if (isEmulatedMouse(e)) return;
+        // Left and middle only: the context menu swallows the right button's mouseup
+        if (e.button > 1) return;
+        if (mouseButtonRef.current !== null && mouseButtonRef.current !== e.button) return;
+        mouseButtonRef.current = e.button;
+        handlePointerDown(e);
+    };
+
+    const mouseHandlersRef = useRef({ move: handlePointerMove, up: handlePointerUp });
+    useLayoutEffect(() => {
+        mouseHandlersRef.current = { move: handlePointerMove, up: handlePointerUp };
+    });
+
+    useEffect(() => {
+        // The handlers only read fields that native and React mouse events share
+        const asReact = (e: MouseEvent) => e as unknown as React.MouseEvent<HTMLDivElement>;
+        const finish = (e: MouseEvent) => {
+            mouseButtonRef.current = null;
+            mouseHandlersRef.current.up(asReact(e));
+        };
+        const onMove = (e: MouseEvent) => {
+            if (mouseButtonRef.current === null) return;
+            // The mouseup was missed (e.g. released over an iframe or a native menu)
+            const heldMask = mouseButtonRef.current === 1 ? 4 : 1;
+            if (!(e.buttons & heldMask)) finish(e);
+            else mouseHandlersRef.current.move(asReact(e));
+        };
+        const onUp = (e: MouseEvent) => {
+            if (mouseButtonRef.current === e.button) finish(e);
+        };
+        window.addEventListener('mousemove', onMove, true);
+        window.addEventListener('mouseup', onUp, true);
+        return () => {
+            window.removeEventListener('mousemove', onMove, true);
+            window.removeEventListener('mouseup', onUp, true);
+        };
+    }, []);
 
     // Determine loading state
     const shouldShowLoading = !disableWebSocket && !isInitialized && !(isPublic && initialCanvasObjects && initialViewObjects);
@@ -1572,12 +1625,11 @@ const WhiteboardViewComponent = ({
                 <div
                     className="absolute inset-0"
                     style={{ zIndex: 40, cursor: getCursor(), touchAction: 'none' }}
-                    onMouseDown={(e) => { if (!isEmulatedMouse(e)) handlePointerDown(e); }}
-                    onMouseMove={(e) => { if (!isEmulatedMouse(e)) handlePointerMove(e); }}
-                    onMouseUp={(e) => { if (!isEmulatedMouse(e)) handlePointerUp(e); }}
+                    onMouseDown={handleMouseDown}
                     onTouchStart={handleTouchStart}
                     onTouchMove={handleTouchMove}
                     onTouchEnd={handleTouchEnd}
+                    onTouchCancel={handleTouchCancel}
                     onWheel={handleWheel}
                     onDoubleClick={handleDoubleClick}
                 />
