@@ -33,7 +33,7 @@ export function Toast({ toast }: { toast: ToastMessage }) {
         )}
       </div>
       <RadixToast.Close
-        className="absolute top-2 right-2 text-muted-foreground hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+        className="absolute top-2 end-2 text-muted-foreground hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
         onClick={(e) => {
           e.stopPropagation();
           handleClose();

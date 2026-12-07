@@ -38,7 +38,7 @@ export default function VisibilitySelect({ value, onChange }: any) {
                     {item.label}
                   </div>
                 </Select.ItemText>
-                <Select.ItemIndicator className="absolute right-2">
+                <Select.ItemIndicator className="absolute end-2">
                   <Check size={16} />
                 </Select.ItemIndicator>
               </Select.Item>

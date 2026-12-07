@@ -51,7 +51,7 @@ export function SelectField({ value, onChange, options, className, "aria-label":
               <Select.Item
                 key={option.value}
                 value={option.value}
-                className="relative mx-1 flex min-h-9 cursor-pointer select-none items-center rounded py-1 pl-2.5 pr-8 text-sm outline-none data-[highlighted]:bg-neutral-100 dark:data-[highlighted]:bg-neutral-800"
+                className="relative mx-1 flex min-h-9 cursor-pointer select-none items-center rounded py-1 ps-2.5 pe-8 text-sm outline-none data-[highlighted]:bg-neutral-100 dark:data-[highlighted]:bg-neutral-800"
               >
                 <Select.ItemText>
                   <span className="flex items-center gap-2">
@@ -59,7 +59,7 @@ export function SelectField({ value, onChange, options, className, "aria-label":
                     {option.label}
                   </span>
                 </Select.ItemText>
-                <Select.ItemIndicator className="absolute right-2">
+                <Select.ItemIndicator className="absolute end-2">
                   <Check size={16} />
                 </Select.ItemIndicator>
               </Select.Item>

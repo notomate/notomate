@@ -31,18 +31,6 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
     return (
         <div className="relative bg-white dark:bg-neutral-800 border sm:shadow-sm dark:border-none rounded-lg flex flex-col gap-3 p-4">
             <>
-                {(showLink || (showActions && workspaceId && note.id)) && (
-                    <div className="absolute top-4 right-4 flex items-center gap-1.5 p-1">
-                        {showLink && (
-                            <Link to={linkTo || ""} title={linkKind === "open" ? t("actions.openNote") : t("actions.edit")} className="p-1 text-muted-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-md">
-                                {linkKind === "open" ? <ArrowUpRight size={16} /> : <SquarePen size={16} />}
-                            </Link>
-                        )}
-                        {showActions && workspaceId && note.id && (
-                            <NoteCardMenu note={note} workspaceId={workspaceId} />
-                        )}
-                    </div>
-                )}
                 {note.parent_id && (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         <CornerDownRight size={12} />
@@ -55,7 +43,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                         )}
                     </div>
                 )}
-                <div className="flex items-center text-muted-foreground">
+                <div className="flex items-start gap-2 text-muted-foreground">
                     <div className="flex items-center gap-2 min-w-0">
                         {note.created_by && (onCreatorClick && note.created_by_id ? (
                             <button type="button" onClick={() => onCreatorClick(note)} title={t("common.filterByCreator")} className="shrink-0 rounded-full">
@@ -66,7 +54,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                         ))}
                         <div className="flex flex-col min-w-0">
                             {note.created_by && (onCreatorClick && note.created_by_id ? (
-                                <button type="button" onClick={() => onCreatorClick(note)} title={t("common.filterByCreator")} className="font-medium text-left text-muted-foreground dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:underline truncate max-w-[140px]">
+                                <button type="button" onClick={() => onCreatorClick(note)} title={t("common.filterByCreator")} className="font-medium text-start text-muted-foreground dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:underline truncate max-w-[140px]">
                                     {note.created_by}
                                 </button>
                             ) : (
@@ -77,6 +65,18 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                             <NoteTime time={note.created_at ?? ""} />
                         </div>
                     </div>
+                    {(showLink || (showActions && workspaceId && note.id)) && (
+                        <div className="ms-auto shrink-0 flex items-center gap-1.5 p-1">
+                            {showLink && (
+                                <Link to={linkTo || ""} title={linkKind === "open" ? t("actions.openNote") : t("actions.edit")} className="p-1 text-muted-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-md">
+                                    {linkKind === "open" ? <ArrowUpRight size={16} /> : <SquarePen size={16} />}
+                                </Link>
+                            )}
+                            {showActions && workspaceId && note.id && (
+                                <NoteCardMenu note={note} workspaceId={workspaceId} />
+                            )}
+                        </div>
+                    )}
                 </div>
                 <div className="break-all w-full flex flex-col m-auto overflow-auto">
                     {note.content && (

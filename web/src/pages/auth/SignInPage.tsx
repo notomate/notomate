@@ -109,12 +109,12 @@ const SignIn: React.FC = () => {
                                     placeholder="••••••••"
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
-                                    className="pr-10"
+                                    className="pe-10"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors"
+                                    className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors"
                                 >
                                     {showPassword ? <EyeOff className="!w-4 !h-4" /> : <Eye className="!w-4 !h-4" />}
                                 </button>

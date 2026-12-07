@@ -180,7 +180,7 @@ export const PlaceDetailPanel = ({ workspaceId, placeId, onClose, actions, onLoa
   return (
     <div className="relative flex flex-col gap-2 p-3">
       {onClose && (
-        <button type="button" className="absolute right-2 top-2 p-1 rounded hover:bg-gray-100 dark:hover:bg-neutral-800 text-muted-foreground z-10" onClick={onClose} aria-label="close">
+        <button type="button" className="absolute end-2 top-2 p-1 rounded hover:bg-gray-100 dark:hover:bg-neutral-800 text-muted-foreground z-10" onClick={onClose} aria-label="close">
           <X size={14} />
         </button>
       )}
@@ -188,7 +188,7 @@ export const PlaceDetailPanel = ({ workspaceId, placeId, onClose, actions, onLoa
       {error && <p className="text-xs text-red-500">{googleMapsErrorMessage(error)}</p>}
       {place && (
         <>
-          {actions && <div className="flex flex-wrap gap-2 pr-6">{actions(place)}</div>}
+          {actions && <div className="flex flex-wrap gap-2 pe-6">{actions(place)}</div>}
           <PlaceDetailView place={place} workspaceId={workspaceId} />
         </>
       )}

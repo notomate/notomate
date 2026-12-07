@@ -120,7 +120,7 @@ const NoteCardMenu: FC<NoteCardMenuProps> = ({ note, workspaceId }) => {
                 {isLg && isMenuOpened && (
                     <div
                         ref={menuRef}
-                        className={`absolute top-full right-0 min-w-[200px] overflow-y-auto z-dropdown ${menuSurfaceClass}`}
+                        className={`absolute top-full end-0 min-w-[200px] overflow-y-auto z-dropdown ${menuSurfaceClass}`}
                     >
                         <div className={menuListClass}>
                             {menuItems}

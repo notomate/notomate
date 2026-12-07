@@ -114,12 +114,12 @@ const SignUp: React.FC = () => {
                   placeholder="••••••••"
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="pr-10"
+                  className="pe-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors"
                 >
                   {showPassword ? <EyeOff className="!w-4 !h-4" /> : <Eye className="!w-4 !h-4" />}
                 </button>
@@ -137,9 +137,9 @@ const SignUp: React.FC = () => {
                   placeholder="••••••••"
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  className={`pr-10 ${passwordsMismatch ? 'border-red-400 focus:border-red-400 focus:ring-red-400/50' : ''} ${passwordsMatch ? 'border-green-400 focus:border-green-400 focus:ring-green-400/50' : ''}`}
+                  className={`pe-10 ${passwordsMismatch ? 'border-red-400 focus:border-red-400 focus:ring-red-400/50' : ''} ${passwordsMatch ? 'border-green-400 focus:border-green-400 focus:ring-green-400/50' : ''}`}
                 />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                <div className="absolute end-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
                   {confirmPassword.length > 0 && (
                     passwordsMatch
                       ? <CheckCircle2 className="!w-4 !h-4 text-green-500" />

@@ -145,15 +145,15 @@ const WikipediaNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttribute
             <div className="relative flex-1">
               <input
                 autoFocus
-                className="w-full px-3 py-2 pr-8 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full px-3 py-2 pe-8 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 placeholder={t("wikipedia.searchPlaceholder")}
                 value={query}
                 onChange={e => handleQuery(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); search(query) } }}
               />
               {busy === "search"
-                ? <Loader2 size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground animate-spin" />
-                : <Search size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />}
+                ? <Loader2 size={14} className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground animate-spin" />
+                : <Search size={14} className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />}
             </div>
           </div>
 

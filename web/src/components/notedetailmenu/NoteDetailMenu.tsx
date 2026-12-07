@@ -164,7 +164,7 @@ const NoteDetailMenu: FC<NoteDetailMenuProps> = ({ note, onShowHistory }) => {
                 {isLg && isMenuOpened && (
                     <div
                         ref={menuRef}
-                        className={`absolute top-full right-0 min-w-[240px] overflow-y-auto z-dropdown ${menuSurfaceClass}`}
+                        className={`absolute top-full end-0 min-w-[240px] overflow-y-auto z-dropdown ${menuSurfaceClass}`}
                     >
                         <div className={menuListClass}>
                             {menuItems}
