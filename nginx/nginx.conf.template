@@ -3,6 +3,8 @@
 # restart. It stays empty on Kubernetes: Service IPs are stable there, and nginx's
 # resolver would not apply the pod's DNS search domains to the short names.
 resolver ${UPSTREAM_RESOLVER} valid=10s;
+# Also how long a failed lookup (the container is down) waits before the next one.
+resolver_timeout 5s;
 
 upstream api_upstream {
     zone api_upstream 64k;
