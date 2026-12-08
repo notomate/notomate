@@ -7,7 +7,7 @@ import { getNote, NoteData } from '@/api/note'
 import { ViewType } from '@/types/view'
 import { MapContainer, TileLayer, Marker } from 'react-leaflet'
 import { Icon } from 'leaflet'
-import SpreadsheetViewComponent from '@/components/views/spreadsheet/SpreadsheetViewComponent'
+import { LazySpreadsheetView, LazyWhiteboardView } from '@/components/views/lazy-views'
 
 const rendererMarkerIcon = new Icon({
     iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -18,7 +18,6 @@ const rendererMarkerIcon = new Icon({
     popupAnchor: [1, -34],
     shadowSize: [41, 41],
 })
-import WhiteboardViewComponent from '@/components/views/whiteboard/WhiteboardViewComponent'
 import { MapInlinePreview, CalendarInlinePreview, KanbanInlinePreview } from '@/components/editor/extensions/viewnode/ViewNodeInlinePreview'
 import { StaticRouteMap, RouteSummary } from '@/components/editor/extensions/googlemaps/shared/MapParts'
 import { useRouteChoice } from '@/components/editor/extensions/googlemaps/shared/useRouteChoice'
@@ -532,8 +531,8 @@ const ViewNodeRenderer: React.FC<{ viewId: string; viewType: string; name?: stri
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{name || meta.label}</span>
             </div>
             <div className="h-80 w-full">
-                {viewType === 'spreadsheet' && <SpreadsheetViewComponent viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
-                {viewType === 'whiteboard' && <WhiteboardViewComponent viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
+                {viewType === 'spreadsheet' && <LazySpreadsheetView viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
+                {viewType === 'whiteboard' && <LazyWhiteboardView viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
                 {viewType === 'map' && <MapInlinePreview viewId={viewId} workspaceId={workspaceId} />}
                 {viewType === 'calendar' && <CalendarInlinePreview viewId={viewId} workspaceId={workspaceId} />}
                 {viewType === 'kanban' && <KanbanInlinePreview viewId={viewId} workspaceId={workspaceId} />}

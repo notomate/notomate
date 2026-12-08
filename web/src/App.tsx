@@ -1,44 +1,53 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import SignIn from './pages/auth/SignInPage';
-import SignUp from './pages/auth/SignUpPage';
-import OAuthAuthorize from './pages/auth/OAuthAuthorizePage';
-import ExplorePage from './pages/explore/ExplorePage';
-import ExploreNotePage from './pages/explore/ExploreNotePage';
-import NotFound from './pages/errors/NotFoundPage';
 import RequireAuth from './components/requireauth/RequireAuth';
-import Setup from './pages/workspacesetup/WorkspaceSetupPage';
-import NoteDetailPage from './pages/workspace/notes/NoteDetailPage';
-import FilesPage from './pages/workspace/files/FilesPage';
-import SearchPage from './pages/workspace/notes/SearchPage';
-import Settings from './pages/workspace/settings/SettingsPage';
-import WorkflowsPage from './pages/workspace/workflows/WorkflowsPage';
-import WorkflowEditPage from './pages/workspace/workflows/WorkflowEditPage';
-import WorkflowSettingsPage from './pages/workspace/workflows/WorkflowSettingsPage';
-import MarketplacePage from './pages/workspace/workflows/MarketplacePage';
-import RunsPage from './pages/workspace/workflows/RunsPage';
-import RunDetailPage from './pages/workspace/workflows/RunDetailPage';
-import MessagingPage from './pages/workspace/messaging/MessagingPage';
 import { Toast } from './components/toast/Toast'
 import { useToastStore } from './stores/toast';
 import AppLayout from './components/applayout/AppLayout';
 import TopLevelPageLayout from './components/applayout/TopLevelPageLayout';
 import WorkspaceLoader from './components/workspaceloader/WorkspaceLoader';
 import WorkspacePageLayout from './components/workspacepagelayout/WorkspacePageLayout';
-import CalendarPage from './pages/workspace/calendar/CalendarPage';
-import CalendarSlotDetailPage from './pages/workspace/calendar/CalendarSlotDetailPage';
-import MapPage from './pages/workspace/map/MapPage';
-import MapMarkerDetailPage from './pages/workspace/map/MapMarkerDetailPage';
-import KanbanPage from './pages/workspace/kanban/KanbanPage';
-import WhiteboardPage from './pages/workspace/whiteboard/WhiteboardPage';
-import SpreadsheetPage from './pages/workspace/spreadsheet/SpreadsheetPage';
-import ViewsPage from './pages/workspace/views/ViewsPage';
-import AccountSettingsPage from './pages/account/AccountSettingsPage';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useScrollToTop from '@/hooks/use-scrolltotop';
 import useResumeRepaint from '@/hooks/use-resume-repaint';
 import { useAuth } from '@/hooks/use-auth';
 import { LoaderCircle } from 'lucide-react';
+
+// Each page is its own chunk. The layouts hold the Suspense boundary for the
+// pages inside them, so the sidebar stays put while a page loads.
+const SignIn = lazy(() => import('./pages/auth/SignInPage'));
+const SignUp = lazy(() => import('./pages/auth/SignUpPage'));
+const OAuthAuthorize = lazy(() => import('./pages/auth/OAuthAuthorizePage'));
+const ExplorePage = lazy(() => import('./pages/explore/ExplorePage'));
+const ExploreNotePage = lazy(() => import('./pages/explore/ExploreNotePage'));
+const NotFound = lazy(() => import('./pages/errors/NotFoundPage'));
+const Setup = lazy(() => import('./pages/workspacesetup/WorkspaceSetupPage'));
+const NoteDetailPage = lazy(() => import('./pages/workspace/notes/NoteDetailPage'));
+const FilesPage = lazy(() => import('./pages/workspace/files/FilesPage'));
+const SearchPage = lazy(() => import('./pages/workspace/notes/SearchPage'));
+const Settings = lazy(() => import('./pages/workspace/settings/SettingsPage'));
+const WorkflowsPage = lazy(() => import('./pages/workspace/workflows/WorkflowsPage'));
+const WorkflowEditPage = lazy(() => import('./pages/workspace/workflows/WorkflowEditPage'));
+const WorkflowSettingsPage = lazy(() => import('./pages/workspace/workflows/WorkflowSettingsPage'));
+const MarketplacePage = lazy(() => import('./pages/workspace/workflows/MarketplacePage'));
+const RunsPage = lazy(() => import('./pages/workspace/workflows/RunsPage'));
+const RunDetailPage = lazy(() => import('./pages/workspace/workflows/RunDetailPage'));
+const MessagingPage = lazy(() => import('./pages/workspace/messaging/MessagingPage'));
+const CalendarPage = lazy(() => import('./pages/workspace/calendar/CalendarPage'));
+const CalendarSlotDetailPage = lazy(() => import('./pages/workspace/calendar/CalendarSlotDetailPage'));
+const MapPage = lazy(() => import('./pages/workspace/map/MapPage'));
+const MapMarkerDetailPage = lazy(() => import('./pages/workspace/map/MapMarkerDetailPage'));
+const KanbanPage = lazy(() => import('./pages/workspace/kanban/KanbanPage'));
+const WhiteboardPage = lazy(() => import('./pages/workspace/whiteboard/WhiteboardPage'));
+const SpreadsheetPage = lazy(() => import('./pages/workspace/spreadsheet/SpreadsheetPage'));
+const ViewsPage = lazy(() => import('./pages/workspace/views/ViewsPage'));
+const AccountSettingsPage = lazy(() => import('./pages/account/AccountSettingsPage'));
+
+const FullPageLoader = () => (
+  <div className='w-screen h-dvh flex justify-center items-center'>
+    <LoaderCircle className='animate-spin' />
+  </div>
+);
 
 function App() {
   const location = useLocation();
@@ -60,15 +69,12 @@ function App() {
   }, [i18n.language]);
 
   if (isLoading) {
-    return (
-      <div className='w-screen h-dvh flex justify-center items-center'>
-        <LoaderCircle className='animate-spin' />
-      </div>
-    );
+    return <FullPageLoader />;
   }
 
   return (
     <>
+      <Suspense fallback={<FullPageLoader />}>
       <Routes location={location}>
         <Route path='signin' element={<SignIn />}></Route>
         <Route path='signup' element={<SignUp />}></Route>
@@ -122,6 +128,7 @@ function App() {
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
       {
         toasts.map((t) => (
           <Toast key={t.id} toast={t} />

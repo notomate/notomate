@@ -6,8 +6,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { ViewType } from "@/types/view"
 import { getView } from "@/api/view"
-import SpreadsheetViewComponent from "@/components/views/spreadsheet/SpreadsheetViewComponent"
-import WhiteboardViewComponent from "@/components/views/whiteboard/WhiteboardViewComponent"
+import { LazySpreadsheetView, LazyWhiteboardView } from "@/components/views/lazy-views"
 import { MapInlinePreview, CalendarInlinePreview, KanbanInlinePreview } from "./ViewNodeInlinePreview"
 import ViewPicker from "./ViewPicker"
 
@@ -113,10 +112,10 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                     </div>
                     <div className="h-80 w-full">
                         {viewType === 'spreadsheet' && (
-                            <SpreadsheetViewComponent viewId={viewId} workspaceId={workspaceId} readOnly={true} />
+                            <LazySpreadsheetView viewId={viewId} workspaceId={workspaceId} readOnly={true} />
                         )}
                         {viewType === 'whiteboard' && (
-                            <WhiteboardViewComponent viewId={viewId} workspaceId={workspaceId} readOnly={true} />
+                            <LazyWhiteboardView viewId={viewId} workspaceId={workspaceId} readOnly={true} />
                         )}
                         {viewType === 'map' && (
                             <MapInlinePreview viewId={viewId} workspaceId={workspaceId} />

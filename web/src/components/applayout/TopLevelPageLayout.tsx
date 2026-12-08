@@ -1,5 +1,7 @@
+import { Suspense } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import { useTranslation } from "react-i18next"
+import Loader from "@/components/loader/Loader"
 import MobileTopBar from "@/components/mobiletopbar/MobileTopBar"
 import { useAppLayout } from "@/components/applayout/AppLayout"
 
@@ -19,7 +21,9 @@ const TopLevelPageLayout = () => {
         <>
             <MobileTopBar title={title} onOpenSidebar={onOpenSidebar} />
             <div className="flex-1 overflow-hidden">
-                <Outlet />
+                <Suspense fallback={<Loader />}>
+                    <Outlet />
+                </Suspense>
             </div>
         </>
     )

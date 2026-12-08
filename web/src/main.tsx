@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client'
 import './index.css'
 import 'react-photo-view/dist/react-photo-view.css';
 import 'leaflet/dist/leaflet.css';
-import './i18n'
+import { i18nReady } from './i18n'
 import './lib/axios'
 import { Toast, Tooltip } from "radix-ui";
 import App from './App.tsx'
@@ -24,7 +24,7 @@ const queryClient = new QueryClient({
   },
 })
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const render = () => ReactDOM.createRoot(document.getElementById('root')!).render(
   <Toast.Provider>
     <Tooltip.Provider>
       <QueryClientProvider client={queryClient}>
@@ -50,3 +50,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </div>
   </Toast.Provider>,
 )
+
+i18nReady.then(render, render)
