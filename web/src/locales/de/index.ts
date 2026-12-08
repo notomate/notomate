@@ -238,6 +238,7 @@ export default {
     versionHistory: "Versionsverlauf",
     openNote: "Öffnen",
     reload: "Neu laden",
+    retry: "Erneut versuchen",
     signin: "Anmelden",
     signup: "Registrieren",
     signout: "Abmelden",
@@ -275,6 +276,9 @@ export default {
   },
   messages: {
     appCrashed: "Etwas ist schiefgelaufen. Bitte lade die Seite neu.",
+    loadFailed: "Laden fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
+    noteUnavailable: "Diese Notiz existiert nicht oder du hast keinen Zugriff darauf.",
+    noteOffline: "Verbindung getrennt. Deine Änderungen werden nach dem Wiederverbinden synchronisiert. Lass diesen Tab geöffnet.",
     signInFailed: "Anmeldung fehlgeschlagen, bitte überprüfen Sie Ihre E-Mail und Ihr Passwort",
     signUpFailed: "Registrierung fehlgeschlagen, {{error}}",
     accountDisabled: "Das Konto wurde deaktiviert. Bitte kontaktieren Sie den Administrator.",

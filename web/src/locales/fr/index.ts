@@ -238,6 +238,7 @@ export default {
     versionHistory: "Historique des versions",
     openNote: "Ouvrir",
     reload: "Recharger",
+    retry: "Réessayer",
     signin: "Se connecter",
     signup: "S'inscrire",
     signout: "Se déconnecter",
@@ -275,6 +276,9 @@ export default {
   },
   messages: {
     appCrashed: "Une erreur s'est produite. Veuillez recharger la page.",
+    loadFailed: "Chargement impossible. Vérifiez votre connexion et réessayez.",
+    noteUnavailable: "Cette note n'existe pas ou vous n'y avez pas accès.",
+    noteOffline: "Déconnecté. Vos modifications seront synchronisées à la reconnexion. Gardez cet onglet ouvert.",
     signInFailed: "Erreur de connexion, veuillez vérifier votre e-mail et votre mot de passe",
     signUpFailed: "Erreur d'inscription, {{error}}",
     accountDisabled: "Le compte a été désactivé. Veuillez contacter l'administrateur.",

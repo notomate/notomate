@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from "react"
-import { useSearchParams } from "react-router-dom"
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useLocation, useNavigationType, useSearchParams } from "react-router-dom"
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { Tag, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { getSearchTags, searchNotes } from "@/api/search"
 import type { NoteData } from "@/api/note"
 import { getWorkspaceMembers } from "@/api/workspace"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
+import useDocumentTitle from "@/hooks/use-document-title"
+import useScrollRestore from "@/hooks/use-scroll-restore"
+import { useWorkspaceStore } from "@/stores/workspace"
+import LoadError from "@/components/loaderror/LoadError"
 import NoteList from "@/components/notecard/NoteList"
 import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
 import CreatorFilterChip from "@/components/notecard/CreatorFilterChip"
 import { SelectField } from "@/components/ui/select-field"
 import { FilteredNoteListLayout } from "@/components/notefilter/FilteredNoteListLayout"
-import { useNoteFilters } from "@/components/notefilter/note-filters"
+import { readFiltersFromUrl, useNoteFilters, writeFiltersToUrl } from "@/components/notefilter/note-filters"
 import WorkspaceHomeHeader from "@/components/workspaceheader/WorkspaceHomeHeader"
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
 import NoteMapView from "@/components/noteviews/NoteMapView"
@@ -44,37 +48,50 @@ const TagChip = ({ tag, onRemove }: { tag: string; onRemove: () => void }) => {
 
 /**
  * Workspace home: links to the workspace pages and a pinned filter, then note search
- * as a list, calendar or map, like Explore.
+ * as a list, calendar or map, like Explore. The view, search and filters are kept
+ * in the URL, so going back from a note returns to the same list.
  */
-const SearchPage = () => {
+const WorkspaceNotes = () => {
     const { t } = useTranslation()
     const currentWorkspaceId = useCurrentWorkspaceId()
-    const [query, setQuery] = useState("")
-    const [debouncedQuery, setDebouncedQuery] = useState("")
-    const [creatorId, setCreatorId] = useState("")
-    const [tags, setTags] = useState<string[]>([])
+    const [searchParams, setSearchParams] = useSearchParams()
+    const [query, setQuery] = useState(() => searchParams.get("q") ?? "")
+    const [debouncedQuery, setDebouncedQuery] = useState(() => query.trim())
+    const [creatorId, setCreatorId] = useState(() => searchParams.get("creator") ?? "")
+    const [tags, setTags] = useState<string[]>(() => searchParams.getAll("tag"))
     const [tagInput, setTagInput] = useState("")
-    const [pinnedOnly, setPinnedOnly] = useState(false)
-    const { filters, params, update, reset, activeCount, sortChanged } = useNoteFilters()
+    const [pinnedOnly, setPinnedOnly] = useState(() => searchParams.has("pinned"))
+    const { filters, params, update, reset, activeCount, sortChanged } = useNoteFilters(() => readFiltersFromUrl(searchParams))
+    const [view, setView] = useState<NoteView>(() => parseNoteView(searchParams.get("view")))
     const observerRef = useRef<IntersectionObserver | null>(null)
     const scrollRef = useRef<HTMLDivElement | null>(null)
 
-    // The view lives in the URL (?view=calendar|map), as on Explore.
-    const [searchParams, setSearchParams] = useSearchParams()
-    const view = parseNoteView(searchParams.get("view"))
-    const setView = (v: NoteView) => setSearchParams(v === "list" ? {} : { view: v }, { replace: true })
+    const { getWorkspaceById } = useWorkspaceStore()
+    useDocumentTitle(getWorkspaceById(currentWorkspaceId)?.name)
+
+    const url = useMemo(() => {
+        const next = new URLSearchParams()
+        if (view !== "list") next.set("view", view)
+        if (debouncedQuery) next.set("q", debouncedQuery)
+        if (creatorId) next.set("creator", creatorId)
+        tags.forEach((tag) => next.append("tag", tag))
+        if (pinnedOnly) next.set("pinned", "1")
+        writeFiltersToUrl(filters, next)
+        return next.toString()
+    }, [view, debouncedQuery, creatorId, tags, pinnedOnly, filters])
+
+    // Only when the state changes: SearchPage remounts this on outside navigation.
+    const writtenUrl = useRef(searchParams.toString())
+    useEffect(() => {
+        if (url === writtenUrl.current) return
+        writtenUrl.current = url
+        setSearchParams(url, { replace: true })
+    }, [url, setSearchParams])
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedQuery(query.trim()), 300)
         return () => clearTimeout(handler)
     }, [query])
-
-    // Reset the creator, tag and pinned filters when switching workspaces.
-    useEffect(() => {
-        setCreatorId("")
-        setTags([])
-        setPinnedOnly(false)
-    }, [currentWorkspaceId])
 
     const { data: members = [] } = useQuery({
         queryKey: ["workspaceMembers", currentWorkspaceId],
@@ -98,7 +115,7 @@ const SearchPage = () => {
     }
     const removeTag = (tag: string) => setTags(tags.filter((t) => t !== tag))
 
-    const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+    const { data, isLoading, isError, refetch, isPlaceholderData, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery({
         queryKey: ["notes-search", currentWorkspaceId, debouncedQuery, creatorId, tags, pinnedOnly, params],
         queryFn: async ({ pageParam = 1 }: { pageParam?: unknown }) =>
             await searchNotes(currentWorkspaceId, {
@@ -116,9 +133,11 @@ const SearchPage = () => {
         refetchOnWindowFocus: false,
         staleTime: 0,
         initialPageParam: 1,
+        placeholderData: keepPreviousData,
     })
 
     const notes = data?.pages.flatMap((p) => p.notes) || []
+    useScrollRestore(scrollRef, view === "list" && notes.length > 0)
     const pending = data?.pages[0]?.pending ?? 0
     // Keyword, tag and block filters match the index, which may lag behind edits.
     const usesIndex = !!debouncedQuery || tags.length > 0 || !!params.types || !!params.eventFrom ||
@@ -126,14 +145,14 @@ const SearchPage = () => {
 
     const loadMoreRef = useCallback((node: HTMLDivElement | null) => {
         if (observerRef.current) observerRef.current.disconnect()
-        if (node && hasNextPage && !isFetchingNextPage) {
+        if (node && hasNextPage && !isFetchingNextPage && !isPlaceholderData) {
             observerRef.current = new IntersectionObserver(
                 (entries) => { if (entries[0].isIntersecting) fetchNextPage() },
                 { root: scrollRef.current, rootMargin: "100px", threshold: 0.1 }
             )
             observerRef.current.observe(node)
         }
-    }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+    }, [hasNextPage, isFetchingNextPage, isPlaceholderData, fetchNextPage])
 
     const selectedMember = members.find((m) => m.user_id === creatorId)
     const totalActive = activeCount + (creatorId ? 1 : 0) + tags.length
@@ -274,12 +293,14 @@ const SearchPage = () => {
         >
             {isLoading ? (
                 <NoteListSkeleton />
+            ) : isError && !data ? (
+                <LoadError onRetry={() => refetch()} />
             ) : notes.length === 0 ? (
                 <div className="text-center text-muted-foreground py-16 text-sm">
                     {debouncedQuery || hasFilters ? t("common.noResults") : t("messages.noMoreNotes")}
                 </div>
             ) : (
-                <>
+                <div className={`transition-opacity ${isPlaceholderData ? "opacity-50" : ""}`} aria-busy={isPlaceholderData}>
                     <NoteList
                         notes={notes}
                         getLinkTo={(note) => `/workspaces/${currentWorkspaceId}/notes/${note.id}`}
@@ -291,12 +312,27 @@ const SearchPage = () => {
                             scrollRef.current?.scrollTo({ top: 0 })
                         }}
                     />
-                    <div ref={loadMoreRef} className="h-2" />
+                    {isFetchNextPageError && !isFetchingNextPage
+                        ? <LoadError onRetry={() => fetchNextPage()} />
+                        : <div ref={loadMoreRef} className="h-2" />}
                     {isFetchingNextPage && <NoteListSkeleton count={3} />}
-                </>
+                </div>
             )}
         </FilteredNoteListLayout>
     )
+}
+
+/**
+ * Starts over from the URL on every navigation to this page (another workspace, a
+ * link, back or forward). WorkspaceNotes' own URL updates replace the entry and don't.
+ */
+const SearchPage = () => {
+    const workspaceId = useCurrentWorkspaceId()
+    const { key } = useLocation()
+    const navigationType = useNavigationType()
+    const [entryKey, setEntryKey] = useState(key)
+    if (navigationType !== "REPLACE" && key !== entryKey) setEntryKey(key)
+    return <WorkspaceNotes key={`${workspaceId}:${entryKey}`} />
 }
 
 export default SearchPage

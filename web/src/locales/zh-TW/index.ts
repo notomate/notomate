@@ -405,6 +405,7 @@ export default {
     versionHistory: "版本紀錄",
     openNote: "開啟",
     reload: "重新載入",
+    retry: "重試",
     signin: "登入",
     signup: "註冊",
     signout: "登出",
@@ -442,6 +443,9 @@ export default {
   },
   messages: {
     appCrashed: "頁面發生錯誤，請重新載入。",
+    loadFailed: "無法載入，請檢查網路連線後再試一次。",
+    noteUnavailable: "這則筆記不存在，或你沒有權限查看。",
+    noteOffline: "連線中斷。重新連線後會同步你的變更，請勿關閉此分頁。",
     signInFailed: "登入失敗，請檢查你的電子郵件和密碼",
     signUpFailed: "註冊失敗，{{error}}",
     accountDisabled: "帳號已被停用，請聯絡管理員。",

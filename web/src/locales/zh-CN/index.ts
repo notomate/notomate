@@ -404,6 +404,7 @@ export default {
     versionHistory: "版本历史",
     openNote: "打开",
     reload: "重新加载",
+    retry: "重试",
     signin: "登录",
     signup: "注册",
     signout: "退出登录",
@@ -441,6 +442,9 @@ export default {
   },
   messages: {
     appCrashed: "页面发生错误，请重新加载。",
+    loadFailed: "无法加载，请检查网络连接后重试。",
+    noteUnavailable: "这篇笔记不存在，或你没有权限查看。",
+    noteOffline: "连接已断开。重新连接后会同步你的更改，请勿关闭此标签页。",
     signInFailed: "登录失败，请检查你的电子邮件和密码",
     signUpFailed: "注册失败，{{error}}",
     accountDisabled: "账户已被禁用。请联系管理员。",

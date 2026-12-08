@@ -148,7 +148,7 @@ const NoteCardComments: FC<NoteCardCommentsProps> = ({ workspaceId, noteId, comm
           {!readOnly && user?.id === comment.created_by && editingId !== comment.id && (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <button className="ml-auto p-0.5 text-muted-foreground hover:text-gray-700 dark:hover:text-gray-200 shrink-0">
+                <button aria-label={`${t("actions.edit")} / ${t("actions.delete")}`} className="ml-auto p-0.5 text-muted-foreground hover:text-gray-700 dark:hover:text-gray-200 shrink-0">
                   <MoreVertical size={14} />
                 </button>
               </DropdownMenu.Trigger>
@@ -244,6 +244,7 @@ const NoteCardComments: FC<NoteCardCommentsProps> = ({ workspaceId, noteId, comm
                         workspaceId={workspaceId}
                       />
                       <button
+                        aria-label={t("comments.addComment")}
                         className="p-1.5 text-primary disabled:opacity-40 shrink-0"
                         disabled={!composerBody.trim()}
                         onClick={handleSubmitComposer}
@@ -318,6 +319,7 @@ const NoteCardComments: FC<NoteCardCommentsProps> = ({ workspaceId, noteId, comm
                                 workspaceId={workspaceId}
                               />
                               <button
+                                aria-label={t("comments.addComment")}
                                 className="p-1 text-primary disabled:opacity-40"
                                 disabled={!(replyBodies[anchor.thread_id] ?? "").trim()}
                                 onClick={() => handleSubmitReply(anchor.thread_id)}

@@ -1,3 +1,4 @@
+import useDocumentTitle from "@/hooks/use-document-title"
 import { useState } from "react"
 import { useParams, Outlet } from "react-router-dom"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -23,6 +24,7 @@ const CalendarPage = () => {
         queryFn: () => getView(currentWorkspaceId, calendarId!),
         enabled: !!currentWorkspaceId && !!calendarId,
     })
+    useDocumentTitle(view?.name)
 
     const { data: viewObjects, refetch: refetchViewObjects } = useQuery({
         queryKey: ['view-objects', currentWorkspaceId, calendarId],

@@ -238,6 +238,7 @@ export default {
     versionHistory: "バージョン履歴",
     openNote: "開く",
     reload: "再読み込み",
+    retry: "再試行",
     signin: "サインイン",
     signup: "サインアップ",
     signout: "サインアウト",
@@ -275,6 +276,9 @@ export default {
   },
   messages: {
     appCrashed: "問題が発生しました。ページを再読み込みしてください。",
+    loadFailed: "読み込めませんでした。接続を確認して、もう一度お試しください。",
+    noteUnavailable: "このノートは存在しないか、アクセス権がありません。",
+    noteOffline: "接続が切れました。変更は再接続後に同期されます。このタブを閉じないでください。",
     signInFailed: "サインインに失敗しました。メールアドレスとパスワードを確認してください",
     signUpFailed: "サインアップに失敗しました。{{error}}",
     accountDisabled: "アカウントが無効化されています。管理者に連絡してください。",

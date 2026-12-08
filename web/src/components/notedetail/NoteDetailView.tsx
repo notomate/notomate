@@ -11,6 +11,8 @@ import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 interface NoteDetailViewProps {
     note: NoteData | null
     menu?: ReactNode
+    /** Shown under the title row, e.g. that the connection was lost. */
+    notice?: ReactNode
     wsTitle: string
     wsReady?: boolean
     onTitleChange: (title: string) => void
@@ -21,6 +23,7 @@ interface NoteDetailViewProps {
 const NoteDetailView: FC<NoteDetailViewProps> = ({
     note,
     menu,
+    notice,
     wsTitle,
     wsReady,
     onTitleChange,
@@ -99,6 +102,7 @@ const NoteDetailView: FC<NoteDetailViewProps> = ({
                             </div>
                             <div className="inline-flex flex-shrink-0">{menu}</div>
                         </div>
+                        {notice}
                     </div>
                     {/* Stable gutter: a long note's scrollbar must not shift the centered column (or the skeleton). */}
                     <div className="flex-1 overflow-x-auto overflow-y-auto [scrollbar-gutter:stable]">

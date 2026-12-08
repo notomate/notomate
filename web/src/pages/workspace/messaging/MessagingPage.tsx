@@ -1,6 +1,7 @@
 import { FC, useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
+import useDocumentTitle from "@/hooks/use-document-title"
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom"
 import { ChevronDown, Hash, Plus } from "lucide-react"
 import { ChannelData, createChannel, deleteChannel, getChannels, updateChannel } from "@/api/channel"
@@ -47,6 +48,7 @@ const MessagingPage: FC = () => {
   const isOwnerOrAdmin = currentMember?.role === "owner" || currentMember?.role === "admin"
 
   const activeChannel = channels.find(c => c.id === channelId)
+  useDocumentTitle(activeChannel ? `#${activeChannel.name}` : t("menu.messaging"))
   const base = `/workspaces/${currentWorkspaceId}/messaging`
 
   useEffect(() => {

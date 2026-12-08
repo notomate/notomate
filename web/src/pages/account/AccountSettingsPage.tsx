@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { Navigate, useNavigate, useParams } from "react-router-dom"
+import useDocumentTitle from "@/hooks/use-document-title"
 import { useTheme, Theme } from "@/providers/Theme"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { toast } from "@/stores/toast"
@@ -27,6 +28,7 @@ const FULL_ACCESS_OPTION = "full"
 const AccountSettingsPage = () => {
     const { user, fetchUser } = useCurrentUserStore()
     const { t, i18n } = useTranslation()
+    useDocumentTitle(t("menu.settings"))
     const navigate = useNavigate()
     const { theme, setTheme, primaryColor, setPrimaryColor } = useTheme()!
     const avatarInputRef = useRef<HTMLInputElement>(null)

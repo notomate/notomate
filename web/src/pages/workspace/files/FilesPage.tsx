@@ -5,6 +5,8 @@ import { deleteFile, FileInfo, getFileDownloadUrl, listFiles, renameFile, upload
 import { useToastStore } from '../../../stores/toast';
 import { FileIcon, X, Check, Search, Filter, FileText, Upload, LayoutGrid, List } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import useDocumentTitle from "@/hooks/use-document-title"
+import LoadError from "@/components/loaderror/LoadError"
 import { motion, AnimatePresence } from 'motion/react';
 import useCurrentWorkspaceId from '@/hooks/use-currentworkspace-id';
 import { Tooltip } from 'radix-ui';
@@ -52,6 +54,7 @@ const extLabel = (ext: string) => ext.replace(/^\./, '').toUpperCase();
 
 const FilesPage = () => {
     const { t } = useTranslation();
+    useDocumentTitle(t("menu.files"));
     const currentWorkspaceId = useCurrentWorkspaceId();
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
@@ -89,6 +92,7 @@ const FilesPage = () => {
     const {
         data,
         isLoading,
+        isError,
         fetchNextPage,
         hasNextPage,
         isFetchingNextPage,
@@ -534,7 +538,8 @@ const FilesPage = () => {
                         {!isLoading && !hasNextPage && files.length > 0 && (
                             <div className="text-center py-4 text-muted-foreground">{t("messages.noMore")}</div>
                         )}
-                        {!isLoading && files.length === 0 && (
+                        {isError && !data && <LoadError onRetry={() => refetch()} />}
+                        {!isLoading && !isError && files.length === 0 && (
                             <div className="text-center py-8 text-muted-foreground">{t('files.no_files')}</div>
                         )}
                     </div>

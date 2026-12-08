@@ -9,6 +9,8 @@ import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { toast } from "@/stores/toast"
 import { Modal } from "@/components/ui/modal"
 import { Button } from "@/components/ui/button"
+import useDocumentTitle from "@/hooks/use-document-title"
+import LoadError from "@/components/loaderror/LoadError"
 import OneColumn from "@/components/onecolumn/OneColumn"
 import { VIEW_TYPES, VIEW_TYPE_INFO, viewPath } from "@/components/views/view-types"
 
@@ -64,7 +66,9 @@ const ViewsPage = () => {
     const [query, setQuery] = useState("")
     const observerRef = useRef<IntersectionObserver | null>(null)
 
-    const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+    useDocumentTitle(t("menu.views"))
+
+    const { data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery({
         queryKey: ["views", workspaceId, "list", type],
         queryFn: ({ pageParam }) => getViews(workspaceId, Number(pageParam), PAGE_SIZE, type ?? undefined),
         getNextPageParam: (lastPage, allPages) => lastPage.length === PAGE_SIZE ? allPages.length + 1 : undefined,
@@ -78,8 +82,8 @@ const ViewsPage = () => {
 
     // Keep loading while a search hides most rows, so matches further down still show.
     useEffect(() => {
-        if (needle && hasNextPage && !isFetchingNextPage) fetchNextPage()
-    }, [needle, hasNextPage, isFetchingNextPage, fetchNextPage])
+        if (needle && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) fetchNextPage()
+    }, [needle, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
 
     const loadMoreRef = useCallback((node: HTMLDivElement | null) => {
         observerRef.current?.disconnect()
@@ -162,6 +166,8 @@ const ViewsPage = () => {
                                 </div>
                             ))}
                         </div>
+                    ) : isError && !data ? (
+                        <LoadError onRetry={() => refetch()} />
                     ) : views.length === 0 ? (
                         <div className="p-8 text-center text-sm text-icon">
                             {needle ? t("views.noMatch") : t("views.empty")}

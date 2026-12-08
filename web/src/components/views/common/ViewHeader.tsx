@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { updateView } from "@/api/view"
+import useDocumentTitle from "@/hooks/use-document-title"
 import EditableDiv from "@/components/editablediv/EditableDiv"
 
 interface ViewHeaderProps {
@@ -20,6 +21,7 @@ const ViewHeader = ({ viewId, workspaceId, viewName, viewType, rightActions, ico
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const [localName, setLocalName] = useState(viewName)
+    useDocumentTitle(localName || t("notes.untitled"))
     const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
     const lastSaved = useRef(viewName)
 

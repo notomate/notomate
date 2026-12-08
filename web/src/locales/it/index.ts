@@ -238,6 +238,7 @@ export default {
     versionHistory: "Cronologia versioni",
     openNote: "Apri",
     reload: "Ricarica",
+    retry: "Riprova",
     signin: "Accedi",
     signup: "Registrati",
     signout: "Esci",
@@ -275,6 +276,9 @@ export default {
   },
   messages: {
     appCrashed: "Qualcosa è andato storto. Ricarica la pagina.",
+    loadFailed: "Caricamento non riuscito. Controlla la connessione e riprova.",
+    noteUnavailable: "Questa nota non esiste o non hai accesso.",
+    noteOffline: "Disconnesso. Le modifiche verranno sincronizzate alla riconnessione. Tieni aperta questa scheda.",
     signInFailed: "Accesso non riuscito, controlla email e password",
     signUpFailed: "Registrazione non riuscita, {{error}}",
     accountDisabled: "L'account è stato disabilitato. Contatta l'amministratore.",

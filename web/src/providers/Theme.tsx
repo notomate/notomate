@@ -13,26 +13,22 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const DEFAULT_PRIMARY_COLOR = "#1c6c6d";
 
+// Read before the first render, so the app never paints in the wrong theme.
+// index.html applies the same theme class before the app loads.
+const initialTheme = (): Theme => {
+  const saved = localStorage.getItem("theme");
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+};
+
+const initialPrimaryColor = () => {
+  const saved = localStorage.getItem("primaryColor");
+  return saved && isValidHex(saved) ? saved : DEFAULT_PRIMARY_COLOR;
+};
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [primaryColor, setPrimaryColorState] = useState<string>(DEFAULT_PRIMARY_COLOR);
-
-  // Initialize theme from localStorage or system preferences
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("theme") as Theme | null;
-    if (savedTheme === "light" || savedTheme === "dark") {
-      setTheme(savedTheme);
-    } else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      setTheme(prefersDark ? "dark" : "light");
-    }
-
-    // Load saved color from localStorage
-    const savedColor = localStorage.getItem("primaryColor");
-    if (savedColor && isValidHex(savedColor)) {
-      setPrimaryColorState(savedColor);
-    }
-  }, []);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [primaryColor, setPrimaryColorState] = useState<string>(initialPrimaryColor);
 
   // Apply theme class
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import useDocumentTitle from "@/hooks/use-document-title"
 import { Link, useNavigate } from "react-router-dom"
 import { useQuery, useMutation } from "@tanstack/react-query"
 import { Plus, Workflow as WorkflowIcon, History, Settings, Store } from "lucide-react"
@@ -12,6 +13,7 @@ import OneColumn from "@/components/onecolumn/OneColumn"
 const WorkflowsPage = () => {
     const currentWorkspaceId = useCurrentWorkspaceId()
     const { t } = useTranslation()
+    useDocumentTitle(t("menu.workflows"))
     const navigate = useNavigate()
     const { user: currentUser } = useCurrentUserStore()
 

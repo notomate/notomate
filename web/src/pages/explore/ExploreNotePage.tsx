@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getPublicNote, NoteData } from '@/api/note';
+import useDocumentTitle from '@/hooks/use-document-title';
 import Renderer from '@/components/renderer/Renderer';
 import CommentSidebar from '@/components/commentsidebar/CommentSidebar';
 
@@ -19,6 +20,7 @@ const ExploreNotePage: React.FC = () => {
         enabled: !!noteId,
         retry: false,
     });
+    useDocumentTitle(note && (note.title || t('notes.untitled')));
 
     return (
         <div className="flex bg-white dark:bg-neutral-800 h-full min-w-0">

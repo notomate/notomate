@@ -238,6 +238,7 @@ export default {
     versionHistory: "버전 기록",
     openNote: "열기",
     reload: "새로고침",
+    retry: "다시 시도",
     signin: "로그인",
     signup: "회원가입",
     signout: "로그아웃",
@@ -275,6 +276,9 @@ export default {
   },
   messages: {
     appCrashed: "문제가 발생했습니다. 페이지를 새로고침해 주세요.",
+    loadFailed: "불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+    noteUnavailable: "이 노트가 존재하지 않거나 접근 권한이 없습니다.",
+    noteOffline: "연결이 끊겼습니다. 다시 연결되면 변경 사항이 동기화됩니다. 이 탭을 닫지 마세요.",
     signInFailed: "로그인 실패, 이메일과 비밀번호를 확인해주세요",
     signUpFailed: "회원가입 실패, {{error}}",
     accountDisabled: "계정이 비활성화되었습니다. 관리자에게 문의해주세요.",

@@ -238,6 +238,7 @@ export default {
     versionHistory: "Historial de versiones",
     openNote: "Abrir",
     reload: "Recargar",
+    retry: "Reintentar",
     signin: "Iniciar Sesión",
     signup: "Registrarse",
     signout: "Cerrar Sesión",
@@ -275,6 +276,9 @@ export default {
   },
   messages: {
     appCrashed: "Algo salió mal. Vuelve a cargar la página.",
+    loadFailed: "No se pudo cargar. Comprueba tu conexión e inténtalo de nuevo.",
+    noteUnavailable: "Esta nota no existe o no tienes acceso a ella.",
+    noteOffline: "Sin conexión. Tus cambios se sincronizarán al reconectar. No cierres esta pestaña.",
     signInFailed: "Error al iniciar sesión, por favor verifica tu correo electrónico y contraseña",
     signUpFailed: "Error al registrarse, {{error}}",
     accountDisabled: "La cuenta ha sido deshabilitada. Por favor contacta al administrador.",

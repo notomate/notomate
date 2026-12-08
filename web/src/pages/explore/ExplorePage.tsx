@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useParams, useSearchParams } from 'react-router-dom';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { getPublicNotes } from '@/api/note';
 import NoteList from '@/components/notecard/NoteList';
 import NoteListSkeleton from '@/components/notecard/NoteListSkeleton';
 import CreatorFilterChip, { type CreatorFilter } from '@/components/notecard/CreatorFilterChip';
+import useDocumentTitle from '@/hooks/use-document-title';
+import LoadError from '@/components/loaderror/LoadError';
 import { FilteredNoteListLayout } from '@/components/notefilter/FilteredNoteListLayout';
 import { useNoteFilters } from '@/components/notefilter/note-filters';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +22,8 @@ const PAGE_SIZE = 20;
 const ExplorePage: React.FC = () => {
     const { t } = useTranslation();
     const { noteId } = useParams<{ noteId?: string }>();
+    // An open note names the tab itself.
+    useDocumentTitle(noteId ? undefined : t('menu.explore'));
     const observerRef = useRef<IntersectionObserver | null>(null);
     const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -42,7 +46,7 @@ const ExplorePage: React.FC = () => {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+    const { data, isLoading, isError, refetch, isPlaceholderData, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery({
         queryKey: ['explore-notes', debouncedSearch, creator?.id, params],
         queryFn: ({ pageParam = 1 }: { pageParam?: unknown }) =>
             getPublicNotes(Number(pageParam), PAGE_SIZE, debouncedSearch, creator?.id, params),
@@ -50,20 +54,21 @@ const ExplorePage: React.FC = () => {
             lastPage.length === PAGE_SIZE ? allPages.length + 1 : undefined,
         initialPageParam: 1,
         enabled: view === 'list',
+        placeholderData: keepPreviousData,
     });
 
     const notes = data?.pages.flat() ?? [];
 
     const loadMoreRef = useCallback((node: HTMLDivElement | null) => {
         if (observerRef.current) observerRef.current.disconnect();
-        if (node && hasNextPage && !isFetchingNextPage) {
+        if (node && hasNextPage && !isFetchingNextPage && !isPlaceholderData) {
             observerRef.current = new IntersectionObserver(
                 (entries) => { if (entries[0].isIntersecting) fetchNextPage() },
                 { root: scrollRef.current, rootMargin: '200px', threshold: 0.1 }
             );
             observerRef.current.observe(node);
         }
-    }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+    }, [hasNextPage, isFetchingNextPage, isPlaceholderData, fetchNextPage]);
 
     return (
         <div className="h-full">
@@ -129,12 +134,14 @@ const ExplorePage: React.FC = () => {
                 >
                     {isLoading ? (
                         <NoteListSkeleton />
+                    ) : isError && !data ? (
+                        <LoadError onRetry={() => refetch()} />
                     ) : notes.length === 0 ? (
                         <div className="text-center text-muted-foreground py-16 text-sm">
                             {debouncedSearch || totalActive ? t("pages.explore.noSearchResults") : t("pages.explore.noPublicNotes")}
                         </div>
                     ) : (
-                        <>
+                        <div className={`transition-opacity ${isPlaceholderData ? "opacity-50" : ""}`} aria-busy={isPlaceholderData}>
                             <NoteList
                                 notes={notes}
                                 getLinkTo={(note) => `/explore/notes/${note.id}`}
@@ -146,9 +153,11 @@ const ExplorePage: React.FC = () => {
                                     scrollRef.current?.scrollTo({ top: 0 });
                                 }}
                             />
-                            <div ref={loadMoreRef} className="h-2" />
+                            {isFetchNextPageError && !isFetchingNextPage
+                                ? <LoadError onRetry={() => fetchNextPage()} />
+                                : <div ref={loadMoreRef} className="h-2" />}
                             {isFetchingNextPage && <NoteListSkeleton count={3} />}
-                        </>
+                        </div>
                     )}
                 </FilteredNoteListLayout>
                 )}

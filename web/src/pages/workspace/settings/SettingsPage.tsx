@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { useTranslation } from "react-i18next"
+import useDocumentTitle from "@/hooks/use-document-title"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useWorkspaceStore } from "@/stores/workspace"
 import { deleteWorkspace, updateWorkspace, getWorkspaceMembers, inviteMember, updateMemberRole, removeMember } from "@/api/workspace"
@@ -17,6 +18,7 @@ const Settings = () => {
     const [workspaceName, setWorkspaceName] = useState("")
     const [isRenaming, SetIsRenaming] = useState(false)
     const { t } = useTranslation()
+    useDocumentTitle(t("menu.workspaceSettings"))
     const navigate = useNavigate()
     const { user: currentUser } = useCurrentUserStore()
 

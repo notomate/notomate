@@ -405,6 +405,7 @@ export default {
     versionHistory: "Version history",
     openNote: "Open",
     reload: "Reload",
+    retry: "Retry",
     signin: "Sign in",
     signup: "Sign up",
     signout: "Sign out",
@@ -442,6 +443,9 @@ export default {
   },
   messages: {
     appCrashed: "Something went wrong. Please reload the page.",
+    loadFailed: "Could not load this. Check your connection and try again.",
+    noteUnavailable: "This note doesn't exist, or you don't have access to it.",
+    noteOffline: "Disconnected. Your changes will sync once you reconnect. Keep this tab open.",
     signInFailed: "Sign in failed, please check your email and password",
     signUpFailed: "Sign up failed, {{error}}",
     accountDisabled: "Account has been disabled. Please contact the administrator.",

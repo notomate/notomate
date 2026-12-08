@@ -145,8 +145,40 @@ export function countActiveFilters(f: NoteFilters): number {
         (f.eventFrom || f.eventTo ? 1 : 0) + (f.tasks !== "any" ? 1 : 0) + (f.minRating > 0 ? 1 : 0)
 }
 
-export function useNoteFilters() {
-    const [filters, setFilters] = useState<NoteFilters>(DEFAULT_NOTE_FILTERS)
+const oneOf = <T extends string>(value: string | null, allowed: readonly T[], fallback: T): T =>
+    allowed.includes(value as T) ? (value as T) : fallback
+const dateOrEmpty = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "")
+
+/** Adds the filters that differ from the defaults to a page URL's query. */
+export function writeFiltersToUrl(f: NoteFilters, url: URLSearchParams) {
+    for (const key of Object.keys(DEFAULT_NOTE_FILTERS) as (keyof NoteFilters)[]) {
+        const value = String(f[key])
+        if (value !== String(DEFAULT_NOTE_FILTERS[key])) url.set(key, value)
+    }
+}
+
+/** Reads what writeFiltersToUrl wrote; anything invalid falls back to its default. */
+export function readFiltersFromUrl(url: URLSearchParams): NoteFilters {
+    const d = DEFAULT_NOTE_FILTERS
+    const kinds = url.get("blockKinds")?.split(",") ?? []
+    const minRating = Number(url.get("minRating"))
+    return {
+        sort: oneOf(url.get("sort"), ["created_at", "updated_at"], d.sort),
+        order: oneOf(url.get("order"), ["desc", "asc"], d.order),
+        dateField: oneOf(url.get("dateField"), ["created", "updated"], d.dateField),
+        datePreset: oneOf(url.get("datePreset"), ["any", "today", "7d", "30d", "year", "custom"], d.datePreset),
+        customFrom: dateOrEmpty(url.get("customFrom")),
+        customTo: dateOrEmpty(url.get("customTo")),
+        blockKinds: BLOCK_KINDS.map((k) => k.id).filter((id) => kinds.includes(id)),
+        eventFrom: dateOrEmpty(url.get("eventFrom")),
+        eventTo: dateOrEmpty(url.get("eventTo")),
+        tasks: oneOf(url.get("tasks"), ["any", "open", "done"], d.tasks),
+        minRating: minRating > 0 && minRating <= 5 ? minRating : d.minRating,
+    }
+}
+
+export function useNoteFilters(initial: NoteFilters | (() => NoteFilters) = DEFAULT_NOTE_FILTERS) {
+    const [filters, setFilters] = useState<NoteFilters>(initial)
     // Re-derived per local day so presets like "Today" roll over at midnight.
     const day = startOfLocalDay(new Date()).getTime()
     const params = useMemo(() => toFilterParams(filters, new Date(day)), [filters, day])

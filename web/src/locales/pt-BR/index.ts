@@ -238,6 +238,7 @@ export default {
     versionHistory: "Histórico de versões",
     openNote: "Abrir",
     reload: "Recarregar",
+    retry: "Tentar novamente",
     signin: "Fazer login",
     signup: "Cadastrar",
     signout: "Sair",
@@ -275,6 +276,9 @@ export default {
   },
   messages: {
     appCrashed: "Algo deu errado. Recarregue a página.",
+    loadFailed: "Não foi possível carregar. Verifique sua conexão e tente novamente.",
+    noteUnavailable: "Esta nota não existe ou você não tem acesso a ela.",
+    noteOffline: "Desconectado. Suas alterações serão sincronizadas ao reconectar. Mantenha esta aba aberta.",
     signInFailed: "Falha no login, verifique seu e-mail e senha",
     signUpFailed: "Falha no cadastro, {{error}}",
     accountDisabled: "A conta foi desativada. Entre em contato com o administrador.",

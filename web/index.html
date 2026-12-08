@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="./src/assets/app.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Notomate</title>
+    <script>
+      // Set the theme before the first paint; same rules as providers/Theme.tsx.
+      try {
+        var theme = localStorage.getItem("theme");
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.classList.add(theme);
+      } catch (e) {}
+    </script>
   </head>
   <body class="font-sans bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100">
     <div id="root"></div>
