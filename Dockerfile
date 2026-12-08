@@ -178,5 +178,9 @@ ENV API_UPSTREAM=notomate-api:8080 \
     COLLAB_UPSTREAM=notomate-collab:3000 \
     MESSAGING_UPSTREAM=notomate-messaging:4000 \
     MCP_UPSTREAM=notomate-mcp:5000
+# UPSTREAM_RESOLVE=resolve re-resolves those names at run time through
+# UPSTREAM_RESOLVER (Docker's embedded DNS); see nginx.conf.template.
+ENV UPSTREAM_RESOLVE="" \
+    UPSTREAM_RESOLVER=127.0.0.11
 COPY nginx/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=frontend /app/web/dist /usr/share/nginx/html

@@ -22,6 +22,9 @@ services:
     container_name: notomate-nginx
     ports:
       - "8080:80"
+    environment:
+      # Follow recreated containers to their new IPs.
+      - UPSTREAM_RESOLVE=resolve
     depends_on:
       - notomate-api
       - notomate-collab
