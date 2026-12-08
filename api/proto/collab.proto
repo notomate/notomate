@@ -17,6 +17,7 @@ service CollabService {
 
   // Persistence
   rpc UpdateNote(UpdateNoteRequest) returns (UpdateNoteResponse);
+  rpc SaveNoteState(SaveNoteStateRequest) returns (SaveNoteStateResponse);
   rpc UpdateViewData(UpdateViewDataRequest) returns (UpdateViewDataResponse);
   rpc GetViewObjects(GetViewObjectsRequest) returns (GetViewObjectsResponse);
   rpc CreateViewObject(CreateViewObjectRequest) returns (CreateViewObjectResponse);
@@ -33,14 +34,17 @@ message ValidateAPIKeyResponse { bool valid = 1; string user_id = 2; string user
 message IsWorkspaceMemberRequest  { string user_id = 1; string workspace_id = 2; }
 message IsWorkspaceMemberResponse { bool is_member = 1; }
 
-message GetNoteRequest  { string id = 1; }
-message GetNoteResponse { bool found = 1; string id = 2; string title = 3; string content = 4; string visibility = 5; string workspace_id = 6; string created_by = 7; }
+message GetNoteRequest  { string id = 1; bool with_state = 2; }
+message GetNoteResponse { bool found = 1; string id = 2; string title = 3; string content = 4; string visibility = 5; string workspace_id = 6; string created_by = 7; bytes state = 8; bool state_stale = 9; }
 
 message GetViewRequest  { string id = 1; }
 message GetViewResponse { bool found = 1; string id = 2; string data = 3; string visibility = 4; string workspace_id = 5; string created_by = 6; }
 
-message UpdateNoteRequest  { string id = 1; string title = 2; string content = 3; string updated_at = 4; string updated_by = 5; }
+message UpdateNoteRequest  { string id = 1; string title = 2; string content = 3; string updated_at = 4; string updated_by = 5; bytes state = 6; }
 message UpdateNoteResponse {}
+
+message SaveNoteStateRequest  { string id = 1; string title = 2; string content = 3; bytes state = 4; }
+message SaveNoteStateResponse { bool saved = 1; }
 
 message UpdateViewDataRequest  { string id = 1; string data = 2; string updated_at = 3; }
 message UpdateViewDataResponse {}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import * as Y from 'yjs'
+import { retryWhenUnavailable } from '@/lib/collab-retry'
 
 interface UseNoteCollabOptions {
   noteId: string
@@ -49,6 +50,8 @@ export function useNoteCollab(options: UseNoteCollabOptions) {
         setIsSynced(true)
       },
     })
+
+    retryWhenUnavailable(provider)
 
     const next = { yDoc, provider }
     roomRef.current = next

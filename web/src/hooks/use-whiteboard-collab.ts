@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import * as Y from 'yjs'
+import { retryWhenUnavailable } from '@/lib/collab-retry'
 
 interface UseWhiteboardCollabOptions {
   viewId: string
@@ -93,6 +94,8 @@ export function useWhiteboardCollab(options: UseWhiteboardCollabOptions) {
         syncViewObjectsFromYjs()
       },
     })
+
+    retryWhenUnavailable(provider)
 
     providerRef.current = provider
 

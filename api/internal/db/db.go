@@ -11,6 +11,7 @@ type DB interface {
 	UserRepository
 	NoteRepository
 	NoteVersionRepository
+	NoteCollabStateRepository
 	CommentRepository
 	ChannelRepository
 	MessageRepository
@@ -64,6 +65,15 @@ type NoteVersionRepository interface {
 	// FindNoteVersions lists newest first and leaves Content empty.
 	FindNoteVersions(f model.NoteVersionFilter) ([]model.NoteVersion, error)
 	DeleteNoteVersionsByNote(noteID string) error
+}
+// NoteCollabStateRepository stores the Yjs document of each note's collab room.
+type NoteCollabStateRepository interface {
+	FindNoteCollabState(noteID string) (model.NoteCollabState, error)
+	SaveNoteCollabState(st model.NoteCollabState) error
+	// ClaimNoteCollabState saves st unless the note already has a state with
+	// the same ContentHash, and reports whether it did.
+	ClaimNoteCollabState(st model.NoteCollabState) (bool, error)
+	DeleteNoteCollabState(noteID string) error
 }
 // SearchRepository keeps the structured search index (note_search,
 // note_tags, note_locations, note_events, ...) and the notes.search_indexed_at marker.

@@ -15,6 +15,18 @@ function makeMethod(path) {
   }
 }
 
+// Go's encoding/json carries []byte as base64.
+const toBase64 = (bytes) => Buffer.from(bytes).toString('base64')
+
+const toNote = (res) => ({
+  id: res.id,
+  title: res.title,
+  content: res.content,
+  visibility: res.visibility,
+  workspace_id: res.workspace_id,
+  created_by: res.created_by,
+})
+
 const METHODS = {
   GetUser:             '/collab.CollabService/GetUser',
   ValidateAPIKey:      '/collab.CollabService/ValidateAPIKey',
@@ -22,6 +34,7 @@ const METHODS = {
   GetNote:             '/collab.CollabService/GetNote',
   GetView:             '/collab.CollabService/GetView',
   UpdateNote:          '/collab.CollabService/UpdateNote',
+  SaveNoteState:       '/collab.CollabService/SaveNoteState',
   UpdateViewData:      '/collab.CollabService/UpdateViewData',
   GetViewObjects:      '/collab.CollabService/GetViewObjects',
   CreateViewObject:    '/collab.CollabService/CreateViewObject',
@@ -29,8 +42,13 @@ const METHODS = {
   DeleteViewObject:    '/collab.CollabService/DeleteViewObject',
 }
 
+// Fits a large note plus its Yjs document; the api sets the same limit for requests.
+const MAX_MESSAGE_SIZE = 32 * 1024 * 1024
+
 function createGrpcClient(address) {
-  const rawClient = new grpc.Client(address, grpc.credentials.createInsecure())
+  const rawClient = new grpc.Client(address, grpc.credentials.createInsecure(), {
+    'grpc.max_receive_message_length': MAX_MESSAGE_SIZE,
+  })
 
   function call(methodPath, request) {
     return new Promise((resolve, reject) => {
@@ -41,7 +59,9 @@ function createGrpcClient(address) {
         method.responseDeserialize,
         request,
         (err, response) => {
-          if (err) reject(err)
+          // Hocuspocus passes `reason` on to the client, which then retries instead of
+          // taking a failed call for a denied one (web/src/lib/collab-retry.ts).
+          if (err) reject(Object.assign(err, { reason: 'unavailable' }))
           else resolve(response)
         }
       )
@@ -72,16 +92,7 @@ function createGrpcClient(address) {
 
     async findNote(id) {
       const res = await call(METHODS.GetNote, { id })
-      return res.found
-        ? {
-            id: res.id,
-            title: res.title,
-            content: res.content,
-            visibility: res.visibility,
-            workspace_id: res.workspace_id,
-            created_by: res.created_by,
-          }
-        : null
+      return res.found ? toNote(res) : null
     },
 
     async findView(id) {
@@ -99,8 +110,25 @@ function createGrpcClient(address) {
 
     // --- database-extension ---
 
-    async updateNote(id, { title, content, updated_at, updated_by }) {
-      await call(METHODS.UpdateNote, { id, title, content, updated_at, updated_by })
+    /** The note plus `state`, its room's saved Yjs document or null; see loadNote. */
+    async findNoteWithState(id) {
+      const res = await call(METHODS.GetNote, { id, with_state: true })
+      if (!res.found) return null
+      return {
+        ...toNote(res),
+        state: res.state ? new Uint8Array(Buffer.from(res.state, 'base64')) : null,
+        stateStale: !!res.state_stale,
+      }
+    },
+
+    /** Returns false when the note already has a state for this title and content. */
+    async saveNoteState(id, { title, content, state }) {
+      const res = await call(METHODS.SaveNoteState, { id, title, content, state: toBase64(state) })
+      return res.saved
+    },
+
+    async updateNote(id, { title, content, updated_at, updated_by, state }) {
+      await call(METHODS.UpdateNote, { id, title, content, updated_at, updated_by, state: toBase64(state) })
     },
 
     async updateViewData(id, data, updated_at) {

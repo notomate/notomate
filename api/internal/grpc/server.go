@@ -2,6 +2,8 @@ package grpcserver
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"log"
 	"net"
@@ -55,6 +57,8 @@ type IsWorkspaceMemberResponse struct {
 
 type GetNoteRequest struct {
 	ID string `json:"id"`
+	// WithState also returns the room's saved Yjs document.
+	WithState bool `json:"with_state"`
 }
 type GetNoteResponse struct {
 	Found       bool   `json:"found"`
@@ -64,6 +68,10 @@ type GetNoteResponse struct {
 	Visibility  string `json:"visibility"`
 	WorkspaceID string `json:"workspace_id"`
 	CreatedBy   string `json:"created_by"`
+	// State is empty when none was saved yet. StateStale means the note was
+	// written outside the room since.
+	State      []byte `json:"state,omitempty"`
+	StateStale bool   `json:"state_stale,omitempty"`
 }
 
 type GetViewRequest struct {
@@ -84,8 +92,24 @@ type UpdateNoteRequest struct {
 	Content   string `json:"content"`
 	UpdatedAt string `json:"updated_at"`
 	UpdatedBy string `json:"updated_by"`
+	// State is the room's Yjs document holding this title and content.
+	State []byte `json:"state"`
 }
 type UpdateNoteResponse struct{}
+
+// SaveNoteState stores a room's Yjs document without touching the note, for
+// rooms that were opened but not edited. Title and Content are the note's as
+// the room read them. Saved is false when the note already has a state for
+// them: the caller must load that one instead of using its own.
+type SaveNoteStateRequest struct {
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Content string `json:"content"`
+	State   []byte `json:"state"`
+}
+type SaveNoteStateResponse struct {
+	Saved bool `json:"saved"`
+}
 
 type UpdateViewDataRequest struct {
 	ID        string `json:"id"`
@@ -146,6 +170,7 @@ type CollabServiceServer interface {
 	GetNote(ctx context.Context, req *GetNoteRequest) (*GetNoteResponse, error)
 	GetView(ctx context.Context, req *GetViewRequest) (*GetViewResponse, error)
 	UpdateNote(ctx context.Context, req *UpdateNoteRequest) (*UpdateNoteResponse, error)
+	SaveNoteState(ctx context.Context, req *SaveNoteStateRequest) (*SaveNoteStateResponse, error)
 	UpdateViewData(ctx context.Context, req *UpdateViewDataRequest) (*UpdateViewDataResponse, error)
 	GetViewObjects(ctx context.Context, req *GetViewObjectsRequest) (*GetViewObjectsResponse, error)
 	CreateViewObject(ctx context.Context, req *CreateViewObjectRequest) (*CreateViewObjectResponse, error)
@@ -200,6 +225,9 @@ func registerCollabServiceServer(s *grpc.Server, srv CollabServiceServer) {
 			}),
 			makeHandler("/collab.CollabService/UpdateNote", func(ctx context.Context, req *UpdateNoteRequest) (interface{}, error) {
 				return srv.UpdateNote(ctx, req)
+			}),
+			makeHandler("/collab.CollabService/SaveNoteState", func(ctx context.Context, req *SaveNoteStateRequest) (interface{}, error) {
+				return srv.SaveNoteState(ctx, req)
 			}),
 			makeHandler("/collab.CollabService/UpdateViewData", func(ctx context.Context, req *UpdateViewDataRequest) (interface{}, error) {
 				return srv.UpdateViewData(ctx, req)
@@ -323,7 +351,7 @@ func (s *collabServer) GetNote(ctx context.Context, req *GetNoteRequest) (*GetNo
 		}
 		return nil, status.Errorf(codes.Internal, "find note: %v", err)
 	}
-	return &GetNoteResponse{
+	resp := &GetNoteResponse{
 		Found:       true,
 		ID:          note.ID,
 		Title:       note.Title,
@@ -331,7 +359,70 @@ func (s *collabServer) GetNote(ctx context.Context, req *GetNoteRequest) (*GetNo
 		Visibility:  note.Visibility,
 		WorkspaceID: note.WorkspaceID,
 		CreatedBy:   note.CreatedBy,
-	}, nil
+	}
+	if req.WithState {
+		st, err := s.db.FindNoteCollabState(note.ID)
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, status.Errorf(codes.Internal, "find note state: %v", err)
+		}
+		if err == nil {
+			resp.State = st.State
+			resp.StateStale = st.ContentHash != noteContentHash(note.Title, note.Content)
+		}
+	}
+	return resp, nil
+}
+
+func noteContentHash(title, content string) string {
+	sum := sha256.Sum256([]byte(title + "\x00" + content))
+	return hex.EncodeToString(sum[:])
+}
+
+func noteCollabState(noteID, title, content string, state []byte) model.NoteCollabState {
+	return model.NoteCollabState{
+		NoteID:      noteID,
+		State:       state,
+		ContentHash: noteContentHash(title, content),
+		UpdatedAt:   time.Now().UTC().Format(time.RFC3339),
+	}
+}
+
+func (s *collabServer) SaveNoteState(ctx context.Context, req *SaveNoteStateRequest) (*SaveNoteStateResponse, error) {
+	if len(req.State) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "state is required")
+	}
+	if _, err := s.db.FindNote(model.Note{ID: req.ID}); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, status.Error(codes.NotFound, "note not found")
+		}
+		return nil, status.Errorf(codes.Internal, "find note: %v", err)
+	}
+	saved, err := s.db.ClaimNoteCollabState(noteCollabState(req.ID, req.Title, req.Content, req.State))
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "save note state: %v", err)
+	}
+	return &SaveNoteStateResponse{Saved: saved}, nil
+}
+
+// updateNoteAndState writes both in one transaction, so the saved state always
+// matches the note unless the note is written outside the room.
+func (s *collabServer) updateNoteAndState(ctx context.Context, note model.Note, state []byte) error {
+	if len(state) == 0 {
+		return s.db.UpdateNote(note)
+	}
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	if err := tx.UpdateNote(note); err != nil {
+		tx.Rollback()
+		return err
+	}
+	if err := tx.SaveNoteCollabState(noteCollabState(note.ID, note.Title, note.Content, state)); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *collabServer) GetView(ctx context.Context, req *GetViewRequest) (*GetViewResponse, error) {
@@ -366,7 +457,7 @@ func (s *collabServer) UpdateNote(ctx context.Context, req *UpdateNoteRequest) (
 	note.Content = req.Content
 	note.UpdatedAt = req.UpdatedAt
 	note.UpdatedBy = req.UpdatedBy
-	if err := s.db.UpdateNote(note); err != nil {
+	if err := s.updateNoteAndState(ctx, note, req.State); err != nil {
 		return nil, status.Errorf(codes.Internal, "update note: %v", err)
 	}
 	notefile.SyncNote(s.db, note)
@@ -461,10 +552,17 @@ func (s *collabServer) DeleteViewObject(ctx context.Context, req *DeleteViewObje
 
 // ---------- Start ----------
 
+// maxMessageSize fits a large note plus its Yjs document (gRPC's default is
+// 4 MB). collab/src/grpc/client.js sets the same limit for responses.
+const maxMessageSize = 32 << 20
+
 // NewServer builds the gRPC server with both the collab service and the
 // runner service registered. Shared with tests.
 func NewServer(database db.DB, engine *workflow.Engine, store storage.Storage) *grpc.Server {
-	srv := grpc.NewServer(grpc.ChainUnaryInterceptor(runnerAuthInterceptor(database)))
+	srv := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(runnerAuthInterceptor(database)),
+		grpc.MaxRecvMsgSize(maxMessageSize),
+	)
 	registerCollabServiceServer(srv, &collabServer{db: database, engine: engine})
 	registerRunnerServiceServer(srv, &runnerServer{db: database, engine: engine, storage: store})
 	registerMessagingServiceServer(srv, &messagingServer{db: database, engine: engine})

@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { migrateLegacyContent, readNoteContent, seedNoteDoc } from '../notes/note-doc.js'
+import { loadNote, migrateLegacyContent, readNoteContent } from '../notes/note-doc.js'
 
 /**
  * Database persistence extension for Hocuspocus
@@ -8,8 +8,9 @@ import { migrateLegacyContent, readNoteContent, seedNoteDoc } from '../notes/not
  * from the original application tables via gRPC, and writing back
  * human-readable data on save (onStoreDocument).
  *
- * Y.js binary state is NOT persisted — documents are re-initialized from
- * the source tables each time the server starts or a room is first opened.
+ * A note's Y.js state is saved next to its content and restored with it (loadNote
+ * in ../notes/note-doc.js). Whiteboards and spreadsheets have no saved state: they
+ * are re-initialized from the source tables each time a room is first opened.
  *
  * Document naming convention:
  *   note:{noteId}         - Note documents (layout: ../notes/note-doc.js)
@@ -37,7 +38,7 @@ export class DatabaseExtension {
 
   /**
    * Called when a document is loaded (first client connects to a room).
-   * Always initializes from the original application tables.
+   * An error refuses the connection: a room opened empty would be stored over the data.
    */
   async onLoadDocument(data) {
     const { documentName, document } = data
@@ -46,7 +47,7 @@ export class DatabaseExtension {
     try {
       switch (type) {
         case 'note':
-          await this.initializeNote(document, id)
+          await loadNote(this.db, document, id)
           break
         case 'whiteboard':
           await this.initializeWhiteboard(document, id)
@@ -59,6 +60,7 @@ export class DatabaseExtension {
       }
     } catch (err) {
       console.error(`[DB] Error loading document ${documentName}:`, err)
+      throw err
     }
   }
 
@@ -100,18 +102,6 @@ export class DatabaseExtension {
   }
 
   /**
-   * Initialize a note Y.Doc from the notes table
-   */
-  async initializeNote(document, noteId) {
-    const note = await this.db.findNote(noteId)
-    if (!note) {
-      return
-    }
-
-    seedNoteDoc(document, note)
-  }
-
-  /**
    * Initialize a whiteboard Y.Doc from views + view_objects tables
    */
   async initializeWhiteboard(document, viewId) {
@@ -137,27 +127,23 @@ export class DatabaseExtension {
     })
 
     // Load view objects (async gRPC call)
-    try {
-      const viewObjects = await this.db.findViewObjectsByViewId(viewId)
-      if (viewObjects && viewObjects.length > 0) {
-        document.transact(() => {
-          const yViewObjects = document.getMap('view-objects')
-          for (const obj of viewObjects) {
-            yViewObjects.set(obj.id, {
-              id: obj.id,
-              type: obj.type,
-              name: obj.name,
-              data: obj.data,
-              created_by: obj.created_by,
-              updated_by: obj.updated_by,
-              created_at: obj.created_at,
-              updated_at: obj.updated_at,
-            })
-          }
-        })
-      }
-    } catch (e) {
-      console.error(`[DB] Error loading view objects:`, e)
+    const viewObjects = await this.db.findViewObjectsByViewId(viewId)
+    if (viewObjects && viewObjects.length > 0) {
+      document.transact(() => {
+        const yViewObjects = document.getMap('view-objects')
+        for (const obj of viewObjects) {
+          yViewObjects.set(obj.id, {
+            id: obj.id,
+            type: obj.type,
+            name: obj.name,
+            data: obj.data,
+            created_by: obj.created_by,
+            updated_by: obj.updated_by,
+            created_at: obj.created_at,
+            updated_at: obj.updated_at,
+          })
+        }
+      })
     }
   }
 
@@ -202,6 +188,9 @@ export class DatabaseExtension {
     // null when the room was never seeded: keep the stored body rather than blank it.
     const content = readNoteContent(document)
     const title = yMeta.get('title')
+    // Taken together with the content, before anything awaits. An unseeded room has no
+    // state worth restoring either.
+    const state = content === null ? new Uint8Array() : Y.encodeStateAsUpdate(document)
     const now = new Date().toISOString()
     const updatedBy = data.lastContext?.userId || 'system'
 
@@ -213,6 +202,7 @@ export class DatabaseExtension {
       content: content ?? note.content,
       updated_at: now,
       updated_by: updatedBy,
+      state,
     })
   }
 

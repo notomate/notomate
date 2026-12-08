@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"log"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -451,6 +452,9 @@ func (h Handler) DeleteNote(c echo.Context) error {
 	}
 	notefile.RemoveNote(h.db, existingNote.ID)
 	noteversion.RemoveNote(h.db, existingNote.ID)
+	if err := h.db.DeleteNoteCollabState(existingNote.ID); err != nil {
+		log.Printf("delete collab state of note %s: %v", existingNote.ID, err)
+	}
 	search.Remove(h.db, existingNote.ID)
 
 	h.notifyNoteEvent(model.WorkflowEventNoteDeleted, existingNote, user.ID)
