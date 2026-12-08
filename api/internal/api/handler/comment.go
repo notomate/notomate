@@ -36,8 +36,8 @@ type GetCommentResponse struct {
 	UpdatedAt          string `json:"updated_at"`
 }
 
-func toCommentResponse(h Handler, comment model.Comment) GetCommentResponse {
-	createdByName, createdByAvatarUrl := h.getUserInfoByID(comment.CreatedBy)
+func toCommentResponse(users *userLookup, comment model.Comment) GetCommentResponse {
+	createdByName, createdByAvatarUrl := users.info(comment.CreatedBy)
 	return GetCommentResponse{
 		ID:                 comment.ID,
 		NoteID:             comment.NoteID,
@@ -87,9 +87,10 @@ func (h Handler) GetNoteComments(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 
+	users := h.newUserLookup()
 	res := make([]GetCommentResponse, 0)
 	for _, comment := range comments {
-		res = append(res, toCommentResponse(h, comment))
+		res = append(res, toCommentResponse(users, comment))
 	}
 
 	return c.JSON(http.StatusOK, res)
@@ -160,7 +161,7 @@ func (h Handler) CreateComment(c echo.Context) error {
 
 	h.notifyCommentEvent(model.WorkflowEventCommentCreated, comment, user.ID)
 
-	return c.JSON(http.StatusCreated, toCommentResponse(h, comment))
+	return c.JSON(http.StatusCreated, toCommentResponse(h.newUserLookup(), comment))
 }
 
 func (h Handler) UpdateComment(c echo.Context) error {
@@ -209,7 +210,7 @@ func (h Handler) UpdateComment(c echo.Context) error {
 
 	h.notifyCommentEvent(model.WorkflowEventCommentUpdated, existingComment, user.ID)
 
-	return c.JSON(http.StatusOK, toCommentResponse(h, existingComment))
+	return c.JSON(http.StatusOK, toCommentResponse(h.newUserLookup(), existingComment))
 }
 
 func (h Handler) DeleteComment(c echo.Context) error {

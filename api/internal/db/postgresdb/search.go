@@ -62,3 +62,7 @@ func (s PostgresDB) FindTags(workspaceID, userID, prefix string, limit int) ([]m
 func (s PostgresDB) FindViewNotes(workspaceID, userID string, viewIDs []string) ([]model.ViewNote, error) {
 	return db.FindViewNotes(s.getDB(), workspaceID, userID, viewIDs)
 }
+
+func (s PostgresDB) CountNoteComments(noteIDs []string) (map[string]int64, error) {
+	return db.CountNoteComments(s.getDB(), noteIDs)
+}

@@ -333,6 +333,27 @@ func FindNoteEvents(g *gorm.DB, noteIDs []string) ([]model.NoteEvent, error) {
 	return events, err
 }
 
+// CountNoteComments counts each note's comments; notes without any are absent.
+func CountNoteComments(g *gorm.DB, noteIDs []string) (map[string]int64, error) {
+	counts := map[string]int64{}
+	if len(noteIDs) == 0 {
+		return counts, nil
+	}
+	var rows []struct {
+		NoteID string
+		Count  int64
+	}
+	err := g.Model(&model.Comment{}).
+		Select("note_id, COUNT(*) AS count").
+		Where("note_id IN ?", noteIDs).
+		Group("note_id").
+		Scan(&rows).Error
+	for _, r := range rows {
+		counts[r.NoteID] = r.Count
+	}
+	return counts, err
+}
+
 // FindTags lists the workspace's tags visible to the user, most used first,
 // optionally only those starting with prefix (normalized).
 func FindTags(g *gorm.DB, workspaceID, userID, prefix string, limit int) ([]model.TagCount, error) {

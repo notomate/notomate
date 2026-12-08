@@ -89,6 +89,7 @@ type CommentRepository interface {
 	DeleteComment(c model.Comment) error
 	FindComment(c model.Comment) (model.Comment, error)
 	FindComments(f model.CommentFilter) ([]model.Comment, error)
+	CountNoteComments(noteIDs []string) (map[string]int64, error)
 }
 type ChannelRepository interface {
 	CreateChannel(c model.Channel) error

@@ -184,6 +184,20 @@ func SearchIndex(t *testing.T, s db.DB) {
 		t.Fatalf("event rows: %+v err %v", eventRows, err)
 	}
 
+	for _, c := range []model.Comment{{ID: "c1", NoteID: "n1"}, {ID: "c2", NoteID: "n1"}, {ID: "c3", NoteID: "n2"}} {
+		c.WorkspaceID, c.ThreadID, c.Body, c.CreatedBy = "ws", c.ID, "hi", "u1"
+		if err := s.CreateComment(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	counts, err := s.CountNoteComments([]string{"n1", "n5"})
+	if err != nil || len(counts) != 1 || counts["n1"] != 2 {
+		t.Fatalf("comment counts: %v err %v", counts, err)
+	}
+	if counts, err := s.CountNoteComments(nil); err != nil || len(counts) != 0 {
+		t.Fatalf("comment counts of no notes: %v err %v", counts, err)
+	}
+
 	// Updating a note marks it pending; the old index keeps serving results
 	// until it is rebuilt.
 	n1, _ := s.FindNote(model.Note{ID: "n1"})

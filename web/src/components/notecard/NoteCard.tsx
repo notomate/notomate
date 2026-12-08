@@ -84,7 +84,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                     )}
                 </div>
                 {commentsWorkspaceId && note.id && (
-                    <NoteCardComments workspaceId={commentsWorkspaceId} noteId={note.id} readOnly={commentsReadOnly} />
+                    <NoteCardComments workspaceId={commentsWorkspaceId} noteId={note.id} commentCount={note.comment_count} readOnly={commentsReadOnly} />
                 )}
             </>
         </div>

@@ -15,6 +15,8 @@ export interface NoteData {
   content: string;
   visibility?: Visibility;
   pinned?: boolean;
+  /** Only in list and search results. */
+  comment_count?: number;
 }
 
 

@@ -15,10 +15,14 @@ import { renderCommentBody } from "./commentMarkdown"
 interface NoteCardCommentsProps {
   workspaceId: string
   noteId: string
+  /** The count from the note list; the comments themselves then load when expanded. */
+  commentCount?: number
   readOnly?: boolean
 }
 
-const NoteCardComments: FC<NoteCardCommentsProps> = ({ workspaceId, noteId, readOnly = false }) => {
+const NO_COMMENTS: CommentData[] = []
+
+const NoteCardComments: FC<NoteCardCommentsProps> = ({ workspaceId, noteId, commentCount, readOnly = false }) => {
   const { t } = useTranslation()
   const { user } = useCurrentUserStore()
   const { addToast } = useToastStore()
@@ -35,11 +39,12 @@ const NoteCardComments: FC<NoteCardCommentsProps> = ({ workspaceId, noteId, read
 
   const queryKey = ["comments", workspaceId, noteId]
 
-  const { data: comments = [] } = useQuery({
+  const { data: loadedComments } = useQuery<CommentData[]>({
     queryKey,
     queryFn: () => getComments(workspaceId, noteId),
-    enabled: !!workspaceId && !!noteId,
+    enabled: !!workspaceId && !!noteId && (expanded || commentCount === undefined),
   })
+  const comments = loadedComments ?? NO_COMMENTS
 
   const { data: members = [] } = useQuery({
     queryKey: ["workspaceMembers", workspaceId],
@@ -209,9 +214,11 @@ const NoteCardComments: FC<NoteCardCommentsProps> = ({ workspaceId, noteId, read
         <button
           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-gray-700 dark:hover:text-gray-200 "
           onClick={() => setExpanded(prev => !prev)}
+          aria-expanded={expanded}
+          aria-label={`${t("comments.title")} (${loadedComments?.length ?? commentCount ?? 0})`}
         >
           <MessageCircle size={16} />
-          {comments.length}
+          {loadedComments?.length ?? commentCount ?? 0}
         </button>
       </div>
 

@@ -45,6 +45,25 @@ type GetNoteResponse struct {
 	CreatedByAvatarUrl string   `json:"created_by_avatar_url"`
 	UpdatedAt          string   `json:"updated_at"`
 	UpdatedBy          string   `json:"updated_by"`
+	// CommentCount is set by the list and search endpoints only.
+	CommentCount *int64 `json:"comment_count,omitempty"`
+}
+
+// commentCounts counts the notes' comments in one query and returns a lookup
+// by note ID, for GetNoteResponse.CommentCount.
+func (h Handler) commentCounts(notes []model.Note) (func(noteID string) *int64, error) {
+	ids := make([]string, len(notes))
+	for i, n := range notes {
+		ids[i] = n.ID
+	}
+	counts, err := h.db.CountNoteComments(ids)
+	if err != nil {
+		return nil, echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	return func(noteID string) *int64 {
+		n := counts[noteID]
+		return &n
+	}, nil
 }
 
 // Helper function to get username by user ID
@@ -171,10 +190,15 @@ func (h Handler) GetPublicNotes(c echo.Context) error {
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
+	commentCount, err := h.commentCounts(notes)
+	if err != nil {
+		return err
+	}
+	users := h.newUserLookup()
 
 	res := make([]GetNoteResponse, 0)
 	for _, b := range notes {
-		createdByName, createdByAvatarUrl := h.getUserInfoByID(b.CreatedBy)
+		createdByName, createdByAvatarUrl := users.info(b.CreatedBy)
 		res = append(res, GetNoteResponse{
 			ID:                 b.ID,
 			WorkspaceID:        b.WorkspaceID,
@@ -188,7 +212,8 @@ func (h Handler) GetPublicNotes(c echo.Context) error {
 			CreatedByID:        b.CreatedBy,
 			CreatedByAvatarUrl: createdByAvatarUrl,
 			UpdatedAt:          b.UpdatedAt,
-			UpdatedBy:          h.getUserNameByID(b.UpdatedBy),
+			UpdatedBy:          users.name(b.UpdatedBy),
+			CommentCount:       commentCount(b.ID),
 		})
 	}
 
@@ -266,11 +291,16 @@ func (h Handler) GetNotes(c echo.Context) error {
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
+	commentCount, err := h.commentCounts(notes)
+	if err != nil {
+		return err
+	}
+	users := h.newUserLookup()
 
 	res := make([]GetNoteResponse, 0)
 
 	for _, b := range notes {
-		createdByName, createdByAvatarUrl := h.getUserInfoByID(b.CreatedBy)
+		createdByName, createdByAvatarUrl := users.info(b.CreatedBy)
 		res = append(res, GetNoteResponse{
 			ID:                 b.ID,
 			WorkspaceID:        b.WorkspaceID,
@@ -284,7 +314,8 @@ func (h Handler) GetNotes(c echo.Context) error {
 			CreatedByID:        b.CreatedBy,
 			CreatedByAvatarUrl: createdByAvatarUrl,
 			UpdatedAt:          b.UpdatedAt,
-			UpdatedBy:          h.getUserNameByID(b.UpdatedBy),
+			UpdatedBy:          users.name(b.UpdatedBy),
+			CommentCount:       commentCount(b.ID),
 		})
 	}
 

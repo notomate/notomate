@@ -171,6 +171,11 @@ func (h Handler) searchNoteResponses(notes []model.Note) ([]SearchNoteResponse, 
 	if err != nil {
 		return nil, echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
+	commentCount, err := h.commentCounts(notes)
+	if err != nil {
+		return nil, err
+	}
+	users := h.newUserLookup()
 	tagsByNote := map[string][]string{}
 	for _, t := range tags {
 		tagsByNote[t.NoteID] = append(tagsByNote[t.NoteID], t.Tag)
@@ -187,7 +192,7 @@ func (h Handler) searchNoteResponses(notes []model.Note) ([]SearchNoteResponse, 
 
 	res := make([]SearchNoteResponse, 0, len(notes))
 	for _, n := range notes {
-		createdByName, avatar := h.getUserInfoByID(n.CreatedBy)
+		createdByName, avatar := users.info(n.CreatedBy)
 		noteTags := tagsByNote[n.ID]
 		if noteTags == nil {
 			noteTags = []string{}
@@ -215,7 +220,8 @@ func (h Handler) searchNoteResponses(notes []model.Note) ([]SearchNoteResponse, 
 				CreatedByID:        n.CreatedBy,
 				CreatedByAvatarUrl: avatar,
 				UpdatedAt:          n.UpdatedAt,
-				UpdatedBy:          h.getUserNameByID(n.UpdatedBy),
+				UpdatedBy:          users.name(n.UpdatedBy),
+				CommentCount:       commentCount(n.ID),
 			},
 			Locations: noteLocs,
 			Events:    noteEvents,
