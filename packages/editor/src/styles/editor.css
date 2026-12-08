@@ -52,7 +52,7 @@
 .ne-root .page-title[data-empty='true']::before {
   content: attr(data-placeholder);
   color: var(--text-faint);
-  float: left;
+  float: inline-start;
   height: 0;
   pointer-events: none;
 }
@@ -163,7 +163,7 @@ body.ne-is-dragging .ne-root .gutter {
 .ne-root .always-ph[data-empty='true']::before {
   content: attr(data-placeholder);
   color: var(--text-faint);
-  float: left;
+  float: inline-start;
   height: 0;
   pointer-events: none;
   white-space: nowrap;
