@@ -114,6 +114,12 @@ func convertTable(n ast.Node, source []byte) *TipTapNode {
 }
 
 func convertParagraph(n ast.Node, source []byte) *TipTapNode {
+	// The editor's image is a block node, so a paragraph that is only an
+	// image becomes that image; inside a paragraph it would be dropped.
+	if n.ChildCount() == 1 && n.FirstChild().Kind() == ast.KindImage {
+		return convertImage(n.FirstChild(), source)
+	}
+
 	node := &TipTapNode{
 		Type:    "paragraph",
 		Content: []TipTapNode{},

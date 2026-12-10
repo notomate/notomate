@@ -74,8 +74,8 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 
 	g.GET("/:workspaceId/files/:id", h.Download)
 	g.GET("/:workspaceId/files/:id/notes", h.GetFileNotes)
-	g.GET("/:workspaceId/files", h.List)
-	g.POST("/:workspaceId/files", h.Upload)
+	g.GET("/:workspaceId/files", h.List, member)
+	g.POST("/:workspaceId/files", h.Upload, member)
 	g.PATCH("/:workspaceId/files/:id", h.RenameFile)
 	g.DELETE("/:workspaceId/files/:id", h.Delete)
 

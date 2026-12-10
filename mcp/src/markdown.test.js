@@ -29,6 +29,16 @@ test('raw HTML and unsafe links are neutralized', () => {
   assert.equal(parse('[x](javascript:alert(1))').roots[0].html, 'x')
 })
 
+test('uploaded workspace files can be shown and linked, other relative paths cannot', () => {
+  const src = '/api/v1/workspaces/ws1/files/20261211093000_abcd.png'
+  const image = parse(`![chart.png](${src})`).roots[0]
+  assert.equal(image.type, 'image')
+  assert.equal(image.props.src, src)
+  assert.equal(parse(`[report.pdf](${src})`).roots[0].html, `<a href="${src}">report.pdf</a>`)
+  assert.equal(parse('[x](/api/v1/admin/users)').roots[0].html, 'x')
+  assert.equal(parse('[x](/api/v1/workspaces/ws1/files/../../x)').roots[0].html, 'x')
+})
+
 test('nested lists keep their structure', () => {
   const { doc, roots } = parse('- parent\n  - child\n- next')
   assert.equal(roots.length, 2)

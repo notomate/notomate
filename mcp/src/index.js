@@ -10,6 +10,8 @@ const COLLAB_URL = process.env.COLLAB_URL || 'ws://localhost:3000'
 const PUBLIC_URL = (process.env.APP_PUBLIC_URL || '').replace(/\/+$/, '')
 
 const PROTECTED_RESOURCE_PATH = '/.well-known/oauth-protected-resource'
+// upload_file takes up to 10 MB, which is about 13.4 MB once base64-encoded in JSON.
+const MAX_REQUEST_BODY_SIZE = 16 * 1024 * 1024
 
 // Browser-origin calls are only expected from the app itself; other clients send no Origin.
 const ALLOWED_ORIGINS = new Set(
@@ -61,9 +63,12 @@ const handler = createMcpHandler(
       token: authInfo.token,
       canWrite: authInfo.scopes.includes('mcp:write'),
     }),
-  { onerror: (err) => console.error('[mcp]', err) },
+  { onerror: (err) => console.error('[mcp]', err), maxRequestBodySize: MAX_REQUEST_BODY_SIZE },
 )
-const serveMcp = toNodeHandler(handler, { onerror: (err) => console.error('[mcp]', err) })
+const serveMcp = toNodeHandler(handler, {
+  onerror: (err) => console.error('[mcp]', err),
+  maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
+})
 
 async function handleMcp(req, res) {
   const { origin } = req.headers

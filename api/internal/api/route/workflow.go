@@ -1,6 +1,8 @@
 package route
 
 import (
+	"strings"
+
 	"github.com/notomate/notomate/internal/api/handler"
 	"github.com/notomate/notomate/internal/api/middlewares"
 	"github.com/notomate/notomate/internal/model"
@@ -11,7 +13,10 @@ import (
 
 func RegisterWorkflow(api *echo.Group, h handler.Handler, authMiddleware middlewares.AuthMiddleware, workspaceMiddleware middlewares.WorkspaceMiddleware) {
 	g := api.Group("/workspaces")
-	g.Use(authMiddleware.CheckJWT())
+	// Bearer requests are authenticated (and scope-checked) by ParseJWT alone.
+	g.Use(middlewares.Skippable(authMiddleware.CheckJWT(), func(c echo.Context) bool {
+		return strings.HasPrefix(c.Request().Header.Get("Authorization"), "Bearer ")
+	}))
 	g.Use(authMiddleware.ParseJWT())
 	g.Use(workspaceMiddleware.CheckWorkspaceExists())
 

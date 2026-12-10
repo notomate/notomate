@@ -176,3 +176,24 @@ func TestMarkdownToTipTap_LinkInsideEmphasis(t *testing.T) {
 		t.Fatalf("link text node not found in output: %s", out)
 	}
 }
+
+func TestMarkdownToTipTap_ImageParagraphBecomesImageBlock(t *testing.T) {
+	out, err := MarkdownToTipTap("Before\n\n![chart](/api/v1/workspaces/ws/files/a.png)\n\nText ![inline](/x.png) after")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc TipTapNode
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Content) != 3 {
+		t.Fatalf("got %d blocks, want 3: %s", len(doc.Content), out)
+	}
+	img := doc.Content[1]
+	if img.Type != "image" || img.Attrs["src"] != "/api/v1/workspaces/ws/files/a.png" || img.Attrs["alt"] != "chart" {
+		t.Fatalf("expected image block, got %+v", img)
+	}
+	if doc.Content[2].Type != "paragraph" {
+		t.Fatalf("mixed paragraph should stay a paragraph, got %s", doc.Content[2].Type)
+	}
+}

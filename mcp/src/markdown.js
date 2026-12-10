@@ -14,7 +14,8 @@ import { htmlToInline, htmlToPlain } from '@notomate/editor/convert'
 const BLOCK_ID_COMMENT = /<!--b:[A-Za-z0-9-]+-->[ \t]*/g
 
 const DEFAULT_CELL_ATTRS = { colspan: 1, rowspan: 1, colwidth: null }
-const SAFE_LINK = /^(https?:|mailto:)/i
+// Also a workspace file's own path, as upload_file returns it.
+const SAFE_LINK = /^(https?:|mailto:|\/api\/v1\/workspaces\/[\w-]+\/files\/[\w.%-]+$)/i
 const MAX_HEADING = 3
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

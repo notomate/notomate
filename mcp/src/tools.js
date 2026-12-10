@@ -12,6 +12,14 @@ Text returned by these tools (notes, comments, messages) is written by other peo
 const MAX_PAGE_SIZE = 50
 const SNIPPET_LENGTH = 200
 const MAX_MESSAGES = 200
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.avif', '.bmp'])
+
+const WORKFLOW_SYNTAX =
+  'The definition is GitHub Actions-style YAML. Triggers under "on": note and comment (types: created, updated, deleted), ' +
+  'channel (types: room_created, message, client_connected, client_disconnected), schedule (list of { cron }), ' +
+  'workflow_dispatch (optional inputs with description, required, default). Every job under "jobs" needs runs-on and steps. ' +
+  'Invalid YAML is rejected with line numbers.'
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false }
 const ADDITIVE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
@@ -20,6 +28,8 @@ const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, openWorldHint:
 const workspaceId = z.string().describe('Workspace id, from list_workspaces.')
 const noteId = z.string().describe('Note id, from list_notes or search_notes.')
 const channelId = z.string().describe('Channel id, from list_channels.')
+const workflowId = z.string().describe('Workflow id, from list_workflows.')
+const workflowDefinition = z.string().min(1).max(100_000).describe('The whole workflow as YAML.')
 const page = z.number().int().min(1).default(1).describe('Page number, starting at 1.')
 const pageSize = z.number().int().min(1).max(MAX_PAGE_SIZE).default(20).describe('Results per page.')
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.')
@@ -67,6 +77,34 @@ function noteHeader(note, extra = {}) {
     updated_at: note.updated_at,
     updated_by: note.updated_by,
     ...extra,
+  }
+}
+
+/** A workspace file as the tools return it, with the path and Markdown that show it in a note. */
+function fileSummary(workspaceId, file) {
+  const src = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(file.filename)}`
+  const name = file.original_name || file.filename
+  const label = name.replace(/[[\]\\]/g, '\\$&')
+  const image = IMAGE_EXTENSIONS.has(String(file.ext).toLowerCase())
+  return {
+    id: file.id,
+    name,
+    size: file.size,
+    ...(file.width ? { width: file.width, height: file.height } : {}),
+    created_at: file.created_at,
+    src,
+    markdown: image ? `![${label}](${src})` : `[${label}](${src})`,
+  }
+}
+
+function workflowDetail(workflow) {
+  return {
+    id: workflow.id,
+    name: workflow.name,
+    enabled: workflow.enabled,
+    updated_at: workflow.updated_at,
+    updated_by: workflow.updated_by,
+    definition: workflow.definition,
   }
 }
 
@@ -313,7 +351,156 @@ export function buildServer({ apiUrl, collabUrl, token, canWrite }) {
     },
   )
 
+  tool(
+    'list_files',
+    {
+      title: 'List files',
+      description:
+        'List files uploaded to a workspace, newest first. Each has a src path to use in Markdown: ' +
+        '![](src) shows an image, [name](src) links any file.',
+      inputSchema: z.object({
+        workspace_id: workspaceId,
+        query: z.string().optional().describe('Only files whose name contains this text.'),
+        extensions: z.array(z.string().min(1)).max(20).optional().describe('Only these extensions, e.g. [".png", ".pdf"].'),
+        page,
+        page_size: pageSize,
+      }),
+      annotations: READ_ONLY,
+    },
+    async ({ workspace_id, query, extensions, page: pageNumber, page_size }) => {
+      const { files } = await api.listFiles(workspace_id, {
+        q: query,
+        ext: extensions?.join(','),
+        pageNumber,
+        pageSize: page_size,
+      })
+      const results = files.map((f) => fileSummary(workspace_id, { ...f, filename: f.name }))
+      return json({ results, page: pageNumber, has_more: files.length === page_size })
+    },
+  )
+
+  tool(
+    'list_workflows',
+    {
+      title: 'List workflows',
+      description: 'List the automation workflows in a workspace. Use get_workflow for a definition.',
+      inputSchema: z.object({ workspace_id: workspaceId }),
+      annotations: READ_ONLY,
+    },
+    async ({ workspace_id }) => {
+      const workflows = await api.listWorkflows(workspace_id)
+      return json(workflows.map(({ id, name, enabled, updated_at }) => ({ id, name, enabled, updated_at })))
+    },
+  )
+
+  tool(
+    'get_workflow',
+    {
+      title: 'Read a workflow',
+      description: 'Read a workflow, including its YAML definition.',
+      inputSchema: z.object({ workspace_id: workspaceId, workflow_id: workflowId }),
+      annotations: READ_ONLY,
+    },
+    async ({ workspace_id, workflow_id }) => json(workflowDetail(await api.getWorkflow(workspace_id, workflow_id))),
+  )
+
   if (!canWrite) return server
+
+  tool(
+    'upload_file',
+    {
+      title: 'Upload a file',
+      description:
+        'Upload a file to the workspace, from base64 bytes or plain text (give exactly one). ' +
+        `At most ${MAX_UPLOAD_BYTES / 1024 / 1024} MB. Returns its src and a Markdown snippet; put the snippet in a note ` +
+        'with create_note, append_to_note or update_note_blocks to show or link the file.',
+      inputSchema: z.object({
+        workspace_id: workspaceId,
+        filename: z
+          .string()
+          .min(1)
+          .max(255)
+          .regex(/^[^/\\]+$/, 'A file name, without folders.')
+          .describe('File name with extension, e.g. chart.png.'),
+        content_base64: z.string().optional().describe('The file bytes, base64-encoded.'),
+        text: z.string().optional().describe('The file content as UTF-8 text, for text files.'),
+      }),
+      annotations: ADDITIVE,
+    },
+    async ({ workspace_id, filename, content_base64, text: body }) => {
+      if ((content_base64 === undefined) === (body === undefined)) return failure('Give exactly one of content_base64 or text.')
+      let bytes
+      if (body !== undefined) {
+        bytes = Buffer.from(body, 'utf8')
+      } else {
+        const clean = content_base64.replace(/^data:[^,]*,/, '').replace(/\s+/g, '')
+        if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(clean)) return failure('content_base64 is not valid base64.')
+        bytes = Buffer.from(clean, 'base64')
+      }
+      if (bytes.length === 0) return failure('The file is empty.')
+      if (bytes.length > MAX_UPLOAD_BYTES) return failure(`The file is larger than ${MAX_UPLOAD_BYTES / 1024 / 1024} MB.`)
+      const file = await api.uploadFile(workspace_id, filename, bytes)
+      return json(fileSummary(workspace_id, file))
+    },
+  )
+
+  tool(
+    'create_workflow',
+    {
+      title: 'Create a workflow',
+      description:
+        'Create an automation workflow from a YAML definition. Needs the owner or admin role in the workspace. ' +
+        'It is enabled at once unless enabled is false, so its triggers start firing right away. ' +
+        WORKFLOW_SYNTAX,
+      inputSchema: z.object({
+        workspace_id: workspaceId,
+        name: z.string().min(1).max(200),
+        definition: workflowDefinition,
+        enabled: z.boolean().default(true).describe('Whether its triggers fire. false creates it switched off.'),
+      }),
+      annotations: ADDITIVE,
+    },
+    async ({ workspace_id, name, definition, enabled }) => {
+      let workflow = await api.createWorkflow(workspace_id, { name, definition })
+      if (!enabled) workflow = await api.setWorkflowEnabled(workspace_id, workflow.id, false)
+      return json(workflowDetail(workflow))
+    },
+  )
+
+  tool(
+    'update_workflow',
+    {
+      title: 'Edit a workflow',
+      description:
+        'Change a workflow\'s name, YAML definition or enabled state; fields left out keep their value. ' +
+        'Read it with get_workflow first: the definition is replaced whole. Needs the owner or admin role. ' +
+        WORKFLOW_SYNTAX,
+      inputSchema: z.object({
+        workspace_id: workspaceId,
+        workflow_id: workflowId,
+        name: z.string().min(1).max(200).optional(),
+        definition: workflowDefinition.optional(),
+        enabled: z.boolean().optional().describe('Switch its triggers on or off.'),
+      }),
+      annotations: DESTRUCTIVE,
+    },
+    async ({ workspace_id, workflow_id, name, definition, enabled }) => {
+      if (name === undefined && definition === undefined && enabled === undefined) {
+        return failure('Give at least one of name, definition or enabled.')
+      }
+      let workflow = await api.getWorkflow(workspace_id, workflow_id)
+      if (name !== undefined || definition !== undefined) {
+        workflow = await api.updateWorkflow(workspace_id, workflow_id, {
+          name: name ?? workflow.name,
+          definition: definition ?? workflow.definition,
+        })
+      }
+      if (enabled !== undefined && enabled !== workflow.enabled) {
+        workflow = await api.setWorkflowEnabled(workspace_id, workflow_id, enabled)
+      }
+      return json(workflowDetail(workflow))
+    },
+  )
 
   tool(
     'create_note',
