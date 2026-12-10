@@ -103,13 +103,15 @@ const HomePage = () => {
     const query = searchParams.get("q")?.trim() ?? ""
     // The view lives in the URL too (?view=calendar|map), like a workspace's notes.
     const view = parseNoteView(searchParams.get("view"))
-    const setParams = useCallback((q: string, v: NoteView) => {
+    // Typing replaces the history entry; switching views adds one, so Back
+    // returns to the previous view rather than leaving the page.
+    const setParams = useCallback((q: string, v: NoteView, replace = true) => {
         const next: Record<string, string> = {}
         if (q) next.q = q
         if (v !== "list") next.view = v
-        setSearchParams(next, { replace: true })
+        setSearchParams(next, { replace })
     }, [setSearchParams])
-    const setView = (v: NoteView) => setParams(query, v)
+    const setView = (v: NoteView) => { if (v !== view) setParams(query, v, false) }
     useEffect(() => {
         const timer = setTimeout(() => {
             const q = search.trim()

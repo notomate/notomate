@@ -39,7 +39,8 @@ const ExplorePage: React.FC = () => {
     const viewRef = useRef<NoteView>(parseNoteView(searchParams.get('view')));
     if (!noteId) viewRef.current = parseNoteView(searchParams.get('view'));
     const view = viewRef.current;
-    const setView = (v: NoteView) => setSearchParams(v === 'list' ? {} : { view: v }, { replace: true });
+    // A new history entry, so Back returns to the previous view rather than leaving the page.
+    const setView = (v: NoteView) => { if (v !== view) setSearchParams(v === 'list' ? {} : { view: v }); };
 
     useEffect(() => {
         const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
