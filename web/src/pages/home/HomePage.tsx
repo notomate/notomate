@@ -14,6 +14,10 @@ import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
 import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
 import ActivityHeatmap, { HEATMAP_WEEKS } from "@/components/homestats/ActivityHeatmap"
 import { BlockKindBars, TaskMeter } from "@/components/homestats/BlockStats"
+import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
+import NoteMapView from "@/components/noteviews/NoteMapView"
+import NoteViewSwitch from "@/components/noteviews/NoteViewSwitch"
+import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/noteviews/note-views"
 
 const SEARCH_PAGE_SIZE = 20
 const PINNED_PREVIEW = 5
@@ -97,13 +101,22 @@ const HomePage = () => {
     const [searchParams, setSearchParams] = useSearchParams()
     const [search, setSearch] = useState(searchParams.get("q") ?? "")
     const query = searchParams.get("q")?.trim() ?? ""
+    // The view lives in the URL too (?view=calendar|map), like a workspace's notes.
+    const view = parseNoteView(searchParams.get("view"))
+    const setParams = useCallback((q: string, v: NoteView) => {
+        const next: Record<string, string> = {}
+        if (q) next.q = q
+        if (v !== "list") next.view = v
+        setSearchParams(next, { replace: true })
+    }, [setSearchParams])
+    const setView = (v: NoteView) => setParams(query, v)
     useEffect(() => {
         const timer = setTimeout(() => {
             const q = search.trim()
-            if (q !== query) setSearchParams(q ? { q } : {}, { replace: true })
+            if (q !== query) setParams(q, view)
         }, 300)
         return () => clearTimeout(timer)
-    }, [search, query, setSearchParams])
+    }, [search, query, view, setParams])
 
     const [showAllPinned, setShowAllPinned] = useState(false)
 
@@ -115,7 +128,7 @@ const HomePage = () => {
         queryFn: ({ pageParam }) => searchHome({ query, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
         getNextPageParam: (last, all) => last.notes.length === SEARCH_PAGE_SIZE ? all.length + 1 : undefined,
         initialPageParam: 1,
-        enabled: query !== "",
+        enabled: query !== "" && view === "list",
         placeholderData: keepPreviousData,
     })
 
@@ -148,81 +161,114 @@ const HomePage = () => {
     const pending = results.data?.pages[0]?.pending ?? 0
     const pinned = home.data?.pinned ?? []
 
+    const searchControls = (floating?: boolean) => (
+        <div className="flex items-center gap-2">
+            <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.home.searchPlaceholder")} floating={floating} className="flex-1 min-w-0" />
+            <NoteViewSwitch value={view} onChange={setView} floating={floating} />
+        </div>
+    )
+
+    if (view === "map") {
+        return (
+            <div className="h-full">
+                <NoteMapView
+                    queryKey={["home-map", query]}
+                    fetchNotes={(bbox) => searchHome({ query, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                    getLinkTo={noteLink}
+                    listProps={{ getWorkspaceBadge: badge }}
+                    controls={searchControls(true)}
+                />
+            </div>
+        )
+    }
+
+    const pinnedAndRecent = home.isError && !home.data ? (
+        <LoadError onRetry={() => home.refetch()} />
+    ) : (
+        <>
+            <Section
+                icon={Pin}
+                title={t("common.pinned")}
+                action={pinned.length > PINNED_PREVIEW && (
+                    <button onClick={() => setShowAllPinned((v) => !v)} className="text-xs font-normal text-muted-foreground hover:underline">
+                        {showAllPinned ? t("pages.home.showLess") : t("pages.home.showAll", { count: pinned.length })}
+                    </button>
+                )}
+            >
+                {home.isLoading ? <NoteListSkeleton count={2} />
+                    : pinned.length === 0 ? <Empty>{t("pages.home.noPinned")}</Empty>
+                    : <NoteList notes={showAllPinned ? pinned : pinned.slice(0, PINNED_PREVIEW)} {...listProps} />}
+            </Section>
+            <Section icon={Clock} title={t("pages.home.recent")}>
+                {home.isLoading ? <NoteListSkeleton count={3} />
+                    : home.data!.recent.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
+                    : <NoteList notes={home.data!.recent} {...listProps} />}
+            </Section>
+        </>
+    )
+
+    const searchResults = (
+        <Section icon={Layers} title={t("pages.home.searchResults")}>
+            {pending > 0 && <p className="px-4 text-xs text-muted-foreground">{t("common.indexingNotice", { count: pending })}</p>}
+            {results.isLoading ? (
+                <NoteListSkeleton />
+            ) : results.isError && !results.data ? (
+                <LoadError onRetry={() => results.refetch()} />
+            ) : searchNotes.length === 0 ? (
+                <Empty>{t("pages.home.noSearchResults")}</Empty>
+            ) : (
+                <div className={`transition-opacity ${results.isPlaceholderData ? "opacity-50" : ""}`} aria-busy={results.isPlaceholderData}>
+                    <NoteList notes={searchNotes} {...listProps} />
+                    {results.isFetchNextPageError && !results.isFetchingNextPage
+                        ? <LoadError onRetry={() => results.fetchNextPage()} />
+                        : <div ref={loadMoreRef} className="h-2" />}
+                    {results.isFetchingNextPage && <NoteListSkeleton count={3} />}
+                </div>
+            )}
+        </Section>
+    )
+
     return (
         <div ref={scrollRef} className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
-            <div className="w-full max-w-6xl mx-auto pt-4 xl:pt-6 pb-8 flex flex-col gap-6">
-                <div className="px-4 flex flex-col gap-3">
-                    <h1 className="hidden lg:block text-xl font-semibold text-gray-900 dark:text-gray-100">{t("menu.home")}</h1>
-                    <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.home.searchPlaceholder")} />
-                </div>
-
-                {query ? (
-                    <Section icon={Layers} title={t("pages.home.searchResults")}>
-                        {pending > 0 && <p className="px-4 text-xs text-muted-foreground">{t("common.indexingNotice", { count: pending })}</p>}
-                        {results.isLoading ? (
-                            <NoteListSkeleton />
-                        ) : results.isError && !results.data ? (
-                            <LoadError onRetry={() => results.refetch()} />
-                        ) : searchNotes.length === 0 ? (
-                            <Empty>{t("pages.home.noSearchResults")}</Empty>
-                        ) : (
-                            <div className={`transition-opacity ${results.isPlaceholderData ? "opacity-50" : ""}`} aria-busy={results.isPlaceholderData}>
-                                <NoteList notes={searchNotes} {...listProps} />
-                                {results.isFetchNextPageError && !results.isFetchingNextPage
-                                    ? <LoadError onRetry={() => results.fetchNextPage()} />
-                                    : <div ref={loadMoreRef} className="h-2" />}
-                                {results.isFetchingNextPage && <NoteListSkeleton count={3} />}
+            <div className="w-full max-w-6xl mx-auto pt-4 xl:pt-6 pb-8 flex flex-col gap-4">
+                <h1 className="hidden lg:block px-4 text-xl font-semibold text-gray-900 dark:text-gray-100">{t("menu.home")}</h1>
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-6 items-start">
+                    <div className="flex flex-col gap-6 min-w-0">
+                        <div className="px-4">{searchControls()}</div>
+                        {view === "calendar" ? (
+                            <div className="px-4">
+                                <NoteCalendarView
+                                    queryKey={["home-calendar", query]}
+                                    fetchNotes={(range) => searchHome({ query, filters: range, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                                    getLinkTo={noteLink}
+                                    listProps={{ getWorkspaceBadge: badge }}
+                                />
                             </div>
-                        )}
-                    </Section>
-                ) : home.isError && !home.data ? (
-                    <LoadError onRetry={() => home.refetch()} />
-                ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-6 items-start">
-                        <div className="flex flex-col gap-6 min-w-0">
-                            <Section
-                                icon={Pin}
-                                title={t("common.pinned")}
-                                action={pinned.length > PINNED_PREVIEW && (
-                                    <button onClick={() => setShowAllPinned((v) => !v)} className="text-xs font-normal text-muted-foreground hover:underline">
-                                        {showAllPinned ? t("pages.home.showLess") : t("pages.home.showAll", { count: pinned.length })}
-                                    </button>
-                                )}
-                            >
-                                {home.isLoading ? <NoteListSkeleton count={2} />
-                                    : pinned.length === 0 ? <Empty>{t("pages.home.noPinned")}</Empty>
-                                    : <NoteList notes={showAllPinned ? pinned : pinned.slice(0, PINNED_PREVIEW)} {...listProps} />}
-                            </Section>
-                            <Section icon={Clock} title={t("pages.home.recent")}>
-                                {home.isLoading ? <NoteListSkeleton count={3} />
-                                    : home.data!.recent.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
-                                    : <NoteList notes={home.data!.recent} {...listProps} />}
-                            </Section>
-                        </div>
-                        <div className="flex flex-col gap-6 min-w-0">
-                            <Section icon={Activity} title={t("pages.home.activity")}>
-                                <Card>
-                                    {stats.data ? <ActivityHeatmap activity={stats.data.activity} />
-                                        : stats.isError ? <LoadError onRetry={() => stats.refetch()} />
-                                        : <div className="h-[132px] animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />}
-                                </Card>
-                            </Section>
-                            {stats.data && (
-                                <>
-                                    <Section icon={BarChart3} title={t("pages.home.blocks")}>
-                                        <Card><BlockKindBars blocks={stats.data.blocks} /></Card>
-                                    </Section>
-                                    <Section icon={ListTodo} title={t("pages.home.tasks")}>
-                                        <Card><TaskMeter tasks={stats.data.tasks} /></Card>
-                                    </Section>
-                                </>
-                            )}
-                            <Section icon={Hash} title={t("pages.home.workspacesAndChannels")}>
-                                {home.data && <WorkspaceChannels workspaces={home.data.workspaces} channels={home.data.channels} />}
-                            </Section>
-                        </div>
+                        ) : query ? searchResults : pinnedAndRecent}
                     </div>
-                )}
+                    <div className="flex flex-col gap-6 min-w-0">
+                        <Section icon={Activity} title={t("pages.home.activity")}>
+                            <Card>
+                                {stats.data ? <ActivityHeatmap activity={stats.data.activity} />
+                                    : stats.isError ? <LoadError onRetry={() => stats.refetch()} />
+                                    : <div className="h-[132px] animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />}
+                            </Card>
+                        </Section>
+                        {stats.data && (
+                            <>
+                                <Section icon={BarChart3} title={t("pages.home.blocks")}>
+                                    <Card><BlockKindBars blocks={stats.data.blocks} /></Card>
+                                </Section>
+                                <Section icon={ListTodo} title={t("pages.home.tasks")}>
+                                    <Card><TaskMeter tasks={stats.data.tasks} /></Card>
+                                </Section>
+                            </>
+                        )}
+                        <Section icon={Hash} title={t("pages.home.workspacesAndChannels")}>
+                            {home.data && <WorkspaceChannels workspaces={home.data.workspaces} channels={home.data.channels} />}
+                        </Section>
+                    </div>
+                </div>
             </div>
         </div>
     )
