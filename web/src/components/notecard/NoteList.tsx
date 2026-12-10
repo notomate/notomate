@@ -1,7 +1,7 @@
 import { FC } from "react"
 import NoteCard from "./NoteCard"
 import { NoteData } from "@/api/note"
-import { useIsLg } from "@/hooks/use-media-query"
+import useMediaQuery from "@/hooks/use-media-query"
 
 interface NoteListProps {
     notes: NoteData[]
@@ -15,7 +15,7 @@ interface NoteListProps {
     onCreatorClick?: (note: NoteData) => void
     getWorkspaceBadge?: (note: NoteData) => { name: string, linkTo?: string } | undefined
     showPinned?: boolean
-    /** Lays the cards out in two masonry columns on wide screens. */
+    /** Lays the cards out in two masonry columns from Tailwind's `xl` breakpoint up. */
     masonryOnWide?: boolean
 }
 
@@ -24,7 +24,7 @@ const dealIntoColumns = <T,>(items: T[], count: number): T[][] =>
     Array.from({ length: count }, (_, col) => items.filter((_, idx) => idx % count === col))
 
 const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = true, linkKind, workspaceId, commentsReadOnly, showActions, onCreatorClick, getWorkspaceBadge, showPinned, masonryOnWide }) => {
-    const isLg = useIsLg()
+    const isXl = useMediaQuery("(min-width: 1280px)")
     const renderCard = (note: NoteData, idx: number) => note ? (
         <NoteCard
             key={note.id || idx}
@@ -42,7 +42,7 @@ const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = tr
         />
     ) : null
 
-    if (masonryOnWide && isLg) {
+    if (masonryOnWide && isXl) {
         return (
             <div className="px-4 grid grid-cols-2 gap-2 items-start">
                 {dealIntoColumns(notes ?? [], 2).map((column, col) => (
