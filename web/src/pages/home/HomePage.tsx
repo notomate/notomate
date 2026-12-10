@@ -227,8 +227,8 @@ const HomePage = () => {
             <div className={cn("w-full mx-auto pt-4 xl:pt-6 pb-8 flex flex-col gap-4", view === "calendar" ? "max-w-6xl" : "max-w-[calc(600px+20rem+1.5rem)]")}>
                 <h1 className="hidden lg:block px-4 text-xl font-semibold text-gray-900 dark:text-gray-100">{t("menu.home")}</h1>
                 <div className={cn("grid grid-cols-1 gap-6 items-start", view !== "calendar" && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
-                    <div className="flex flex-col gap-6 min-w-0">
-                        <div className="px-4">{searchControls()}</div>
+                    <div className="flex flex-col min-w-0">
+                        <div className="px-4 pb-2">{searchControls()}</div>
                         {view === "calendar" ? (
                             <div className="px-4">
                                 <NoteCalendarView
