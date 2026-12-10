@@ -18,9 +18,9 @@ const PINNED_PREVIEW = 5
 
 const Section = ({ icon: Icon, title, action, children }: { icon: typeof Clock, title: string, action?: ReactNode, children: ReactNode }) => (
     <section className="flex flex-col gap-2">
-        <div className="px-4 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+        <div className="px-4 flex items-center gap-2 text-gray-700 dark:text-gray-200">
             <Icon size={16} className="shrink-0 text-muted-foreground" />
-            <h2 className="truncate">{title}</h2>
+            <h2 className="text-sm font-semibold leading-normal truncate">{title}</h2>
             {action && <div className="ms-auto shrink-0">{action}</div>}
         </div>
         {children}
@@ -54,7 +54,7 @@ const WorkspaceChannels = ({ workspaces, channels }: { workspaces: HomeWorkspace
                                 {t("pages.home.noChannels")}
                             </Link>
                         ) : (
-                            <ul className="mt-1.5 flex flex-col">
+                            <ul className="mt-1.5 list-none flex flex-col">
                                 {list.map((c) => (
                                     <li key={c.id}>
                                         <Link
