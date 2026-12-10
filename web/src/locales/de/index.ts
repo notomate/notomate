@@ -72,7 +72,19 @@ export default {
       showAll: "Alle anzeigen ({{count}})",
       showLess: "Weniger anzeigen",
       workspacesAndChannels: "Arbeitsbereiche & Kanäle",
-      noChannels: "Noch keine Kanäle"
+      noChannels: "Noch keine Kanäle",
+      activity: "Aktivität",
+      activityTotal: "{{count}} Notizen in den letzten {{weeks}} Wochen erstellt",
+      activityCell: "{{count}} Notizen",
+      less: "Weniger",
+      more: "Mehr",
+      blocks: "Blöcke",
+      blockValue: "{{label}}: {{count}} Blöcke",
+      otherBlocks: "Sonstige",
+      noBlocks: "Noch keine Blöcke.",
+      tasks: "Aufgaben",
+      tasksDone: "{{done}} von {{total}} erledigt",
+      noTasks: "Noch keine Aufgaben."
     },
     explore: {
       searchPlaceholder: "Öffentliche Notizen durchsuchen…",

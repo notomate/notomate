@@ -92,6 +92,8 @@ type SearchRepository interface {
 	FindNoteEvents(noteIDs []string) ([]model.NoteEvent, error)
 	FindViewNotes(workspaceID, userID string, viewIDs []string) ([]model.ViewNote, error)
 	FindTags(workspaceID, userID, prefix string, limit int) ([]model.TagCount, error)
+	CountBlocks(workspaceIDs []string, userID string) ([]model.BlockCount, error)
+	CountTasks(workspaceIDs []string, userID string) (model.TaskCount, error)
 }
 type CommentRepository interface {
 	CreateComment(c model.Comment) error

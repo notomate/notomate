@@ -72,7 +72,19 @@ export default {
       showAll: "Показать все ({{count}})",
       showLess: "Свернуть",
       workspacesAndChannels: "Рабочие пространства и каналы",
-      noChannels: "Каналов пока нет"
+      noChannels: "Каналов пока нет",
+      activity: "Активность",
+      activityTotal: "Создано заметок за последние {{weeks}} нед.: {{count}}",
+      activityCell: "Заметок: {{count}}",
+      less: "Меньше",
+      more: "Больше",
+      blocks: "Блоки",
+      blockValue: "{{label}}: блоков — {{count}}",
+      otherBlocks: "Другое",
+      noBlocks: "Блоков пока нет.",
+      tasks: "Задачи",
+      tasksDone: "Выполнено {{done}} из {{total}}",
+      noTasks: "Задач пока нет."
     },
     explore: {
       searchPlaceholder: "Поиск публичных заметок…",

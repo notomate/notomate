@@ -72,7 +72,19 @@ export default {
       showAll: "모두 보기 ({{count}})",
       showLess: "접기",
       workspacesAndChannels: "워크스페이스 및 채널",
-      noChannels: "채널이 아직 없습니다"
+      noChannels: "채널이 아직 없습니다",
+      activity: "활동",
+      activityTotal: "지난 {{weeks}}주 동안 노트 {{count}}개 작성",
+      activityCell: "노트 {{count}}개",
+      less: "적음",
+      more: "많음",
+      blocks: "블록 통계",
+      blockValue: "{{label}}: 블록 {{count}}개",
+      otherBlocks: "기타",
+      noBlocks: "블록이 아직 없습니다.",
+      tasks: "할 일",
+      tasksDone: "{{total}}개 중 {{done}}개 완료",
+      noTasks: "할 일이 아직 없습니다."
     },
     explore: {
       searchPlaceholder: "공개 노트 검색…",

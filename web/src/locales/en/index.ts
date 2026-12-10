@@ -235,7 +235,22 @@ export default {
       showAll: "Show all ({{count}})",
       showLess: "Show less",
       workspacesAndChannels: "Workspaces & channels",
-      noChannels: "No channels yet"
+      noChannels: "No channels yet",
+      activity: "Activity",
+      activityTotal_one: "{{count}} note created in the last {{weeks}} weeks",
+      activityTotal_other: "{{count}} notes created in the last {{weeks}} weeks",
+      activityCell_one: "{{count}} note",
+      activityCell_other: "{{count}} notes",
+      less: "Less",
+      more: "More",
+      blocks: "Blocks",
+      blockValue_one: "{{label}}: {{count}} block",
+      blockValue_other: "{{label}}: {{count}} blocks",
+      otherBlocks: "Other",
+      noBlocks: "No blocks yet.",
+      tasks: "To-dos",
+      tasksDone: "{{done}} of {{total}} done",
+      noTasks: "No to-dos yet."
     },
     explore: {
       searchPlaceholder: "Search public notes…",

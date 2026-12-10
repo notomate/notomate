@@ -234,7 +234,19 @@ export default {
       showAll: "显示全部（{{count}}）",
       showLess: "收起",
       workspacesAndChannels: "工作区与频道",
-      noChannels: "暂无频道"
+      noChannels: "暂无频道",
+      activity: "活动",
+      activityTotal: "过去 {{weeks}} 周新增 {{count}} 条笔记",
+      activityCell: "{{count}} 条笔记",
+      less: "少",
+      more: "多",
+      blocks: "区块统计",
+      blockValue: "{{label}}：{{count}} 个区块",
+      otherBlocks: "其他",
+      noBlocks: "还没有区块。",
+      tasks: "待办事项",
+      tasksDone: "已完成 {{done}} / {{total}}",
+      noTasks: "还没有待办事项。"
     },
     explore: {
       searchPlaceholder: "搜索公开笔记…",

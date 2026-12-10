@@ -2,8 +2,8 @@ import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "re
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { Clock, Hash, Layers, Pin } from "lucide-react"
-import { getHome, type HomeWorkspace } from "@/api/home"
+import { Activity, BarChart3, Clock, Hash, Layers, ListTodo, Pin } from "lucide-react"
+import { getHome, getHomeStats, type HomeWorkspace } from "@/api/home"
 import { searchHome } from "@/api/search"
 import type { NoteData } from "@/api/note"
 import type { ChannelData } from "@/api/channel"
@@ -12,6 +12,8 @@ import LoadError from "@/components/loaderror/LoadError"
 import NoteList from "@/components/notecard/NoteList"
 import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
 import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
+import ActivityHeatmap, { HEATMAP_WEEKS } from "@/components/homestats/ActivityHeatmap"
+import { BlockKindBars, TaskMeter } from "@/components/homestats/BlockStats"
 
 const SEARCH_PAGE_SIZE = 20
 const PINNED_PREVIEW = 5
@@ -25,6 +27,12 @@ const Section = ({ icon: Icon, title, action, children }: { icon: typeof Clock, 
         </div>
         {children}
     </section>
+)
+
+const Card = ({ children }: { children: ReactNode }) => (
+    <div className="mx-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3">
+        {children}
+    </div>
 )
 
 const Empty = ({ children }: { children: ReactNode }) => (
@@ -100,6 +108,7 @@ const HomePage = () => {
     const [showAllPinned, setShowAllPinned] = useState(false)
 
     const home = useQuery({ queryKey: ["home"], queryFn: getHome, refetchOnMount: "always" })
+    const stats = useQuery({ queryKey: ["home-stats", HEATMAP_WEEKS], queryFn: () => getHomeStats(HEATMAP_WEEKS * 7), refetchOnMount: "always" })
 
     const results = useInfiniteQuery({
         queryKey: ["home-search", query],
@@ -169,7 +178,7 @@ const HomePage = () => {
                 ) : home.isError && !home.data ? (
                     <LoadError onRetry={() => home.refetch()} />
                 ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-6 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-6 items-start">
                         <div className="flex flex-col gap-6 min-w-0">
                             <Section
                                 icon={Pin}
@@ -190,9 +199,28 @@ const HomePage = () => {
                                     : <NoteList notes={home.data!.recent} {...listProps} />}
                             </Section>
                         </div>
-                        <Section icon={Hash} title={t("pages.home.workspacesAndChannels")}>
-                            {home.data && <WorkspaceChannels workspaces={home.data.workspaces} channels={home.data.channels} />}
-                        </Section>
+                        <div className="flex flex-col gap-6 min-w-0">
+                            <Section icon={Activity} title={t("pages.home.activity")}>
+                                <Card>
+                                    {stats.data ? <ActivityHeatmap activity={stats.data.activity} />
+                                        : stats.isError ? <LoadError onRetry={() => stats.refetch()} />
+                                        : <div className="h-[132px] animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />}
+                                </Card>
+                            </Section>
+                            {stats.data && (
+                                <>
+                                    <Section icon={BarChart3} title={t("pages.home.blocks")}>
+                                        <Card><BlockKindBars blocks={stats.data.blocks} /></Card>
+                                    </Section>
+                                    <Section icon={ListTodo} title={t("pages.home.tasks")}>
+                                        <Card><TaskMeter tasks={stats.data.tasks} /></Card>
+                                    </Section>
+                                </>
+                            )}
+                            <Section icon={Hash} title={t("pages.home.workspacesAndChannels")}>
+                                {home.data && <WorkspaceChannels workspaces={home.data.workspaces} channels={home.data.channels} />}
+                            </Section>
+                        </div>
                     </div>
                 )}
             </div>

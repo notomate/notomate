@@ -135,3 +135,17 @@ type TagCount struct {
 	Tag   string `json:"tag"`
 	Count int    `json:"count"`
 }
+
+// BlockCount is how many blocks of one node type, in how many notes, a set
+// of workspaces holds.
+type BlockCount struct {
+	Type   string `json:"type"`
+	Blocks int    `json:"blocks"`
+	Notes  int    `json:"notes"`
+}
+
+// TaskCount adds up the to-do items of a set of workspaces' notes.
+type TaskCount struct {
+	Open int `json:"open"`
+	Done int `json:"done"`
+}

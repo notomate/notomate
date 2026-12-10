@@ -72,7 +72,19 @@ export default {
       showAll: "Tout afficher ({{count}})",
       showLess: "Afficher moins",
       workspacesAndChannels: "Espaces de travail et canaux",
-      noChannels: "Aucun canal pour l’instant"
+      noChannels: "Aucun canal pour l’instant",
+      activity: "Activité",
+      activityTotal: "{{count}} notes créées ces {{weeks}} dernières semaines",
+      activityCell: "{{count}} notes",
+      less: "Moins",
+      more: "Plus",
+      blocks: "Blocs",
+      blockValue: "{{label}} : {{count}} blocs",
+      otherBlocks: "Autres",
+      noBlocks: "Aucun bloc pour l’instant.",
+      tasks: "Tâches",
+      tasksDone: "{{done}} sur {{total}} terminées",
+      noTasks: "Aucune tâche pour l’instant."
     },
     explore: {
       searchPlaceholder: "Rechercher des notes publiques…",

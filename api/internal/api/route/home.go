@@ -15,4 +15,5 @@ func RegisterHome(api *echo.Group, h handler.Handler, authMiddleware middlewares
 	g.Use(authMiddleware.ParseJWT())
 	g.GET("", h.GetHome)
 	g.GET("/search", h.SearchHome)
+	g.GET("/stats", h.GetHomeStats)
 }

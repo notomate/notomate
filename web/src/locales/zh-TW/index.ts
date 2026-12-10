@@ -235,7 +235,19 @@ export default {
       showAll: "顯示全部（{{count}}）",
       showLess: "收合",
       workspacesAndChannels: "工作區與頻道",
-      noChannels: "尚無頻道"
+      noChannels: "尚無頻道",
+      activity: "活動",
+      activityTotal: "過去 {{weeks}} 週新增 {{count}} 則筆記",
+      activityCell: "{{count}} 則筆記",
+      less: "少",
+      more: "多",
+      blocks: "區塊統計",
+      blockValue: "{{label}}：{{count}} 個區塊",
+      otherBlocks: "其他",
+      noBlocks: "還沒有區塊。",
+      tasks: "待辦事項",
+      tasksDone: "已完成 {{done}} / {{total}}",
+      noTasks: "還沒有待辦事項。"
     },
     explore: {
       searchPlaceholder: "搜尋公開筆記…",

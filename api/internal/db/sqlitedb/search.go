@@ -66,3 +66,11 @@ func (s SqliteDB) FindViewNotes(workspaceID, userID string, viewIDs []string) ([
 func (s SqliteDB) CountNoteComments(noteIDs []string) (map[string]int64, error) {
 	return db.CountNoteComments(s.getDB(), noteIDs)
 }
+
+func (s SqliteDB) CountBlocks(workspaceIDs []string, userID string) ([]model.BlockCount, error) {
+	return db.CountBlocks(s.getDB(), workspaceIDs, userID)
+}
+
+func (s SqliteDB) CountTasks(workspaceIDs []string, userID string) (model.TaskCount, error) {
+	return db.CountTasks(s.getDB(), workspaceIDs, userID)
+}

@@ -299,4 +299,24 @@ func SearchWorkspaces(t *testing.T, s db.DB) {
 			t.Errorf("%s: got %q, want wa-n,wb-n", name, got)
 		}
 	}
+
+	blocks, err := s.CountBlocks([]string{"wa", "wb"}, "u2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	notesWithTags := 0
+	for _, b := range blocks {
+		if b.Type == "tagsNode" {
+			notesWithTags = b.Notes
+		}
+	}
+	if notesWithTags != 2 {
+		t.Errorf("CountBlocks: tagsNode in %d notes, want 2 (got %+v)", notesWithTags, blocks)
+	}
+	if none, err := s.CountBlocks(nil, "u2"); err != nil || len(none) != 0 {
+		t.Errorf("CountBlocks without workspaces: %+v, %v", none, err)
+	}
+	if tasks, err := s.CountTasks([]string{"wa", "wb"}, "u2"); err != nil || tasks != (model.TaskCount{}) {
+		t.Errorf("CountTasks: %+v, %v", tasks, err)
+	}
 }

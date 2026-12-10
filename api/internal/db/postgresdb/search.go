@@ -66,3 +66,11 @@ func (s PostgresDB) FindViewNotes(workspaceID, userID string, viewIDs []string) 
 func (s PostgresDB) CountNoteComments(noteIDs []string) (map[string]int64, error) {
 	return db.CountNoteComments(s.getDB(), noteIDs)
 }
+
+func (s PostgresDB) CountBlocks(workspaceIDs []string, userID string) ([]model.BlockCount, error) {
+	return db.CountBlocks(s.getDB(), workspaceIDs, userID)
+}
+
+func (s PostgresDB) CountTasks(workspaceIDs []string, userID string) (model.TaskCount, error) {
+	return db.CountTasks(s.getDB(), workspaceIDs, userID)
+}

@@ -66,3 +66,11 @@ func (s MySQLDB) FindViewNotes(workspaceID, userID string, viewIDs []string) ([]
 func (s MySQLDB) CountNoteComments(noteIDs []string) (map[string]int64, error) {
 	return db.CountNoteComments(s.getDB(), noteIDs)
 }
+
+func (s MySQLDB) CountBlocks(workspaceIDs []string, userID string) ([]model.BlockCount, error) {
+	return db.CountBlocks(s.getDB(), workspaceIDs, userID)
+}
+
+func (s MySQLDB) CountTasks(workspaceIDs []string, userID string) (model.TaskCount, error) {
+	return db.CountTasks(s.getDB(), workspaceIDs, userID)
+}

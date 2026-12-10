@@ -72,7 +72,19 @@ export default {
       showAll: "عرض الكل ({{count}})",
       showLess: "عرض أقل",
       workspacesAndChannels: "مساحات العمل والقنوات",
-      noChannels: "لا توجد قنوات بعد"
+      noChannels: "لا توجد قنوات بعد",
+      activity: "النشاط",
+      activityTotal: "{{count}} ملاحظة أُنشئت خلال آخر {{weeks}} أسابيع",
+      activityCell: "{{count}} ملاحظة",
+      less: "أقل",
+      more: "أكثر",
+      blocks: "الكتل",
+      blockValue: "{{label}}: {{count}} كتلة",
+      otherBlocks: "أخرى",
+      noBlocks: "لا توجد كتل بعد.",
+      tasks: "المهام",
+      tasksDone: "تم إنجاز {{done}} من {{total}}",
+      noTasks: "لا توجد مهام بعد."
     },
     explore: {
       searchPlaceholder: "بحث في الملاحظات العامة…",

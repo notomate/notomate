@@ -2,6 +2,9 @@ package handler
 
 import (
 	"net/http"
+	"sort"
+	"strconv"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/notomate/notomate/internal/model"
@@ -126,4 +129,62 @@ func (h Handler) SearchHome(c echo.Context) error {
 		pending += n
 	}
 	return c.JSON(http.StatusOK, SearchNotesResponse{Notes: items, Pending: pending})
+}
+
+type HomeStatsResponse struct {
+	// Activity counts the notes created per local date, oldest first; days
+	// without notes are left out.
+	Activity []NoteCountByDateResponse `json:"activity"`
+	Blocks   []model.BlockCount        `json:"blocks"`
+	Tasks    model.TaskCount           `json:"tasks"`
+}
+
+// GetHomeStats gathers, across every workspace the user belongs to, the
+// notes created per day (days, default 365, and timezoneOffset in minutes
+// as for GetNoteCountsByDate), the blocks by type and the to-do items.
+func (h Handler) GetHomeStats(c echo.Context) error {
+	user := c.Get("user").(model.User)
+	days := 365
+	if v, err := strconv.Atoi(c.QueryParam("days")); err == nil && v > 0 && v <= 730 {
+		days = v
+	}
+	tzOffset := 0
+	if v, err := strconv.Atoi(c.QueryParam("timezoneOffset")); err == nil && v >= -720 && v <= 840 {
+		tzOffset = v
+	}
+
+	res := HomeStatsResponse{Activity: []NoteCountByDateResponse{}, Blocks: []model.BlockCount{}}
+	_, ids, err := h.memberWorkspaces(user.ID)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	if len(ids) == 0 {
+		return c.JSON(http.StatusOK, res)
+	}
+
+	start := time.Now().UTC().AddDate(0, 0, -days).Format(time.DateOnly)
+	perDate := map[string]int{}
+	for _, id := range ids {
+		counts, err := h.db.GetNoteCountsByDate(id, start, tzOffset)
+		if err != nil {
+			return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+		}
+		for date, n := range counts {
+			perDate[date] += n
+		}
+	}
+	for date, n := range perDate {
+		res.Activity = append(res.Activity, NoteCountByDateResponse{Date: date, Count: n})
+	}
+	sort.Slice(res.Activity, func(i, j int) bool { return res.Activity[i].Date < res.Activity[j].Date })
+
+	if blocks, err := h.db.CountBlocks(ids, user.ID); err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	} else if blocks != nil {
+		res.Blocks = blocks
+	}
+	if res.Tasks, err = h.db.CountTasks(ids, user.ID); err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	return c.JSON(http.StatusOK, res)
 }

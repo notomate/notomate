@@ -378,3 +378,35 @@ func FindTags(g *gorm.DB, workspaceID, userID, prefix string, limit int) ([]mode
 		Scan(&out).Error
 	return out, err
 }
+
+// CountBlocks counts, per node type, the blocks in the workspaces' notes the
+// user may see, most blocks first.
+func CountBlocks(g *gorm.DB, workspaceIDs []string, userID string) ([]model.BlockCount, error) {
+	var out []model.BlockCount
+	if len(workspaceIDs) == 0 {
+		return out, nil
+	}
+	q := g.Table("note_blocks b").
+		Select("b.type AS type, SUM(b.count) AS blocks, COUNT(*) AS notes").
+		Joins("JOIN notes n ON n.id = b.note_id").
+		Where("b.workspace_id IN ?", workspaceIDs)
+	q = visibleNote(q, "n", userID)
+	err := q.Group("b.type").Order("blocks DESC").Order("b.type").Scan(&out).Error
+	return out, err
+}
+
+// CountTasks adds up the open and done to-do items in the workspaces' notes
+// the user may see.
+func CountTasks(g *gorm.DB, workspaceIDs []string, userID string) (model.TaskCount, error) {
+	var out model.TaskCount
+	if len(workspaceIDs) == 0 {
+		return out, nil
+	}
+	q := g.Table("note_search s").
+		Select("COALESCE(SUM(s.tasks_open), 0) AS open, COALESCE(SUM(s.tasks_done), 0) AS done").
+		Joins("JOIN notes n ON n.id = s.note_id").
+		Where("s.workspace_id IN ?", workspaceIDs)
+	q = visibleNote(q, "n", userID)
+	err := q.Scan(&out).Error
+	return out, err
+}

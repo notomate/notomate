@@ -20,3 +20,17 @@ export const getHome = async (): Promise<HomeData> => {
   const response = await axios.get('/api/v1/home', { withCredentials: true });
   return response.data;
 };
+
+export interface HomeStats {
+  /** Notes created per local date (YYYY-MM-DD), oldest first; empty days left out. */
+  activity: { date: string; count: number }[];
+  /** Blocks per stored node type, in the notes the user may see. */
+  blocks: { type: string; blocks: number; notes: number }[];
+  tasks: { open: number; done: number };
+}
+
+export const getHomeStats = async (days: number): Promise<HomeStats> => {
+  const params = new URLSearchParams({ days: String(days), timezoneOffset: String(-new Date().getTimezoneOffset()) });
+  const response = await axios.get(`/api/v1/home/stats?${params}`, { withCredentials: true });
+  return response.data;
+};

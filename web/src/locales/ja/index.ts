@@ -72,7 +72,19 @@ export default {
       showAll: "すべて表示（{{count}}）",
       showLess: "折りたたむ",
       workspacesAndChannels: "ワークスペースとチャンネル",
-      noChannels: "チャンネルはまだありません"
+      noChannels: "チャンネルはまだありません",
+      activity: "アクティビティ",
+      activityTotal: "過去 {{weeks}} 週間に {{count}} 件のノートを作成",
+      activityCell: "{{count}} 件のノート",
+      less: "少",
+      more: "多",
+      blocks: "ブロック統計",
+      blockValue: "{{label}}：{{count}} ブロック",
+      otherBlocks: "その他",
+      noBlocks: "ブロックはまだありません。",
+      tasks: "ToDo",
+      tasksDone: "{{total}} 件中 {{done}} 件完了",
+      noTasks: "ToDo はまだありません。"
     },
     explore: {
       searchPlaceholder: "公開ノートを検索…",
