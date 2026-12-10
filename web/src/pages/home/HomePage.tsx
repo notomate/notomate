@@ -2,7 +2,7 @@ import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "re
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { Activity, BarChart3, Clock, Hash, Layers, ListTodo, Pin } from "lucide-react"
+import { Activity, BarChart3, Clock, Hash, Layers, ListTodo } from "lucide-react"
 import { getHome, getHomeStats, type HomeWorkspace } from "@/api/home"
 import { searchHome } from "@/api/search"
 import type { NoteData } from "@/api/note"
@@ -22,9 +22,6 @@ import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/notev
 
 const SEARCH_PAGE_SIZE = 20
 const PINNED_PREVIEW = 5
-
-/** Fewer blocks per card in the sideways rows, so a long note does not tower over its row. */
-const ROW_MAX_NODES = 4
 
 const Section = ({ icon: Icon, title, action, children }: { icon: typeof Clock, title: string, action?: ReactNode, children: ReactNode }) => (
     <section className="flex flex-col gap-2">
@@ -159,6 +156,12 @@ const HomePage = () => {
     const searchNotes = results.data?.pages.flatMap((p) => p.notes) ?? []
     const pending = results.data?.pages[0]?.pending ?? 0
     const pinned = home.data?.pinned ?? []
+    // Pinned notes first, then the recently edited ones that are not pinned.
+    const pinnedIds = new Set(pinned.map((n) => n.id))
+    const pinnedAndRecentNotes = [
+        ...(showAllPinned ? pinned : pinned.slice(0, PINNED_PREVIEW)),
+        ...(home.data?.recent ?? []).filter((n) => !pinnedIds.has(n.id)),
+    ]
 
     const searchControls = (floating?: boolean) => (
         <div className="flex items-center gap-2">
@@ -183,26 +186,19 @@ const HomePage = () => {
     const pinnedAndRecent = home.isError && !home.data ? (
         <LoadError onRetry={() => home.refetch()} />
     ) : (
-        <>
-            <Section
-                icon={Pin}
-                title={t("common.pinned")}
-                action={pinned.length > PINNED_PREVIEW && (
-                    <button onClick={() => setShowAllPinned((v) => !v)} className="text-xs font-normal text-muted-foreground hover:underline">
-                        {showAllPinned ? t("pages.home.showLess") : t("pages.home.showAll", { count: pinned.length })}
-                    </button>
-                )}
-            >
-                {home.isLoading ? <NoteListSkeleton count={2} rowOnWide />
-                    : pinned.length === 0 ? <Empty>{t("pages.home.noPinned")}</Empty>
-                    : <NoteList notes={showAllPinned ? pinned : pinned.slice(0, PINNED_PREVIEW)} {...listProps} maxNodes={ROW_MAX_NODES} rowOnWide />}
-            </Section>
-            <Section icon={Clock} title={t("pages.home.recent")}>
-                {home.isLoading ? <NoteListSkeleton count={3} rowOnWide />
-                    : home.data!.recent.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
-                    : <NoteList notes={home.data!.recent} {...listProps} maxNodes={ROW_MAX_NODES} rowOnWide />}
-            </Section>
-        </>
+        <Section
+            icon={Clock}
+            title={t("pages.home.pinnedAndRecent")}
+            action={pinned.length > PINNED_PREVIEW && (
+                <button onClick={() => setShowAllPinned((v) => !v)} className="text-xs font-normal text-muted-foreground hover:underline">
+                    {showAllPinned ? t("pages.home.showLess") : t("pages.home.showAllPinned", { count: pinned.length })}
+                </button>
+            )}
+        >
+            {home.isLoading ? <NoteListSkeleton count={4} masonryOnWide />
+                : pinnedAndRecentNotes.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
+                : <NoteList notes={pinnedAndRecentNotes} {...listProps} showPinned masonryOnWide />}
+        </Section>
     )
 
     const searchResults = (

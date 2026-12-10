@@ -1,11 +1,7 @@
 import { FC } from "react"
 import NoteCard from "./NoteCard"
 import { NoteData } from "@/api/note"
-import { cn } from "@/lib/utils"
-
-/** Classes that lay a list out as one row that scrolls sideways on wide screens. */
-export const WIDE_ROW_CLASS = "lg:flex-row lg:items-start lg:overflow-x-auto lg:snap-x lg:scroll-px-4 lg:pb-2"
-export const WIDE_ROW_ITEM_CLASS = "lg:w-72 lg:shrink-0 lg:snap-start"
+import { useIsLg } from "@/hooks/use-media-query"
 
 interface NoteListProps {
     notes: NoteData[]
@@ -18,32 +14,48 @@ interface NoteListProps {
     showActions?: boolean
     onCreatorClick?: (note: NoteData) => void
     getWorkspaceBadge?: (note: NoteData) => { name: string, linkTo?: string } | undefined
-    /** Lays the cards out in one sideways-scrolling row on wide screens. */
-    rowOnWide?: boolean
+    showPinned?: boolean
+    /** Lays the cards out in two masonry columns on wide screens. */
+    masonryOnWide?: boolean
 }
 
-const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = true, linkKind, workspaceId, commentsReadOnly, showActions, onCreatorClick, getWorkspaceBadge, rowOnWide }) => {
+/** Deals items into columns in turn, so reading across the columns follows the list's order. */
+const dealIntoColumns = <T,>(items: T[], count: number): T[][] =>
+    Array.from({ length: count }, (_, col) => items.filter((_, idx) => idx % count === col))
+
+const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = true, linkKind, workspaceId, commentsReadOnly, showActions, onCreatorClick, getWorkspaceBadge, showPinned, masonryOnWide }) => {
+    const isLg = useIsLg()
+    const renderCard = (note: NoteData, idx: number) => note ? (
+        <NoteCard
+            key={note.id || idx}
+            note={note}
+            linkTo={getLinkTo ? getLinkTo(note) : undefined}
+            showLink={showLink}
+            linkKind={linkKind}
+            maxNodes={maxNodes}
+            workspaceId={workspaceId}
+            commentsReadOnly={commentsReadOnly}
+            showActions={showActions}
+            onCreatorClick={onCreatorClick}
+            workspaceBadge={getWorkspaceBadge?.(note)}
+            showPinned={showPinned}
+        />
+    ) : null
+
+    if (masonryOnWide && isLg) {
+        return (
+            <div className="px-4 grid grid-cols-2 gap-2 items-start">
+                {dealIntoColumns(notes ?? [], 2).map((column, col) => (
+                    <div key={col} className="flex flex-col gap-2 min-w-0">
+                        {column.map(renderCard)}
+                    </div>
+                ))}
+            </div>
+        )
+    }
     return (
-        <div className={cn("px-4 flex flex-col gap-2", rowOnWide && WIDE_ROW_CLASS)}>
-            {notes?.map((note: NoteData, idx: number) => {
-                if (!note) return null
-                const card = (
-                    <NoteCard
-                        key={note.id || idx}
-                        note={note}
-                        linkTo={getLinkTo ? getLinkTo(note) : undefined}
-                        showLink={showLink}
-                        linkKind={linkKind}
-                        maxNodes={maxNodes}
-                        workspaceId={workspaceId}
-                        commentsReadOnly={commentsReadOnly}
-                        showActions={showActions}
-                        onCreatorClick={onCreatorClick}
-                        workspaceBadge={getWorkspaceBadge?.(note)}
-                    />
-                )
-                return rowOnWide ? <div key={note.id || idx} className={WIDE_ROW_ITEM_CLASS}>{card}</div> : card
-            })}
+        <div className="px-4 flex flex-col gap-2">
+            {notes?.map(renderCard)}
         </div>
     )
 }

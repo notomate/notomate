@@ -7,7 +7,7 @@ import Renderer from "@/components/renderer/Renderer"
 import Avatar from "@/components/avatar/Avatar"
 import NoteCardComments from "@/components/commentsidebar/NoteCardComments"
 import NoteCardMenu from "./NoteCardMenu"
-import { SquarePen, CornerDownRight, ArrowUpRight, Layers } from "lucide-react"
+import { SquarePen, CornerDownRight, ArrowUpRight, Layers, Pin } from "lucide-react"
 
 interface NoteCardProps {
     note: NoteData
@@ -25,14 +25,22 @@ interface NoteCardProps {
     onCreatorClick?: (note: NoteData) => void
     /** Names the note's workspace, for lists that mix workspaces (the home page). */
     workspaceBadge?: { name: string, linkTo?: string }
+    /** Marks a pinned note, for lists that mix pinned and unpinned notes. */
+    showPinned?: boolean
 }
 
-const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", maxNodes, parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showActions = false, onCreatorClick, workspaceBadge }) => {
+const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", maxNodes, parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showActions = false, onCreatorClick, workspaceBadge, showPinned }) => {
     const { t } = useTranslation()
     const commentsWorkspaceId = workspaceId || note.workspace_id
     return (
         <div className="relative bg-white dark:bg-neutral-800 border sm:shadow-sm dark:border-none rounded-lg flex flex-col gap-3 p-4">
             <>
+                {showPinned && note.pinned && (
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Pin size={12} className="shrink-0" />
+                        <span>{t("common.pinned")}</span>
+                    </div>
+                )}
                 {workspaceBadge && (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         <Layers size={12} className="shrink-0" />
