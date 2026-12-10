@@ -4,7 +4,7 @@ import { Toast } from './components/toast/Toast'
 import { useToastStore } from './stores/toast';
 import AppLayout from './components/applayout/AppLayout';
 import TopLevelPageLayout from './components/applayout/TopLevelPageLayout';
-import WorkspaceLoader from './components/workspaceloader/WorkspaceLoader';
+import RedirectIfSignedIn from './components/requireauth/RedirectIfSignedIn';
 import WorkspacePageLayout from './components/workspacepagelayout/WorkspacePageLayout';
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -77,13 +77,15 @@ function App() {
     <>
       <Suspense fallback={<FullPageLoader />}>
       <Routes location={location}>
-        <Route path='signin' element={<SignIn />}></Route>
-        <Route path='signup' element={<SignUp />}></Route>
+        <Route element={<RedirectIfSignedIn />}>
+          <Route path='signin' element={<SignIn />}></Route>
+          <Route path='signup' element={<SignUp />}></Route>
+        </Route>
         <Route path='oauth/authorize' element={<OAuthAuthorize />} />
         <Route path='/' element={<RequireAuth />}>
           <Route index element={<Navigate to="/home" replace />} />
           <Route path='/workspace-setup' element={<Setup />} />
-          <Route path='workspaces' element={<WorkspaceLoader />} />
+          <Route path='workspaces' element={<Navigate to="/home" replace />} />
         </Route>
         <Route element={<AppLayout />}>
           <Route element={<TopLevelPageLayout />}>

@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useState } from "react"
 import { Outlet, useLocation, useMatch } from "react-router-dom"
 import { useWorkspaceStore } from "@/stores/workspace"
 import { useCurrentUserStore } from "@/stores/current-user"
-import { setLastWorkspaceId } from "@/lib/recent-visits"
 import AppSidebar from "@/components/appsidebar/AppSidebar"
 
 interface AppLayoutContextValue {
@@ -30,10 +29,6 @@ const AppLayout = () => {
     useEffect(() => {
         if (user && !isFetched) fetchWorkspaces()
     }, [user])
-
-    useEffect(() => {
-        if (workspaceId) setLastWorkspaceId(workspaceId)
-    }, [workspaceId])
 
     // Close the mobile sidebar after any navigation.
     useEffect(() => {
