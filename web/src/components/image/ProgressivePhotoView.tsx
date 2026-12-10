@@ -75,6 +75,13 @@ const ProgressivePhotoView = ({ src, width, height, children }: ProgressivePhoto
     // The viewer needs the size up front to lay out a custom render.
     if (!dims || screenSrc === src) return <PhotoView src={screenSrc}>{children}</PhotoView>
 
+    // A custom render skips the viewer's fit-to-screen step: the size given is
+    // the size at scale 1, which is also the smallest it can be zoomed out to.
+    // Pass the size fitted to the viewport, never enlarged past the original.
+    const fit = Math.min(1, window.innerWidth / dims.width, window.innerHeight / dims.height)
+    const fitWidth = Math.round(dims.width * fit)
+    const fitHeight = Math.round(dims.height * fit)
+
     const onClick = (e: MouseEvent<HTMLElement>) => {
         // Reuse the thumbnail as the first step when it has finished loading.
         const img = e.currentTarget.querySelector("img")
@@ -84,8 +91,8 @@ const ProgressivePhotoView = ({ src, width, height, children }: ProgressivePhoto
 
     return (
         <PhotoView
-            width={dims.width}
-            height={dims.height}
+            width={fitWidth}
+            height={fitHeight}
             render={({ attrs, scale }) => (
                 <ViewerImage
                     attrs={attrs}
