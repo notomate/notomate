@@ -23,6 +23,9 @@ import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/notev
 const SEARCH_PAGE_SIZE = 20
 const PINNED_PREVIEW = 5
 
+/** Fewer blocks per card in the sideways rows, so a long note does not tower over its row. */
+const ROW_MAX_NODES = 4
+
 const Section = ({ icon: Icon, title, action, children }: { icon: typeof Clock, title: string, action?: ReactNode, children: ReactNode }) => (
     <section className="flex flex-col gap-2">
         <div className="px-4 flex items-center gap-2 text-gray-700 dark:text-gray-200">
@@ -190,14 +193,14 @@ const HomePage = () => {
                     </button>
                 )}
             >
-                {home.isLoading ? <NoteListSkeleton count={2} />
+                {home.isLoading ? <NoteListSkeleton count={2} rowOnWide />
                     : pinned.length === 0 ? <Empty>{t("pages.home.noPinned")}</Empty>
-                    : <NoteList notes={showAllPinned ? pinned : pinned.slice(0, PINNED_PREVIEW)} {...listProps} />}
+                    : <NoteList notes={showAllPinned ? pinned : pinned.slice(0, PINNED_PREVIEW)} {...listProps} maxNodes={ROW_MAX_NODES} rowOnWide />}
             </Section>
             <Section icon={Clock} title={t("pages.home.recent")}>
-                {home.isLoading ? <NoteListSkeleton count={3} />
+                {home.isLoading ? <NoteListSkeleton count={3} rowOnWide />
                     : home.data!.recent.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
-                    : <NoteList notes={home.data!.recent} {...listProps} />}
+                    : <NoteList notes={home.data!.recent} {...listProps} maxNodes={ROW_MAX_NODES} rowOnWide />}
             </Section>
         </>
     )
