@@ -310,7 +310,6 @@ const WorkspaceNotes = () => {
                     <NoteList
                         notes={notes}
                         getLinkTo={(note) => `/workspaces/${currentWorkspaceId}/notes/${note.id}`}
-                        maxNodes={100}
                         workspaceId={currentWorkspaceId}
                         showActions
                         onCreatorClick={(note) => {

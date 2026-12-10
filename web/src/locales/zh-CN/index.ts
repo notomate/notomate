@@ -457,8 +457,6 @@ export default {
     workspace: "工作区",
     public: "公开",
     copy: "复制",
-    showMore: "显示更多",
-    showLess: "显示较少",
     download: "下载",
     back: "返回",
     moveForward: "向前移动",

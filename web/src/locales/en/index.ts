@@ -461,8 +461,6 @@ export default {
     workspace: "Workspace",
     public: "Public",
     copy: "Copy",
-    showMore: "Show more",
-    showLess: "Show less",
     download: "Download",
     back: "Back",
     moveForward: "Move Forward",

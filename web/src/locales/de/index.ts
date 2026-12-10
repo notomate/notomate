@@ -291,8 +291,6 @@ export default {
     workspace: "Arbeitsbereich",
     public: "Öffentlich",
     copy: "Kopieren",
-    showMore: "Mehr anzeigen",
-    showLess: "Weniger anzeigen",
     download: "Herunterladen",
     back: "Zurück",
     moveForward: "Vorwärts bewegen",

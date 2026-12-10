@@ -458,8 +458,6 @@ export default {
     workspace: "工作區可見",
     public: "公開",
     copy: "複製",
-    showMore: "顯示更多",
-    showLess: "顯示較少",
     download: "下載",
     back: "返回",
     moveForward: "向前移動",

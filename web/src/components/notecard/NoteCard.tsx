@@ -15,7 +15,6 @@ interface NoteCardProps {
     showLink?: boolean
     /** Whether the link edits the note or just opens it on its own page. */
     linkKind?: "edit" | "open"
-    maxNodes?: number
     parentNoteTitle?: string
     parentNoteLinkTo?: string
     workspaceId?: string
@@ -29,7 +28,7 @@ interface NoteCardProps {
     showPinned?: boolean
 }
 
-const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", maxNodes, parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showActions = false, onCreatorClick, workspaceBadge, showPinned }) => {
+const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showActions = false, onCreatorClick, workspaceBadge, showPinned }) => {
     const { t } = useTranslation()
     const commentsWorkspaceId = workspaceId || note.workspace_id
     return (
@@ -100,7 +99,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                 </div>
                 <div className="break-all w-full flex flex-col m-auto overflow-auto">
                     {note.content && (
-                        <Renderer content={note.content} maxNodes={maxNodes} workspaceId={note.workspace_id} />
+                        <Renderer content={note.content} workspaceId={note.workspace_id} />
                     )}
                 </div>
                 {commentsWorkspaceId && note.id && (

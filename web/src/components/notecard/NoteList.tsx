@@ -7,7 +7,6 @@ interface NoteListProps {
     getLinkTo?: (note: NoteData) => string
     showLink?: boolean
     linkKind?: "edit" | "open"
-    maxNodes?: number
     workspaceId?: string
     commentsReadOnly?: boolean
     showActions?: boolean
@@ -16,7 +15,7 @@ interface NoteListProps {
     showPinned?: boolean
 }
 
-const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = true, linkKind, workspaceId, commentsReadOnly, showActions, onCreatorClick, getWorkspaceBadge, showPinned }) => {
+const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, showLink = true, linkKind, workspaceId, commentsReadOnly, showActions, onCreatorClick, getWorkspaceBadge, showPinned }) => {
     const renderCard = (note: NoteData, idx: number) => note ? (
         <NoteCard
             key={note.id || idx}
@@ -24,7 +23,6 @@ const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = tr
             linkTo={getLinkTo ? getLinkTo(note) : undefined}
             showLink={showLink}
             linkKind={linkKind}
-            maxNodes={maxNodes}
             workspaceId={workspaceId}
             commentsReadOnly={commentsReadOnly}
             showActions={showActions}

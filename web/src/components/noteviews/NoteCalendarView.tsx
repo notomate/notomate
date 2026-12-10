@@ -93,7 +93,7 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
                         <div className="text-center text-muted-foreground py-10 text-sm">{t("noteViews.noEvents")}</div>
                     ) : (
                         <div>
-                            <NoteList notes={listed} getLinkTo={getLinkTo} maxNodes={40} {...listProps} />
+                            <NoteList notes={listed} getLinkTo={getLinkTo} {...listProps} />
                         </div>
                     )}
                 </section>

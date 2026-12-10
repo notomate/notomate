@@ -291,8 +291,6 @@ export default {
     workspace: "ワークスペース",
     public: "公開",
     copy: "コピー",
-    showMore: "詳細を表示",
-    showLess: "詳細を非表示",
     download: "ダウンロード",
     back: "戻る",
     moveForward: "前に移動",

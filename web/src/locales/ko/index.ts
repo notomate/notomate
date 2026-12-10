@@ -291,8 +291,6 @@ export default {
     workspace: "워크스페이스",
     public: "공개",
     copy: "복사",
-    showMore: "더 보기",
-    showLess: "숨기기",
     download: "다운로드",
     back: "뒤로",
     moveForward: "앞으로 이동",

@@ -291,8 +291,6 @@ export default {
     workspace: "Рабочее пространство",
     public: "Публичная",
     copy: "Копировать",
-    showMore: "Показать ещё",
-    showLess: "Показать меньше",
     download: "Загрузить",
     back: "Назад",
     moveForward: "Переместить вперед",

@@ -612,13 +612,11 @@ interface Node {
 
 interface RendererProps {
     content: string
-    maxNodes?: number
     workspaceId?: string
 }
 
-const Renderer: React.FC<RendererProps> = ({ content, maxNodes, workspaceId: workspaceIdProp }) => {
+const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdProp }) => {
     const { t } = useTranslation()
-    const [isExpanded, setIsExpanded] = useState(false)
 
     let json: Node
     try {
@@ -874,12 +872,7 @@ const Renderer: React.FC<RendererProps> = ({ content, maxNodes, workspaceId: wor
         while (end > 0 && nodes[end - 1].type === 'paragraph' && !nodes[end - 1].content) end--
         return nodes.slice(0, end)
     }
-    const allNodes = trimTrailingEmptyParagraphs(json.content || [])
-    const hasLimit = maxNodes && maxNodes > 0
-    const shouldLimit = hasLimit && !isExpanded
-    const nodesToRender = trimTrailingEmptyParagraphs(shouldLimit ? allNodes.slice(0, maxNodes) : allNodes)
-    const hasHiddenNodes = shouldLimit && allNodes.length > maxNodes
-    const showCollapseButton = isExpanded && hasLimit
+    const nodesToRender = trimTrailingEmptyParagraphs(json.content || [])
 
     const photoCloseRef = useRef<((evt?: React.MouseEvent | React.TouchEvent) => void) | null>(null)
     const closedByPopStateRef = useRef(false)
@@ -912,22 +905,6 @@ const Renderer: React.FC<RendererProps> = ({ content, maxNodes, workspaceId: wor
         >
             <div className='note-renderer prose prose-sm sm:prose-base lg:prose-lg xl:prose-2xl max-w-full overflow-x-auto text-neutral-800 dark:text-muted-foreground'>
                 {nodesToRender.map((node, idx) => renderNode(node, idx))}
-                {hasHiddenNodes && (
-                    <button
-                        onClick={() => setIsExpanded(true)}
-                        className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
-                    >
-                        {t('actions.showMore')}
-                    </button>
-                )}
-                {showCollapseButton && (
-                    <button
-                        onClick={() => setIsExpanded(false)}
-                        className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
-                    >
-                        {t('actions.showLess')}
-                    </button>
-                )}
             </div>
         </PhotoProvider>
     )

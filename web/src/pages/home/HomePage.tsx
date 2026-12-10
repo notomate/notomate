@@ -147,7 +147,7 @@ const HomePage = () => {
     }, [results])
 
     const noteLink = (note: NoteData) => `/workspaces/${note.workspace_id}/notes/${note.id}`
-    const listProps = { getLinkTo: noteLink, maxNodes: 8 }
+    const listProps = { getLinkTo: noteLink }
 
     if (home.data && home.data.workspaces.length === 0) {
         return <Navigate to="/workspace-setup" replace />

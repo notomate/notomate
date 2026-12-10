@@ -148,7 +148,6 @@ const ExplorePage: React.FC = () => {
                                 getLinkTo={(note) => `/explore/notes/${note.id}`}
                                 linkKind="open"
                                 commentsReadOnly
-                                maxNodes={15}
                                 onCreatorClick={(note) => {
                                     setCreator({ id: note.created_by_id!, name: note.created_by ?? '', avatarUrl: note.created_by_avatar_url });
                                     scrollRef.current?.scrollTo({ top: 0 });
