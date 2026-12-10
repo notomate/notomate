@@ -7,6 +7,7 @@ import { getHome, getHomeStats, type HomeWorkspace } from "@/api/home"
 import { searchHome } from "@/api/search"
 import type { NoteData } from "@/api/note"
 import type { ChannelData } from "@/api/channel"
+import { cn } from "@/lib/utils"
 import useDocumentTitle from "@/hooks/use-document-title"
 import LoadError from "@/components/loaderror/LoadError"
 import NoteList from "@/components/notecard/NoteList"
@@ -145,15 +146,8 @@ const HomePage = () => {
         }
     }, [results])
 
-    const workspaceNames = useMemo(
-        () => new Map((home.data?.workspaces ?? []).map((w) => [w.id, w.name])),
-        [home.data?.workspaces]
-    )
     const noteLink = (note: NoteData) => `/workspaces/${note.workspace_id}/notes/${note.id}`
-    const badge = (note: NoteData) => note.workspace_id
-        ? { name: workspaceNames.get(note.workspace_id) ?? "", linkTo: `/workspaces/${note.workspace_id}` }
-        : undefined
-    const listProps = { getLinkTo: noteLink, getWorkspaceBadge: badge, maxNodes: 8 }
+    const listProps = { getLinkTo: noteLink, maxNodes: 8 }
 
     if (home.data && home.data.workspaces.length === 0) {
         return <Navigate to="/workspace-setup" replace />
@@ -177,7 +171,6 @@ const HomePage = () => {
                     queryKey={["home-map", query]}
                     fetchNotes={(bbox) => searchHome({ query, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                     getLinkTo={noteLink}
-                    listProps={{ getWorkspaceBadge: badge }}
                     controls={searchControls(true)}
                 />
             </div>
@@ -234,7 +227,7 @@ const HomePage = () => {
         <div ref={scrollRef} className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
             <div className="w-full max-w-6xl mx-auto pt-4 xl:pt-6 pb-8 flex flex-col gap-4">
                 <h1 className="hidden lg:block px-4 text-xl font-semibold text-gray-900 dark:text-gray-100">{t("menu.home")}</h1>
-                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-6 items-start">
+                <div className={cn("grid grid-cols-1 gap-6 items-start", view !== "calendar" && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
                     <div className="flex flex-col gap-6 min-w-0">
                         <div className="px-4">{searchControls()}</div>
                         {view === "calendar" ? (
@@ -243,12 +236,11 @@ const HomePage = () => {
                                     queryKey={["home-calendar", query]}
                                     fetchNotes={(range) => searchHome({ query, filters: range, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                                     getLinkTo={noteLink}
-                                    listProps={{ getWorkspaceBadge: badge }}
                                 />
                             </div>
                         ) : query ? searchResults : pinnedAndRecent}
                     </div>
-                    <div className="flex flex-col gap-6 min-w-0">
+                    {view !== "calendar" && <div className="flex flex-col gap-6 min-w-0">
                         <Section icon={Activity} title={t("pages.home.activity")}>
                             <Card>
                                 {stats.data ? <ActivityHeatmap activity={stats.data.activity} />
@@ -269,7 +261,7 @@ const HomePage = () => {
                         <Section icon={Hash} title={t("pages.home.workspacesAndChannels")}>
                             {home.data && <WorkspaceChannels workspaces={home.data.workspaces} channels={home.data.channels} />}
                         </Section>
-                    </div>
+                    </div>}
                 </div>
             </div>
         </div>

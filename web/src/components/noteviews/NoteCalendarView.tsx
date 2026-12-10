@@ -62,7 +62,7 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
             {pending > 0 && (
                 <div className="mb-2 text-xs text-muted-foreground">{t("common.indexingNotice", { count: pending })}</div>
             )}
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+            <div className="flex flex-col gap-4">
                 <NoteCalendar
                     month={month}
                     onMonthChange={(m) => { setMonth(m); setSelectedDay(null) }}
@@ -71,8 +71,8 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
                     onSelectDay={setSelectedDay}
                     loading={isFetching}
                 />
-                <section className="-mx-4 lg:mx-0">
-                    <div className="px-4 lg:px-0 pb-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                <section className="-mx-4">
+                    <div className="px-4 pb-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                         <span className="font-medium">{listTitle}</span>
                         {selectedDay && (
                             <button
@@ -85,14 +85,14 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
                         )}
                     </div>
                     {notes.length >= VIEW_PAGE_SIZE && (
-                        <div className="px-4 lg:px-0 pb-2 text-xs text-muted-foreground">{t("noteViews.capped", { count: VIEW_PAGE_SIZE })}</div>
+                        <div className="px-4 pb-2 text-xs text-muted-foreground">{t("noteViews.capped", { count: VIEW_PAGE_SIZE })}</div>
                     )}
                     {isLoading ? (
                         <NoteListSkeleton count={3} />
                     ) : listed.length === 0 ? (
                         <div className="text-center text-muted-foreground py-10 text-sm">{t("noteViews.noEvents")}</div>
                     ) : (
-                        <div className="lg:-mx-4">
+                        <div>
                             <NoteList notes={listed} getLinkTo={getLinkTo} maxNodes={40} {...listProps} />
                         </div>
                     )}
