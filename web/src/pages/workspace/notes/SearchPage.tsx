@@ -51,6 +51,9 @@ const TagChip = ({ tag, onRemove }: { tag: string; onRemove: () => void }) => {
  * as a list, calendar or map, like Explore. The view, search and filters are kept
  * in the URL, so going back from a note returns to the same list.
  */
+/** Marks the history entry of a view switch made on the page itself. */
+const IN_PAGE_VIEW_SWITCH = "inPageViewSwitch"
+
 const WorkspaceNotes = () => {
     const { t } = useTranslation()
     const currentWorkspaceId = useCurrentWorkspaceId()
@@ -81,12 +84,15 @@ const WorkspaceNotes = () => {
     }, [view, debouncedQuery, creatorId, tags, pinnedOnly, filters])
 
     // Only when the state changes: SearchPage remounts this on outside navigation.
+    // A view switch adds a history entry, so Back returns to the previous view;
+    // its state tells SearchPage not to remount. Other changes replace the entry.
     const writtenUrl = useRef(searchParams.toString())
     useEffect(() => {
         if (url === writtenUrl.current) return
+        const viewChanged = parseNoteView(new URLSearchParams(writtenUrl.current).get("view")) !== view
         writtenUrl.current = url
-        setSearchParams(url, { replace: true })
-    }, [url, setSearchParams])
+        setSearchParams(url, viewChanged ? { state: { [IN_PAGE_VIEW_SWITCH]: true } } : { replace: true })
+    }, [url, view, setSearchParams])
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedQuery(query.trim()), 300)
@@ -324,15 +330,22 @@ const WorkspaceNotes = () => {
 
 /**
  * Starts over from the URL on every navigation to this page (another workspace, a
- * link, back or forward). WorkspaceNotes' own URL updates replace the entry and don't.
+ * link, back or forward). WorkspaceNotes' own URL updates don't: they replace the
+ * entry, or push one marked as an in-page view switch.
  */
 const SearchPage = () => {
     const workspaceId = useCurrentWorkspaceId()
-    const { key } = useLocation()
+    const { key, state } = useLocation()
     const navigationType = useNavigationType()
-    const [entryKey, setEntryKey] = useState(key)
-    if (navigationType !== "REPLACE" && key !== entryKey) setEntryKey(key)
-    return <WorkspaceNotes key={`${workspaceId}:${entryKey}`} />
+    const [seenKey, setSeenKey] = useState(key)
+    const [mountKey, setMountKey] = useState(key)
+    if (key !== seenKey) {
+        setSeenKey(key)
+        const ownUpdate = navigationType === "REPLACE" ||
+            (navigationType === "PUSH" && (state as Record<string, unknown> | null)?.[IN_PAGE_VIEW_SWITCH] === true)
+        if (!ownUpdate) setMountKey(key)
+    }
+    return <WorkspaceNotes key={`${workspaceId}:${mountKey}`} />
 }
 
 export default SearchPage
