@@ -186,19 +186,18 @@ const HomePage = () => {
     const pinnedAndRecent = home.isError && !home.data ? (
         <LoadError onRetry={() => home.refetch()} />
     ) : (
-        <Section
-            icon={Clock}
-            title={t("pages.home.pinnedAndRecent")}
-            action={pinned.length > PINNED_PREVIEW && (
-                <button onClick={() => setShowAllPinned((v) => !v)} className="text-xs font-normal text-muted-foreground hover:underline">
-                    {showAllPinned ? t("pages.home.showLess") : t("pages.home.showAllPinned", { count: pinned.length })}
-                </button>
+        <div className="flex flex-col gap-2">
+            {pinned.length > PINNED_PREVIEW && (
+                <div className="px-4 flex justify-end">
+                    <button onClick={() => setShowAllPinned((v) => !v)} className="text-xs text-muted-foreground hover:underline">
+                        {showAllPinned ? t("pages.home.showLess") : t("pages.home.showAllPinned", { count: pinned.length })}
+                    </button>
+                </div>
             )}
-        >
             {home.isLoading ? <NoteListSkeleton count={4} masonryOnWide />
                 : pinnedAndRecentNotes.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
                 : <NoteList notes={pinnedAndRecentNotes} {...listProps} showPinned masonryOnWide />}
-        </Section>
+        </div>
     )
 
     const searchResults = (

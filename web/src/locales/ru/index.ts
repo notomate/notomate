@@ -68,7 +68,6 @@ export default {
       noSearchResults: "Нет заметок, соответствующих запросу.",
       recent: "Недавно изменённые",
       noRecent: "Пока нет изменённых заметок.",
-      pinnedAndRecent: "Закреплённые и недавно изменённые",
       showAllPinned: "Показать все закреплённые ({{count}})",
       showLess: "Свернуть",
       workspacesAndChannels: "Рабочие пространства и каналы",

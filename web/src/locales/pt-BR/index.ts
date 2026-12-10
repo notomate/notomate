@@ -68,7 +68,6 @@ export default {
       noSearchResults: "Nenhuma nota corresponde à sua pesquisa.",
       recent: "Editadas recentemente",
       noRecent: "Nenhuma nota editada ainda.",
-      pinnedAndRecent: "Fixadas e editadas recentemente",
       showAllPinned: "Mostrar todas as fixadas ({{count}})",
       showLess: "Mostrar menos",
       workspacesAndChannels: "Espaços de trabalho e canais",

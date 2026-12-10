@@ -68,7 +68,6 @@ export default {
       noSearchResults: "Keine Notizen entsprechen deiner Suche.",
       recent: "Zuletzt bearbeitet",
       noRecent: "Noch keine bearbeiteten Notizen.",
-      pinnedAndRecent: "Angeheftet & zuletzt bearbeitet",
       showAllPinned: "Alle angehefteten anzeigen ({{count}})",
       showLess: "Weniger anzeigen",
       workspacesAndChannels: "Arbeitsbereiche & Kanäle",
