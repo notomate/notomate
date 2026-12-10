@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "بحث / إضافة مساحة عمل"
   },
   menu: {
+    home: "الرئيسية",
     workspaces: "مساحات العمل",
     newWorkspace: "مساحة عمل جديدة",
     notes: "الملاحظات",
@@ -60,6 +61,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "هل لديك حساب بالفعل؟"
+    },
+    home: {
+      searchPlaceholder: "ابحث في جميع مساحات العمل…",
+      searchResults: "نتائج البحث",
+      noSearchResults: "لا توجد ملاحظات تطابق بحثك.",
+      recent: "المعدّلة مؤخرًا",
+      noRecent: "لا توجد ملاحظات معدّلة بعد.",
+      noPinned: "لا توجد ملاحظات مثبّتة.",
+      showAll: "عرض الكل ({{count}})",
+      showLess: "عرض أقل",
+      workspacesAndChannels: "مساحات العمل والقنوات",
+      noChannels: "لا توجد قنوات بعد"
     },
     explore: {
       searchPlaceholder: "بحث في الملاحظات العامة…",

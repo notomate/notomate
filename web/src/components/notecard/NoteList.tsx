@@ -12,9 +12,10 @@ interface NoteListProps {
     commentsReadOnly?: boolean
     showActions?: boolean
     onCreatorClick?: (note: NoteData) => void
+    getWorkspaceBadge?: (note: NoteData) => { name: string, linkTo?: string } | undefined
 }
 
-const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = true, linkKind, workspaceId, commentsReadOnly, showActions, onCreatorClick }) => {
+const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = true, linkKind, workspaceId, commentsReadOnly, showActions, onCreatorClick, getWorkspaceBadge }) => {
     return (
         <div className="px-4 flex flex-col gap-2">
             {notes?.map((note: NoteData, idx: number) => {
@@ -31,6 +32,7 @@ const NoteList: FC<NoteListProps> = ({ notes, getLinkTo, maxNodes, showLink = tr
                         commentsReadOnly={commentsReadOnly}
                         showActions={showActions}
                         onCreatorClick={onCreatorClick}
+                        workspaceBadge={getWorkspaceBadge?.(note)}
                     />
                 )
             })}

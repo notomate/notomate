@@ -1,7 +1,8 @@
 package model
 
 type ChannelFilter struct {
-	WorkspaceID string
+	WorkspaceID  string
+	WorkspaceIDs []string
 }
 
 type Channel struct {

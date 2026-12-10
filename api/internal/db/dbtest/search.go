@@ -265,3 +265,38 @@ func SearchIndex(t *testing.T, s db.DB) {
 		t.Fatalf("pending at the end: %d", pending)
 	}
 }
+
+// SearchWorkspaces checks that WorkspaceIDs limits a search, and its tag
+// filter, to those workspaces: the home page searches only the viewer's own.
+func SearchWorkspaces(t *testing.T, s db.DB) {
+	for _, ws := range []string{"wa", "wb", "wc"} {
+		if err := s.CreateWorkspace(model.Workspace{ID: ws, Name: ws}); err != nil {
+			t.Fatal(err)
+		}
+		n := model.Note{ID: ws + "-n", WorkspaceID: ws, Title: ws, Visibility: "public", CreatedBy: "u1",
+			Content:   noteContent([]string{"shared"}, 0, 0, "common words"),
+			CreatedAt: "2026-01-01T00:00:00Z", UpdatedAt: "2026-01-01T00:00:00Z"}
+		if err := s.CreateNote(n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	indexAll(t, s)
+
+	for name, f := range map[string]model.SearchFilter{
+		"all":   {},
+		"terms": {Terms: []string{"common"}},
+		"tags":  {Tags: []string{"shared"}},
+	} {
+		f.UserID = "u2"
+		f.WorkspaceIDs = []string{"wa", "wb"}
+		f.PageSize = 20
+		f.PageNumber = 1
+		notes, err := s.SearchNotes(f)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := ids(notes); got != "wa-n,wb-n" {
+			t.Errorf("%s: got %q, want wa-n,wb-n", name, got)
+		}
+	}
+}

@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "Suchen / Arbeitsbereich hinzufügen"
   },
   menu: {
+    home: "Start",
     workspaces: "Arbeitsbereiche",
     newWorkspace: "Neuer Arbeitsbereich",
     notes: "Notizen",
@@ -60,6 +61,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "Sie haben bereits ein Konto?"
+    },
+    home: {
+      searchPlaceholder: "Alle Arbeitsbereiche durchsuchen…",
+      searchResults: "Suchergebnisse",
+      noSearchResults: "Keine Notizen entsprechen deiner Suche.",
+      recent: "Zuletzt bearbeitet",
+      noRecent: "Noch keine bearbeiteten Notizen.",
+      noPinned: "Keine angehefteten Notizen.",
+      showAll: "Alle anzeigen ({{count}})",
+      showLess: "Weniger anzeigen",
+      workspacesAndChannels: "Arbeitsbereiche & Kanäle",
+      noChannels: "Noch keine Kanäle"
     },
     explore: {
       searchPlaceholder: "Öffentliche Notizen durchsuchen…",

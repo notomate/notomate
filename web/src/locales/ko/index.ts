@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "검색 / 워크스페이스 추가"
   },
   menu: {
+    home: "홈",
     workspaces: "워크스페이스",
     newWorkspace: "새 워크스페이스",
     notes: "노트",
@@ -60,6 +61,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "이미 계정이 있으신가요?"
+    },
+    home: {
+      searchPlaceholder: "모든 워크스페이스 검색…",
+      searchResults: "검색 결과",
+      noSearchResults: "검색과 일치하는 노트가 없습니다.",
+      recent: "최근 편집",
+      noRecent: "아직 편집한 노트가 없습니다.",
+      noPinned: "고정된 노트가 없습니다.",
+      showAll: "모두 보기 ({{count}})",
+      showLess: "접기",
+      workspacesAndChannels: "워크스페이스 및 채널",
+      noChannels: "채널이 아직 없습니다"
     },
     explore: {
       searchPlaceholder: "공개 노트 검색…",

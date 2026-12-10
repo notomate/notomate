@@ -7,7 +7,7 @@ import Renderer from "@/components/renderer/Renderer"
 import Avatar from "@/components/avatar/Avatar"
 import NoteCardComments from "@/components/commentsidebar/NoteCardComments"
 import NoteCardMenu from "./NoteCardMenu"
-import { SquarePen, CornerDownRight, ArrowUpRight } from "lucide-react"
+import { SquarePen, CornerDownRight, ArrowUpRight, Layers } from "lucide-react"
 
 interface NoteCardProps {
     note: NoteData
@@ -23,14 +23,28 @@ interface NoteCardProps {
     showActions?: boolean
     /** Makes the creator clickable, e.g. to filter a list by that creator. */
     onCreatorClick?: (note: NoteData) => void
+    /** Names the note's workspace, for lists that mix workspaces (the home page). */
+    workspaceBadge?: { name: string, linkTo?: string }
 }
 
-const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", maxNodes, parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showActions = false, onCreatorClick }) => {
+const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", maxNodes, parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showActions = false, onCreatorClick, workspaceBadge }) => {
     const { t } = useTranslation()
     const commentsWorkspaceId = workspaceId || note.workspace_id
     return (
         <div className="relative bg-white dark:bg-neutral-800 border sm:shadow-sm dark:border-none rounded-lg flex flex-col gap-3 p-4">
             <>
+                {workspaceBadge && (
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Layers size={12} className="shrink-0" />
+                        {workspaceBadge.linkTo ? (
+                            <Link to={workspaceBadge.linkTo} className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors truncate max-w-[240px]">
+                                {workspaceBadge.name}
+                            </Link>
+                        ) : (
+                            <span className="truncate max-w-[240px]">{workspaceBadge.name}</span>
+                        )}
+                    </div>
+                )}
                 {note.parent_id && (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         <CornerDownRight size={12} />

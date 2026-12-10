@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "Поиск / Добавить рабочее пространство"
   },
   menu: {
+    home: "Главная",
     workspaces: "Рабочие пространства",
     newWorkspace: "Новое рабочее пространство",
     notes: "Заметки",
@@ -60,6 +61,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "Уже есть учётная запись?"
+    },
+    home: {
+      searchPlaceholder: "Искать во всех рабочих пространствах…",
+      searchResults: "Результаты поиска",
+      noSearchResults: "Нет заметок, соответствующих запросу.",
+      recent: "Недавно изменённые",
+      noRecent: "Пока нет изменённых заметок.",
+      noPinned: "Нет закреплённых заметок.",
+      showAll: "Показать все ({{count}})",
+      showLess: "Свернуть",
+      workspacesAndChannels: "Рабочие пространства и каналы",
+      noChannels: "Каналов пока нет"
     },
     explore: {
       searchPlaceholder: "Поиск публичных заметок…",

@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "搜尋 / 新增工作區"
   },
   menu: {
+    home: "首頁",
     workspaces: "工作區",
     newWorkspace: "新增工作區",
     notes: "筆記",
@@ -223,6 +224,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "已有帳號?"
+    },
+    home: {
+      searchPlaceholder: "搜尋所有工作區…",
+      searchResults: "搜尋結果",
+      noSearchResults: "沒有符合搜尋的筆記。",
+      recent: "最近編輯",
+      noRecent: "還沒有編輯過的筆記。",
+      noPinned: "沒有釘選的筆記。",
+      showAll: "顯示全部（{{count}}）",
+      showLess: "收合",
+      workspacesAndChannels: "工作區與頻道",
+      noChannels: "尚無頻道"
     },
     explore: {
       searchPlaceholder: "搜尋公開筆記…",

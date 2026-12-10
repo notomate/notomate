@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "Search / Add Workspace"
   },
   menu: {
+    home: "Home",
     workspaces: "Workspaces",
     newWorkspace: "New workspace",
     notes: "Notes",
@@ -223,6 +224,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "Already have an account?"
+    },
+    home: {
+      searchPlaceholder: "Search all workspaces…",
+      searchResults: "Search results",
+      noSearchResults: "No notes match your search.",
+      recent: "Recently edited",
+      noRecent: "Nothing edited yet.",
+      noPinned: "No pinned notes.",
+      showAll: "Show all ({{count}})",
+      showLess: "Show less",
+      workspacesAndChannels: "Workspaces & channels",
+      noChannels: "No channels yet"
     },
     explore: {
       searchPlaceholder: "Search public notes…",

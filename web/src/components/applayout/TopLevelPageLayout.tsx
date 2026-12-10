@@ -5,13 +5,15 @@ import Loader from "@/components/loader/Loader"
 import MobileTopBar from "@/components/mobiletopbar/MobileTopBar"
 import { useAppLayout } from "@/components/applayout/AppLayout"
 
-/** Mobile top bar showing the page name, for pages outside a workspace (Explore, account settings). */
+/** Mobile top bar showing the page name, for pages outside a workspace (Home, Explore, account settings). */
 const TopLevelPageLayout = () => {
     const { onOpenSidebar } = useAppLayout()
     const { pathname } = useLocation()
     const { t } = useTranslation()
 
-    const title = pathname.startsWith("/explore")
+    const title = pathname.startsWith("/home")
+        ? t("menu.home")
+        : pathname.startsWith("/explore")
         ? t("menu.explore")
         : pathname.startsWith("/account")
             ? t("menu.settings")

@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "Pesquisar / Adicionar Workspace"
   },
   menu: {
+    home: "Início",
     workspaces: "Espaços de trabalho",
     newWorkspace: "Novo espaço de trabalho",
     notes: "Notas",
@@ -60,6 +61,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "Já tem uma conta?"
+    },
+    home: {
+      searchPlaceholder: "Pesquisar em todos os espaços de trabalho…",
+      searchResults: "Resultados da pesquisa",
+      noSearchResults: "Nenhuma nota corresponde à sua pesquisa.",
+      recent: "Editadas recentemente",
+      noRecent: "Nenhuma nota editada ainda.",
+      noPinned: "Nenhuma nota fixada.",
+      showAll: "Mostrar todas ({{count}})",
+      showLess: "Mostrar menos",
+      workspacesAndChannels: "Espaços de trabalho e canais",
+      noChannels: "Nenhum canal ainda"
     },
     explore: {
       searchPlaceholder: "Pesquisar notas públicas…",

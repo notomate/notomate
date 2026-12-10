@@ -18,6 +18,7 @@ import { LoaderCircle } from 'lucide-react';
 const SignIn = lazy(() => import('./pages/auth/SignInPage'));
 const SignUp = lazy(() => import('./pages/auth/SignUpPage'));
 const OAuthAuthorize = lazy(() => import('./pages/auth/OAuthAuthorizePage'));
+const HomePage = lazy(() => import('./pages/home/HomePage'));
 const ExplorePage = lazy(() => import('./pages/explore/ExplorePage'));
 const ExploreNotePage = lazy(() => import('./pages/explore/ExploreNotePage'));
 const NotFound = lazy(() => import('./pages/errors/NotFoundPage'));
@@ -80,7 +81,7 @@ function App() {
         <Route path='signup' element={<SignUp />}></Route>
         <Route path='oauth/authorize' element={<OAuthAuthorize />} />
         <Route path='/' element={<RequireAuth />}>
-          <Route index element={<Navigate to="/workspaces" replace />} />
+          <Route index element={<Navigate to="/home" replace />} />
           <Route path='/workspace-setup' element={<Setup />} />
           <Route path='workspaces' element={<WorkspaceLoader />} />
         </Route>
@@ -90,6 +91,7 @@ function App() {
               <Route path='notes/:noteId' element={<ExploreNotePage />} />
             </Route>
             <Route element={<RequireAuth />}>
+              <Route path='home' element={<HomePage />} />
               <Route path='account' element={<Navigate to="/account/account" replace />} />
               <Route path='account/:section' element={<AccountSettingsPage />} />
             </Route>

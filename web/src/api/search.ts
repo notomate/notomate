@@ -61,6 +61,12 @@ export const searchNotes = async (workspaceId: string, p: SearchNotesParams): Pr
   return response.data;
 };
 
+/** Every workspace the user belongs to, for the home page. */
+export const searchHome = async (p: SearchNotesParams): Promise<SearchNotesResult> => {
+  const response = await axios.get(`/api/v1/home/search?${searchParams(p)}`, { withCredentials: true });
+  return response.data;
+};
+
 export type PublicSearchParams = Omit<SearchNotesParams, 'pinned'>;
 
 /** Public root notes of every workspace, for Explore; `pending` is always 0. */

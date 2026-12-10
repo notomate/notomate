@@ -41,6 +41,9 @@ func (s SqliteDB) FindChannels(f model.ChannelFilter) ([]model.Channel, error) {
 	if f.WorkspaceID != "" {
 		query = query.Where("workspace_id = ?", f.WorkspaceID)
 	}
+	if len(f.WorkspaceIDs) > 0 {
+		query = query.Where("workspace_id IN ?", f.WorkspaceIDs)
+	}
 
 	err := query.Order("created_at ASC").Find(&channels).Error
 

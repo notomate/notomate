@@ -1,0 +1,203 @@
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Link, Navigate, useSearchParams } from "react-router-dom"
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
+import { Clock, Hash, Layers, Pin } from "lucide-react"
+import { getHome, type HomeWorkspace } from "@/api/home"
+import { searchHome } from "@/api/search"
+import type { NoteData } from "@/api/note"
+import type { ChannelData } from "@/api/channel"
+import useDocumentTitle from "@/hooks/use-document-title"
+import LoadError from "@/components/loaderror/LoadError"
+import NoteList from "@/components/notecard/NoteList"
+import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
+import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
+
+const SEARCH_PAGE_SIZE = 20
+const PINNED_PREVIEW = 5
+
+const Section = ({ icon: Icon, title, action, children }: { icon: typeof Clock, title: string, action?: ReactNode, children: ReactNode }) => (
+    <section className="flex flex-col gap-2">
+        <div className="px-4 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+            <Icon size={16} className="shrink-0 text-muted-foreground" />
+            <h2 className="truncate">{title}</h2>
+            {action && <div className="ms-auto shrink-0">{action}</div>}
+        </div>
+        {children}
+    </section>
+)
+
+const Empty = ({ children }: { children: ReactNode }) => (
+    <p className="px-4 py-6 text-center text-sm text-muted-foreground">{children}</p>
+)
+
+/** The workspaces with their channels, as shortcuts. */
+const WorkspaceChannels = ({ workspaces, channels }: { workspaces: HomeWorkspace[], channels: ChannelData[] }) => {
+    const { t } = useTranslation()
+    const byWorkspace = useMemo(() => {
+        const map = new Map<string, ChannelData[]>()
+        for (const c of channels) map.set(c.workspace_id, [...(map.get(c.workspace_id) ?? []), c])
+        return map
+    }, [channels])
+
+    return (
+        <div className="px-4 flex flex-col gap-2">
+            {workspaces.map((w) => {
+                const list = byWorkspace.get(w.id) ?? []
+                return (
+                    <div key={w.id} className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3">
+                        <Link to={`/workspaces/${w.id}`} className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate hover:underline">
+                            {w.name}
+                        </Link>
+                        {list.length === 0 ? (
+                            <Link to={`/workspaces/${w.id}/messaging`} className="mt-1 block text-xs text-muted-foreground hover:underline">
+                                {t("pages.home.noChannels")}
+                            </Link>
+                        ) : (
+                            <ul className="mt-1.5 flex flex-col">
+                                {list.map((c) => (
+                                    <li key={c.id}>
+                                        <Link
+                                            to={`/workspaces/${w.id}/messaging/${c.id}`}
+                                            className="flex items-center gap-1.5 -mx-1.5 px-1.5 py-1 rounded-md text-sm text-gray-700 dark:text-gray-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                                        >
+                                            <Hash size={14} className="shrink-0 text-muted-foreground" />
+                                            <span className="truncate">{c.name}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                )
+            })}
+        </div>
+    )
+}
+
+/**
+ * The home page: recent and pinned notes and the channels of every workspace
+ * the user belongs to, and a search across all of them.
+ */
+const HomePage = () => {
+    const { t } = useTranslation()
+    useDocumentTitle(t("menu.home"))
+    const scrollRef = useRef<HTMLDivElement | null>(null)
+    const observerRef = useRef<IntersectionObserver | null>(null)
+
+    // The keywords live in the URL so going back to the page keeps the search.
+    const [searchParams, setSearchParams] = useSearchParams()
+    const [search, setSearch] = useState(searchParams.get("q") ?? "")
+    const query = searchParams.get("q")?.trim() ?? ""
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            const q = search.trim()
+            if (q !== query) setSearchParams(q ? { q } : {}, { replace: true })
+        }, 300)
+        return () => clearTimeout(timer)
+    }, [search, query, setSearchParams])
+
+    const [showAllPinned, setShowAllPinned] = useState(false)
+
+    const home = useQuery({ queryKey: ["home"], queryFn: getHome, refetchOnMount: "always" })
+
+    const results = useInfiniteQuery({
+        queryKey: ["home-search", query],
+        queryFn: ({ pageParam }) => searchHome({ query, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
+        getNextPageParam: (last, all) => last.notes.length === SEARCH_PAGE_SIZE ? all.length + 1 : undefined,
+        initialPageParam: 1,
+        enabled: query !== "",
+        placeholderData: keepPreviousData,
+    })
+
+    const loadMoreRef = useCallback((node: HTMLDivElement | null) => {
+        observerRef.current?.disconnect()
+        if (node && results.hasNextPage && !results.isFetchingNextPage && !results.isPlaceholderData) {
+            observerRef.current = new IntersectionObserver(
+                (entries) => { if (entries[0].isIntersecting) results.fetchNextPage() },
+                { root: scrollRef.current, rootMargin: "200px", threshold: 0.1 }
+            )
+            observerRef.current.observe(node)
+        }
+    }, [results])
+
+    const workspaceNames = useMemo(
+        () => new Map((home.data?.workspaces ?? []).map((w) => [w.id, w.name])),
+        [home.data?.workspaces]
+    )
+    const noteLink = (note: NoteData) => `/workspaces/${note.workspace_id}/notes/${note.id}`
+    const badge = (note: NoteData) => note.workspace_id
+        ? { name: workspaceNames.get(note.workspace_id) ?? "", linkTo: `/workspaces/${note.workspace_id}` }
+        : undefined
+    const listProps = { getLinkTo: noteLink, getWorkspaceBadge: badge, maxNodes: 8 }
+
+    if (home.data && home.data.workspaces.length === 0) {
+        return <Navigate to="/workspace-setup" replace />
+    }
+
+    const searchNotes = results.data?.pages.flatMap((p) => p.notes) ?? []
+    const pending = results.data?.pages[0]?.pending ?? 0
+    const pinned = home.data?.pinned ?? []
+
+    return (
+        <div ref={scrollRef} className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
+            <div className="w-full max-w-6xl mx-auto pt-4 xl:pt-6 pb-8 flex flex-col gap-6">
+                <div className="px-4 flex flex-col gap-3">
+                    <h1 className="hidden lg:block text-xl font-semibold text-gray-900 dark:text-gray-100">{t("menu.home")}</h1>
+                    <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.home.searchPlaceholder")} />
+                </div>
+
+                {query ? (
+                    <Section icon={Layers} title={t("pages.home.searchResults")}>
+                        {pending > 0 && <p className="px-4 text-xs text-muted-foreground">{t("common.indexingNotice", { count: pending })}</p>}
+                        {results.isLoading ? (
+                            <NoteListSkeleton />
+                        ) : results.isError && !results.data ? (
+                            <LoadError onRetry={() => results.refetch()} />
+                        ) : searchNotes.length === 0 ? (
+                            <Empty>{t("pages.home.noSearchResults")}</Empty>
+                        ) : (
+                            <div className={`transition-opacity ${results.isPlaceholderData ? "opacity-50" : ""}`} aria-busy={results.isPlaceholderData}>
+                                <NoteList notes={searchNotes} {...listProps} />
+                                {results.isFetchNextPageError && !results.isFetchingNextPage
+                                    ? <LoadError onRetry={() => results.fetchNextPage()} />
+                                    : <div ref={loadMoreRef} className="h-2" />}
+                                {results.isFetchingNextPage && <NoteListSkeleton count={3} />}
+                            </div>
+                        )}
+                    </Section>
+                ) : home.isError && !home.data ? (
+                    <LoadError onRetry={() => home.refetch()} />
+                ) : (
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-6 items-start">
+                        <div className="flex flex-col gap-6 min-w-0">
+                            <Section
+                                icon={Pin}
+                                title={t("common.pinned")}
+                                action={pinned.length > PINNED_PREVIEW && (
+                                    <button onClick={() => setShowAllPinned((v) => !v)} className="text-xs font-normal text-muted-foreground hover:underline">
+                                        {showAllPinned ? t("pages.home.showLess") : t("pages.home.showAll", { count: pinned.length })}
+                                    </button>
+                                )}
+                            >
+                                {home.isLoading ? <NoteListSkeleton count={2} />
+                                    : pinned.length === 0 ? <Empty>{t("pages.home.noPinned")}</Empty>
+                                    : <NoteList notes={showAllPinned ? pinned : pinned.slice(0, PINNED_PREVIEW)} {...listProps} />}
+                            </Section>
+                            <Section icon={Clock} title={t("pages.home.recent")}>
+                                {home.isLoading ? <NoteListSkeleton count={3} />
+                                    : home.data!.recent.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
+                                    : <NoteList notes={home.data!.recent} {...listProps} />}
+                            </Section>
+                        </div>
+                        <Section icon={Hash} title={t("pages.home.workspacesAndChannels")}>
+                            {home.data && <WorkspaceChannels workspaces={home.data.workspaces} channels={home.data.channels} />}
+                        </Section>
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}
+
+export default HomePage

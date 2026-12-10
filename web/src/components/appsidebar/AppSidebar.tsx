@@ -1,5 +1,5 @@
 import { ReactNode, useState } from "react"
-import { PanelRight, Compass, Plus, type LucideIcon } from "lucide-react"
+import { PanelRight, Compass, House, Plus, type LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import UserMenu from "@/components/usermenu/UserMenu"
@@ -135,6 +135,11 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
             </div>
 
             <nav className="px-3 py-1 flex-1 overflow-auto">
+                {user && (
+                    <NavItem to="/home" icon={House} onClick={onClose} active={pathname.startsWith("/home")}>
+                        {t("menu.home")}
+                    </NavItem>
+                )}
                 <NavItem to="/explore" icon={Compass} onClick={onClose} active={pathname.startsWith("/explore")}>
                     {t("menu.explore")}
                 </NavItem>

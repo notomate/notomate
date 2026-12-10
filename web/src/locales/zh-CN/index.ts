@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "搜索/添加工作区"
   },
   menu: {
+    home: "首页",
     workspaces: "工作区",
     newWorkspace: "新建工作区",
     notes: "笔记",
@@ -222,6 +223,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "已有账户？"
+    },
+    home: {
+      searchPlaceholder: "搜索所有工作区…",
+      searchResults: "搜索结果",
+      noSearchResults: "没有符合搜索的笔记。",
+      recent: "最近编辑",
+      noRecent: "还没有编辑过的笔记。",
+      noPinned: "没有置顶的笔记。",
+      showAll: "显示全部（{{count}}）",
+      showLess: "收起",
+      workspacesAndChannels: "工作区与频道",
+      noChannels: "暂无频道"
     },
     explore: {
       searchPlaceholder: "搜索公开笔记…",

@@ -5,6 +5,7 @@ export default {
     searchWorkspace: "検索 / ワークスペースを追加"
   },
   menu: {
+    home: "ホーム",
     workspaces: "ワークスペース",
     newWorkspace: "新しいワークスペース",
     notes: "ノート",
@@ -60,6 +61,18 @@ export default {
     },
     signup: {
       "alreadyHaveAccount": "既にアカウントをお持ちですか？"
+    },
+    home: {
+      searchPlaceholder: "すべてのワークスペースを検索…",
+      searchResults: "検索結果",
+      noSearchResults: "検索に一致するノートはありません。",
+      recent: "最近の編集",
+      noRecent: "まだ編集されたノートはありません。",
+      noPinned: "ピン留めされたノートはありません。",
+      showAll: "すべて表示（{{count}}）",
+      showLess: "折りたたむ",
+      workspacesAndChannels: "ワークスペースとチャンネル",
+      noChannels: "チャンネルはまだありません"
     },
     explore: {
       searchPlaceholder: "公開ノートを検索…",

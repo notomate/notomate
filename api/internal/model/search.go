@@ -98,16 +98,19 @@ type BBox struct {
 
 type SearchFilter struct {
 	WorkspaceID string
-	UserID      string   // viewer; private notes of others are hidden
-	Terms       []string // normalized keywords, all must match
-	Tags        []string // normalized tags
-	MatchAnyTag bool     // default: a note must have every tag
-	BBox        *BBox
-	ParentID    string // "null" for root notes
-	PinnedOnly  bool
-	CreatedBy   string
-	SortBy      string // "updated_at" or "created_at" (default)
-	SortAsc     bool   // oldest first; newest first by default
+	// WorkspaceIDs limits the search to these workspaces, for the home page
+	// that searches every workspace the viewer belongs to.
+	WorkspaceIDs []string
+	UserID       string   // viewer; private notes of others are hidden
+	Terms        []string // normalized keywords, all must match
+	Tags         []string // normalized tags
+	MatchAnyTag  bool     // default: a note must have every tag
+	BBox         *BBox
+	ParentID     string // "null" for root notes
+	PinnedOnly   bool
+	CreatedBy    string
+	SortBy       string // "updated_at" or "created_at" (default)
+	SortAsc      bool   // oldest first; newest first by default
 	// BlockTypes, DateField, DateFrom and DateTo work as in NoteFilter, but
 	// block types are matched against the index.
 	BlockTypes []string

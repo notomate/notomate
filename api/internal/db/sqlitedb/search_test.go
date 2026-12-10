@@ -17,3 +17,7 @@ func TestFindNotes(t *testing.T) {
 func TestViewNotes(t *testing.T) {
 	dbtest.ViewNotes(t, newTestDB(t))
 }
+
+func TestSearchWorkspaces(t *testing.T) {
+	dbtest.SearchWorkspaces(t, newTestDB(t))
+}

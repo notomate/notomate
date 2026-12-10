@@ -211,6 +211,9 @@ func SearchNotes(g *gorm.DB, f model.SearchFilter) ([]model.Note, error) {
 	if f.WorkspaceID != "" {
 		q = q.Where("notes.workspace_id = ?", f.WorkspaceID)
 	}
+	if len(f.WorkspaceIDs) > 0 {
+		q = q.Where("notes.workspace_id IN ?", f.WorkspaceIDs)
+	}
 	q = visibleNote(q, "notes", f.UserID)
 
 	if len(f.Terms) > 0 {
@@ -224,6 +227,9 @@ func SearchNotes(g *gorm.DB, f model.SearchFilter) ([]model.Note, error) {
 		sub := g.Model(&model.NoteTag{}).Select("note_id").Where("tag_norm IN ?", f.Tags)
 		if f.WorkspaceID != "" {
 			sub = sub.Where("workspace_id = ?", f.WorkspaceID)
+		}
+		if len(f.WorkspaceIDs) > 0 {
+			sub = sub.Where("workspace_id IN ?", f.WorkspaceIDs)
 		}
 		sub = sub.Group("note_id")
 		if !f.MatchAnyTag {
