@@ -616,8 +616,6 @@ interface RendererProps {
 }
 
 const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdProp }) => {
-    const { t } = useTranslation()
-
     let json: Node
     try {
         json = JSON.parse(content)
