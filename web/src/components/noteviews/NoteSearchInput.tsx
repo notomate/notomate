@@ -7,11 +7,13 @@ interface NoteSearchInputProps {
     placeholder?: string
     /** Floating over a map: a shadow and roomier padding. */
     floating?: boolean
+    /** No border or fill, like the search box above a workspace's note list. */
+    plain?: boolean
     className?: string
 }
 
 /** Keyword box with a clear button, for the calendar and map views. */
-const NoteSearchInput = ({ value, onChange, placeholder, floating, className = "" }: NoteSearchInputProps) => {
+const NoteSearchInput = ({ value, onChange, placeholder, floating, plain, className = "" }: NoteSearchInputProps) => {
     const { t } = useTranslation()
     return (
         <div className={`relative ${className}`}>
@@ -21,7 +23,7 @@ const NoteSearchInput = ({ value, onChange, placeholder, floating, className = "
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder ?? t("placeholder.search")}
-                className={`w-full ps-9 pe-9 text-sm rounded-lg border bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 outline-none ${floating ? "py-2.5 shadow-md border-neutral-200 dark:border-neutral-700" : "py-2 border-neutral-200 dark:border-neutral-800"}`}
+                className={`w-full ps-9 pe-9 text-sm rounded-lg text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none ${plain ? "py-2.5 bg-transparent" : `border bg-white dark:bg-neutral-900 ${floating ? "py-2.5 shadow-md border-neutral-200 dark:border-neutral-700" : "py-2 border-neutral-200 dark:border-neutral-800"}`}`}
             />
             {value && (
                 <button
