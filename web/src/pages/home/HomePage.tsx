@@ -21,7 +21,6 @@ import NoteViewSwitch from "@/components/noteviews/NoteViewSwitch"
 import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/noteviews/note-views"
 
 const SEARCH_PAGE_SIZE = 20
-const PINNED_PREVIEW = 5
 
 const Section = ({ icon: Icon, title, action, children }: { icon: typeof Clock, title: string, action?: ReactNode, children: ReactNode }) => (
     <section className="flex flex-col gap-2">
@@ -121,8 +120,6 @@ const HomePage = () => {
         return () => clearTimeout(timer)
     }, [search, query, view, setParams])
 
-    const [showAllPinned, setShowAllPinned] = useState(false)
-
     const home = useQuery({ queryKey: ["home"], queryFn: getHome, refetchOnMount: "always" })
     const stats = useQuery({ queryKey: ["home-stats", HEATMAP_WEEKS], queryFn: () => getHomeStats(HEATMAP_WEEKS * 7), refetchOnMount: "always" })
 
@@ -159,7 +156,7 @@ const HomePage = () => {
     // Pinned notes first, then the recently edited ones that are not pinned.
     const pinnedIds = new Set(pinned.map((n) => n.id))
     const pinnedAndRecentNotes = [
-        ...(showAllPinned ? pinned : pinned.slice(0, PINNED_PREVIEW)),
+        ...pinned,
         ...(home.data?.recent ?? []).filter((n) => !pinnedIds.has(n.id)),
     ]
 
@@ -186,18 +183,9 @@ const HomePage = () => {
     const pinnedAndRecent = home.isError && !home.data ? (
         <LoadError onRetry={() => home.refetch()} />
     ) : (
-        <div className="flex flex-col gap-2">
-            {pinned.length > PINNED_PREVIEW && (
-                <div className="px-4 flex justify-end">
-                    <button onClick={() => setShowAllPinned((v) => !v)} className="text-xs text-muted-foreground hover:underline">
-                        {showAllPinned ? t("pages.home.showLess") : t("pages.home.showAllPinned", { count: pinned.length })}
-                    </button>
-                </div>
-            )}
-            {home.isLoading ? <NoteListSkeleton count={4} />
-                : pinnedAndRecentNotes.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
-                : <NoteList notes={pinnedAndRecentNotes} {...listProps} showPinned />}
-        </div>
+        home.isLoading ? <NoteListSkeleton count={4} />
+            : pinnedAndRecentNotes.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
+            : <NoteList notes={pinnedAndRecentNotes} {...listProps} showPinned />
     )
 
     const searchResults = (

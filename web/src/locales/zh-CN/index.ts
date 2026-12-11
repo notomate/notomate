@@ -230,8 +230,6 @@ export default {
       noSearchResults: "没有符合搜索的笔记。",
       recent: "最近编辑",
       noRecent: "还没有编辑过的笔记。",
-      showAllPinned: "显示全部置顶（{{count}}）",
-      showLess: "收起",
       workspacesAndChannels: "工作区与频道",
       noChannels: "暂无频道",
       activity: "活动",

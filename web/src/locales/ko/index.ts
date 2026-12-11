@@ -68,8 +68,6 @@ export default {
       noSearchResults: "검색과 일치하는 노트가 없습니다.",
       recent: "최근 편집",
       noRecent: "아직 편집한 노트가 없습니다.",
-      showAllPinned: "고정된 노트 모두 보기 ({{count}})",
-      showLess: "접기",
       workspacesAndChannels: "워크스페이스 및 채널",
       noChannels: "채널이 아직 없습니다",
       activity: "활동",

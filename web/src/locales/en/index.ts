@@ -231,8 +231,6 @@ export default {
       noSearchResults: "No notes match your search.",
       recent: "Recently edited",
       noRecent: "Nothing edited yet.",
-      showAllPinned: "Show all pinned ({{count}})",
-      showLess: "Show less",
       workspacesAndChannels: "Workspaces & channels",
       noChannels: "No channels yet",
       activity: "Activity",

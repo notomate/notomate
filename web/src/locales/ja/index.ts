@@ -68,8 +68,6 @@ export default {
       noSearchResults: "検索に一致するノートはありません。",
       recent: "最近の編集",
       noRecent: "まだ編集されたノートはありません。",
-      showAllPinned: "ピン留めをすべて表示（{{count}}）",
-      showLess: "折りたたむ",
       workspacesAndChannels: "ワークスペースとチャンネル",
       noChannels: "チャンネルはまだありません",
       activity: "アクティビティ",

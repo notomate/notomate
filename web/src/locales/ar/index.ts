@@ -68,8 +68,6 @@ export default {
       noSearchResults: "لا توجد ملاحظات تطابق بحثك.",
       recent: "المعدّلة مؤخرًا",
       noRecent: "لا توجد ملاحظات معدّلة بعد.",
-      showAllPinned: "عرض كل المثبّتة ({{count}})",
-      showLess: "عرض أقل",
       workspacesAndChannels: "مساحات العمل والقنوات",
       noChannels: "لا توجد قنوات بعد",
       activity: "النشاط",

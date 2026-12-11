@@ -231,8 +231,6 @@ export default {
       noSearchResults: "沒有符合搜尋的筆記。",
       recent: "最近編輯",
       noRecent: "還沒有編輯過的筆記。",
-      showAllPinned: "顯示全部釘選（{{count}}）",
-      showLess: "收合",
       workspacesAndChannels: "工作區與頻道",
       noChannels: "尚無頻道",
       activity: "活動",

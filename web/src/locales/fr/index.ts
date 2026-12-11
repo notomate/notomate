@@ -68,8 +68,6 @@ export default {
       noSearchResults: "Aucune note ne correspond à votre recherche.",
       recent: "Modifiées récemment",
       noRecent: "Aucune note modifiée pour l’instant.",
-      showAllPinned: "Afficher toutes les épinglées ({{count}})",
-      showLess: "Afficher moins",
       workspacesAndChannels: "Espaces de travail et canaux",
       noChannels: "Aucun canal pour l’instant",
       activity: "Activité",
