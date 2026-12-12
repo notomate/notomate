@@ -212,9 +212,9 @@ const HomePage = () => {
     return (
         <div ref={scrollRef} className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
             {/* Outside the calendar the notes column is as wide as a workspace's note list (600px). */}
-            <div className={cn("w-full mx-auto pt-4 xl:pt-6 pb-8 flex flex-col gap-2", view === "calendar" ? "max-w-6xl" : "max-w-[calc(600px+20rem+1.5rem)]")}>
+            <div className={cn("w-full mx-auto pt-4 xl:pt-6 pb-8 flex flex-col gap-2", view === "calendar" ? "max-w-6xl" : "max-w-[calc(600px+20rem)]")}>
                 <h1 className="hidden lg:block px-4 text-xl font-semibold text-gray-900 dark:text-gray-100">{t("menu.home")}</h1>
-                <div className={cn("grid grid-cols-1 gap-6 items-start", view !== "calendar" && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+                <div className={cn("grid grid-cols-1 gap-0 items-start", view !== "calendar" && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
                     <div className="flex flex-col min-w-0">
                         <div className="px-4 pb-2">{searchControls()}</div>
                         {view === "calendar" ? (
@@ -227,7 +227,7 @@ const HomePage = () => {
                             </div>
                         ) : query ? searchResults : pinnedAndRecent}
                     </div>
-                    {view !== "calendar" && <div className="flex flex-col gap-6 min-w-0">
+                    {view !== "calendar" && <div className="flex flex-col gap-2 min-w-0">
                         <Section icon={Activity} title={t("pages.home.activity")}>
                             <Card>
                                 {stats.data ? <ActivityHeatmap activity={stats.data.activity} />
