@@ -13,6 +13,7 @@ import (
 const (
 	homeRecentNotes = 12
 	homePinnedNotes = 50
+	homeTags        = 30
 )
 
 type HomeWorkspace struct {
@@ -24,7 +25,6 @@ type HomeResponse struct {
 	Workspaces []HomeWorkspace      `json:"workspaces"`
 	Recent     []SearchNoteResponse `json:"recent"`
 	Pinned     []SearchNoteResponse `json:"pinned"`
-	Channels   []model.Channel      `json:"channels"`
 }
 
 // memberWorkspaces lists the workspaces the user belongs to. The home
@@ -44,7 +44,7 @@ func (h Handler) memberWorkspaces(userID string) ([]model.Workspace, []string, e
 }
 
 // GetHome gathers, across every workspace the user belongs to, the notes
-// edited most recently, the pinned notes and the messaging channels.
+// edited most recently and the pinned notes.
 func (h Handler) GetHome(c echo.Context) error {
 	user := c.Get("user").(model.User)
 	workspaces, ids, err := h.memberWorkspaces(user.ID)
@@ -55,7 +55,6 @@ func (h Handler) GetHome(c echo.Context) error {
 		Workspaces: make([]HomeWorkspace, 0, len(workspaces)),
 		Recent:     []SearchNoteResponse{},
 		Pinned:     []SearchNoteResponse{},
-		Channels:   []model.Channel{},
 	}
 	if len(ids) == 0 {
 		return c.JSON(http.StatusOK, res)
@@ -82,13 +81,6 @@ func (h Handler) GetHome(c echo.Context) error {
 		}
 	}
 
-	channels, err := h.db.FindChannels(model.ChannelFilter{WorkspaceIDs: ids})
-	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
-	}
-	if channels != nil {
-		res.Channels = channels
-	}
 	return c.JSON(http.StatusOK, res)
 }
 
@@ -137,11 +129,14 @@ type HomeStatsResponse struct {
 	Activity []NoteCountByDateResponse `json:"activity"`
 	Blocks   []model.BlockCount        `json:"blocks"`
 	Tasks    model.TaskCount           `json:"tasks"`
+	// Tags are the most used ones, most used first.
+	Tags []model.TagCount `json:"tags"`
 }
 
 // GetHomeStats gathers, across every workspace the user belongs to, the
 // notes created per day (days, default 365, and timezoneOffset in minutes
-// as for GetNoteCountsByDate), the blocks by type and the to-do items.
+// as for GetNoteCountsByDate), the blocks by type, the to-do items and the
+// most used tags.
 func (h Handler) GetHomeStats(c echo.Context) error {
 	user := c.Get("user").(model.User)
 	days := 365
@@ -153,7 +148,7 @@ func (h Handler) GetHomeStats(c echo.Context) error {
 		tzOffset = v
 	}
 
-	res := HomeStatsResponse{Activity: []NoteCountByDateResponse{}, Blocks: []model.BlockCount{}}
+	res := HomeStatsResponse{Activity: []NoteCountByDateResponse{}, Blocks: []model.BlockCount{}, Tags: []model.TagCount{}}
 	_, ids, err := h.memberWorkspaces(user.ID)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
@@ -182,6 +177,11 @@ func (h Handler) GetHomeStats(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	} else if blocks != nil {
 		res.Blocks = blocks
+	}
+	if tags, err := h.db.FindTags(ids, user.ID, "", homeTags); err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	} else if tags != nil {
+		res.Tags = tags
 	}
 	if res.Tasks, err = h.db.CountTasks(ids, user.ID); err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())

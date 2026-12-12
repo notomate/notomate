@@ -238,7 +238,7 @@ func (h Handler) GetSearchTags(c echo.Context) error {
 	if v, err := strconv.Atoi(c.QueryParam("limit")); err == nil && v > 0 {
 		limit = min(v, 200)
 	}
-	tags, err := h.db.FindTags(c.Param("workspaceId"), user.ID, search.NormalizeTag(c.QueryParam("prefix")), limit)
+	tags, err := h.db.FindTags([]string{c.Param("workspaceId")}, user.ID, search.NormalizeTag(c.QueryParam("prefix")), limit)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}

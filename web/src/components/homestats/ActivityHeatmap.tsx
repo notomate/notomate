@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { cn } from "@/lib/utils"
 
 // Few enough that cells stay about 13px wide in the home sidebar card.
 export const HEATMAP_WEEKS = 15
@@ -41,9 +42,15 @@ interface Cell {
 
 /**
  * A GitHub-style grid of the notes created per day: one column per week,
- * Sunday on top, the current week last.
+ * Sunday on top, the current week last. Days with notes can be picked.
  */
-const ActivityHeatmap = ({ activity }: { activity: { date: string; count: number }[] }) => {
+const ActivityHeatmap = ({ activity, selectedDay, onSelectDay }: {
+    activity: { date: string; count: number }[]
+    /** YYYY-MM-DD */
+    selectedDay: string | null
+    /** Called with null when the selected day is picked again. */
+    onSelectDay: (day: string | null) => void
+}) => {
     const { t, i18n } = useTranslation()
     const [hover, setHover] = useState<Hover | null>(null)
 
@@ -86,6 +93,14 @@ const ActivityHeatmap = ({ activity }: { activity: { date: string; count: number
     // 2023-01-01 was a Sunday: label Monday, Wednesday and Friday as GitHub does.
     const weekdayLabels = [1, 3, 5].map((d) => ({ row: d, label: weekdayFmt.format(new Date(2023, 0, 1 + d)) }))
 
+    const showTooltip = (cell: Cell, el: HTMLElement) => setHover({
+        cell,
+        left: el.offsetLeft,
+        right: el.offsetLeft + el.offsetWidth,
+        top: el.offsetTop,
+        chartWidth: (el.offsetParent as HTMLElement).offsetWidth,
+    })
+
     // Near an edge the tooltip grows inward so it stays inside the card.
     const hoverAt = hover ? (hover.left + hover.right) / 2 / hover.chartWidth : 0
     const tooltip = hover && (hoverAt > 0.65 ? { left: hover.right, shift: "-translate-x-full" }
@@ -102,7 +117,7 @@ const ActivityHeatmap = ({ activity }: { activity: { date: string; count: number
                 <div
                     className="grid items-center text-[10px] text-muted-foreground"
                     style={{ gap: GAP, gridTemplateColumns: `${LABEL_WIDTH}px repeat(${HEATMAP_WEEKS}, minmax(0, 1fr))` }}
-                    role="img"
+                    role="group"
                     aria-label={t("pages.home.activityTotal", { weeks: HEATMAP_WEEKS, count: total })}
                 >
                     {months.map((m) => (
@@ -111,20 +126,32 @@ const ActivityHeatmap = ({ activity }: { activity: { date: string; count: number
                     {weekdayLabels.map((w) => (
                         <span key={w.row} className="leading-none" style={{ gridRow: w.row + 2, gridColumn: 1 }} aria-hidden>{w.label}</span>
                     ))}
-                    {weeks.map((col, w) => col.map((cell, d) => cell && (
-                        <div
+                    {weeks.map((col, w) => col.map((cell, d) => {
+                        if (!cell) return null
+                        // An empty day has nothing to show, unless it is picked already and may be unpicked.
+                        // Not `disabled`, which would also suppress the tooltip.
+                        const pickable = cell.count > 0 || cell.key === selectedDay
+                        return <button
                             key={cell.key}
-                            className={`aspect-square rounded-[2px] ${LEVEL_CLASS[cell.level]} ${hover?.cell.key === cell.key ? "ring-1 ring-gray-500 dark:ring-gray-300" : ""}`}
+                            type="button"
+                            aria-disabled={!pickable}
+                            tabIndex={pickable ? undefined : -1}
+                            aria-pressed={cell.key === selectedDay}
+                            aria-label={`${t("pages.home.activityCell", { count: cell.count })} · ${dayFmt.format(cell.date)}`}
+                            onClick={() => { if (pickable) onSelectDay(cell.key === selectedDay ? null : cell.key) }}
+                            className={cn(
+                                "aspect-square p-0 rounded-[2px] outline-none",
+                                pickable ? "cursor-pointer" : "cursor-default",
+                                LEVEL_CLASS[cell.level],
+                                cell.key === selectedDay ? "ring-2 ring-gray-900 dark:ring-white"
+                                    : hover?.cell.key === cell.key && "ring-1 ring-gray-500 dark:ring-gray-300",
+                            )}
                             style={{ gridRow: d + 2, gridColumn: w + 2 }}
-                            onMouseEnter={({ currentTarget: el }) => setHover({
-                                cell,
-                                left: el.offsetLeft,
-                                right: el.offsetLeft + el.offsetWidth,
-                                top: el.offsetTop,
-                                chartWidth: (el.offsetParent as HTMLElement).offsetWidth,
-                            })}
+                            onMouseEnter={({ currentTarget }) => showTooltip(cell, currentTarget)}
+                            onFocus={({ currentTarget }) => showTooltip(cell, currentTarget)}
+                            onBlur={() => setHover(null)}
                         />
-                    )))}
+                    }))}
                 </div>
                 {hover && tooltip && (
                     <div

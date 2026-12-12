@@ -91,7 +91,7 @@ type SearchRepository interface {
 	FindNoteLocations(noteIDs []string) ([]model.NoteLocation, error)
 	FindNoteEvents(noteIDs []string) ([]model.NoteEvent, error)
 	FindViewNotes(workspaceID, userID string, viewIDs []string) ([]model.ViewNote, error)
-	FindTags(workspaceID, userID, prefix string, limit int) ([]model.TagCount, error)
+	FindTags(workspaceIDs []string, userID, prefix string, limit int) ([]model.TagCount, error)
 	CountBlocks(workspaceIDs []string, userID string) ([]model.BlockCount, error)
 	CountTasks(workspaceIDs []string, userID string) (model.TaskCount, error)
 }

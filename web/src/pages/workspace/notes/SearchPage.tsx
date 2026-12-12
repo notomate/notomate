@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigationType, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
-import { Tag, X } from "lucide-react"
+import { Tag } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { getSearchTags, searchNotes } from "@/api/search"
 import type { NoteData } from "@/api/note"
@@ -16,6 +16,7 @@ import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
 import CreatorFilterChip from "@/components/notecard/CreatorFilterChip"
 import { SelectField } from "@/components/ui/select-field"
 import { FilteredNoteListLayout } from "@/components/notefilter/FilteredNoteListLayout"
+import { TagChip } from "@/components/notefilter/FilterChip"
 import { readFiltersFromUrl, useNoteFilters, writeFiltersToUrl } from "@/components/notefilter/note-filters"
 import WorkspaceHomeHeader from "@/components/workspaceheader/WorkspaceHomeHeader"
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
@@ -27,24 +28,6 @@ import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/notev
 const PAGE_SIZE = 30
 /** SelectField value for "no creator filter"; Radix reserves "". */
 const ALL_CREATORS = "__all__"
-
-const TagChip = ({ tag, onRemove }: { tag: string; onRemove: () => void }) => {
-    const { t } = useTranslation()
-    return (
-        <span className="inline-flex items-center gap-1 max-w-full pl-2 pr-1 py-1 rounded-full text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-            <span className="truncate">#{tag}</span>
-            <button
-                type="button"
-                onClick={onRemove}
-                title={t("common.removeTag", { tag })}
-                aria-label={t("common.removeTag", { tag })}
-                className="shrink-0 rounded-full p-0.5 hover:bg-blue-200 dark:hover:bg-blue-800"
-            >
-                <X size={12} />
-            </button>
-        </span>
-    )
-}
 
 /**
  * Workspace home: links to the workspace pages and a pinned filter, then note search

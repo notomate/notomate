@@ -1,33 +1,31 @@
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { Shapes } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { BLOCK_KINDS } from "@/components/notefilter/note-filters"
 import type { HomeStats } from "@/api/home"
-
-const MAX_ROWS = 7
 
 // Single series: the reference categorical slot 1, light and dark steps.
 const BAR_CLASS = "bg-[#257de0] dark:bg-[#338ced]"
 
 /**
  * Blocks per kind (images, to-dos, tables…) as one bar each, most first;
- * plain text is left out so it doesn't dwarf the rest.
+ * plain text is left out so it doesn't dwarf the rest. Picking a kind
+ * filters the notes by it.
  */
-export const BlockKindBars = ({ blocks }: { blocks: HomeStats["blocks"] }) => {
+export const BlockKindBars = ({ blocks, selected, onToggle }: {
+    blocks: HomeStats["blocks"]
+    /** BLOCK_KINDS ids */
+    selected: string[]
+    onToggle: (kind: string) => void
+}) => {
     const { t } = useTranslation()
 
     const rows = useMemo(() => {
         const byType = new Map(blocks.map((b) => [b.type, b.blocks]))
-        const kinds = BLOCK_KINDS
+        return BLOCK_KINDS
             .map((k) => ({ id: k.id, icon: k.icon, label: t(`noteFilter.block.${k.id}`), value: k.nodeTypes.reduce((n, type) => n + (byType.get(type) ?? 0), 0) }))
             .filter((k) => k.value > 0)
             .sort((a, b) => b.value - a.value)
-        if (kinds.length <= MAX_ROWS) return kinds
-        const rest = kinds.slice(MAX_ROWS - 1)
-        return [
-            ...kinds.slice(0, MAX_ROWS - 1),
-            { id: "other", icon: Shapes, label: t("pages.home.otherBlocks"), value: rest.reduce((n, k) => n + k.value, 0) },
-        ]
     }, [blocks, t])
 
     if (rows.length === 0) {
@@ -36,17 +34,29 @@ export const BlockKindBars = ({ blocks }: { blocks: HomeStats["blocks"] }) => {
     const max = Math.max(...rows.map((r) => r.value))
 
     return (
-        <ul className="list-none flex flex-col gap-1.5" aria-label={t("pages.home.blocks")}>
+        <ul className="list-none flex flex-col" aria-label={t("pages.home.blocks")}>
             {rows.map(({ id, icon: Icon, label, value }) => (
-                <li key={id} className="flex items-center gap-2 text-xs" title={t("pages.home.blockValue", { label, count: value })}>
-                    <span className="flex items-center gap-1.5 w-20 shrink-0 text-gray-700 dark:text-gray-300">
-                        <Icon size={12} className="shrink-0 text-muted-foreground" />
-                        <span className="truncate">{label}</span>
-                    </span>
-                    <span className="flex-1 min-w-0 flex items-center gap-1.5">
-                        <span className={`h-2.5 rounded-e-[4px] ${BAR_CLASS}`} style={{ width: `${(value / max) * 100}%`, minWidth: 2 }} />
-                        <span className="shrink-0 tabular-nums text-muted-foreground">{value}</span>
-                    </span>
+                <li key={id}>
+                    <button
+                        type="button"
+                        aria-pressed={selected.includes(id)}
+                        aria-label={t("pages.home.blockValue", { label, count: value })}
+                        title={t("pages.home.blockValue", { label, count: value })}
+                        onClick={() => onToggle(id)}
+                        className={cn(
+                            "-mx-1.5 w-[calc(100%+0.75rem)] px-1.5 py-[3px] rounded-md flex items-center gap-2 text-xs text-start transition-colors",
+                            selected.includes(id) ? "bg-blue-100 dark:bg-blue-900/40" : "hover:bg-neutral-100 dark:hover:bg-neutral-800",
+                        )}
+                    >
+                        <span className="flex items-center gap-1.5 w-20 shrink-0 text-gray-700 dark:text-gray-300">
+                            <Icon size={12} className="shrink-0 text-muted-foreground" />
+                            <span className="truncate">{label}</span>
+                        </span>
+                        <span className="flex-1 min-w-0 flex items-center gap-1.5">
+                            <span className={`h-2.5 rounded-e-[4px] ${BAR_CLASS}`} style={{ width: `${(value / max) * 100}%`, minWidth: 2 }} />
+                            <span className="shrink-0 tabular-nums text-muted-foreground">{value}</span>
+                        </span>
+                    </button>
                 </li>
             ))}
         </ul>

@@ -360,18 +360,21 @@ func CountNoteComments(g *gorm.DB, noteIDs []string) (map[string]int64, error) {
 	return counts, err
 }
 
-// FindTags lists the workspace's tags visible to the user, most used first,
+// FindTags lists the workspaces' tags visible to the user, most used first,
 // optionally only those starting with prefix (normalized).
-func FindTags(g *gorm.DB, workspaceID, userID, prefix string, limit int) ([]model.TagCount, error) {
+func FindTags(g *gorm.DB, workspaceIDs []string, userID, prefix string, limit int) ([]model.TagCount, error) {
+	var out []model.TagCount
+	if len(workspaceIDs) == 0 {
+		return out, nil
+	}
 	q := g.Table("note_tags t").
 		Select("MIN(t.tag) AS tag, COUNT(*) AS count").
 		Joins("JOIN notes n ON n.id = t.note_id").
-		Where("t.workspace_id = ?", workspaceID)
+		Where("t.workspace_id IN ?", workspaceIDs)
 	q = visibleNote(q, "n", userID)
 	if prefix != "" {
 		q = q.Where("t.tag_norm LIKE ? ESCAPE '"+likeEscape+"'", EscapeLike(prefix)+"%")
 	}
-	var out []model.TagCount
 	err := q.Group("t.tag_norm").
 		Order("COUNT(*) DESC").Order("t.tag_norm").
 		Limit(limit).

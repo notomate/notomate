@@ -1,6 +1,5 @@
 import axios from 'axios';
-import type { ChannelData } from '@/api/channel';
-import type { SearchNote } from '@/api/search';
+import type { SearchNote, TagCount } from '@/api/search';
 
 export interface HomeWorkspace {
   id: string;
@@ -13,7 +12,6 @@ export interface HomeData {
   /** Most recently edited first. */
   recent: SearchNote[];
   pinned: SearchNote[];
-  channels: ChannelData[];
 }
 
 export const getHome = async (): Promise<HomeData> => {
@@ -27,6 +25,8 @@ export interface HomeStats {
   /** Blocks per stored node type, in the notes the user may see. */
   blocks: { type: string; blocks: number; notes: number }[];
   tasks: { open: number; done: number };
+  /** The most used tags in the notes the user may see, most used first. */
+  tags: TagCount[];
 }
 
 export const getHomeStats = async (days: number): Promise<HomeStats> => {

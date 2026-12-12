@@ -1,12 +1,11 @@
-import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Link, Navigate, useSearchParams } from "react-router-dom"
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react"
+import { Navigate, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { Activity, BarChart3, Clock, Hash, Layers, ListTodo } from "lucide-react"
-import { getHome, getHomeStats, type HomeWorkspace } from "@/api/home"
-import { searchHome } from "@/api/search"
+import { getHome, getHomeStats } from "@/api/home"
+import { searchHome, type TagCount } from "@/api/search"
 import type { NoteData } from "@/api/note"
-import type { ChannelData } from "@/api/channel"
 import { cn } from "@/lib/utils"
 import useDocumentTitle from "@/hooks/use-document-title"
 import LoadError from "@/components/loaderror/LoadError"
@@ -14,6 +13,8 @@ import NoteList from "@/components/notecard/NoteList"
 import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
 import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
 import ActivityHeatmap, { HEATMAP_WEEKS } from "@/components/homestats/ActivityHeatmap"
+import FilterChip, { TagChip } from "@/components/notefilter/FilterChip"
+import { BLOCK_KINDS, readFiltersFromUrl, toFilterParams } from "@/components/notefilter/note-filters"
 import { BlockKindBars, TaskMeter } from "@/components/homestats/BlockStats"
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
 import NoteMapView from "@/components/noteviews/NoteMapView"
@@ -43,56 +44,41 @@ const Empty = ({ children }: { children: ReactNode }) => (
     <p className="px-4 py-6 text-center text-sm text-muted-foreground">{children}</p>
 )
 
-/** The workspaces with their channels, as shortcuts. */
-const WorkspaceChannels = ({ workspaces, channels }: { workspaces: HomeWorkspace[], channels: ChannelData[] }) => {
-    const { t } = useTranslation()
-    const byWorkspace = useMemo(() => {
-        const map = new Map<string, ChannelData[]>()
-        for (const c of channels) map.set(c.workspace_id, [...(map.get(c.workspace_id) ?? []), c])
-        return map
-    }, [channels])
+const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-    return (
-        <div className="px-4 flex flex-col gap-2">
-            {workspaces.map((w) => {
-                const list = byWorkspace.get(w.id) ?? []
-                return (
-                    <div key={w.id} className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3">
-                        <Link to={`/workspaces/${w.id}`} className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate hover:underline">
-                            {w.name}
-                        </Link>
-                        {list.length === 0 ? (
-                            <Link to={`/workspaces/${w.id}/messaging`} className="mt-1 block text-xs text-muted-foreground hover:underline">
-                                {t("pages.home.noChannels")}
-                            </Link>
-                        ) : (
-                            <ul className="mt-1.5 list-none flex flex-col">
-                                {list.map((c) => (
-                                    <li key={c.id}>
-                                        <Link
-                                            to={`/workspaces/${w.id}/messaging/${c.id}`}
-                                            className="flex items-center gap-1.5 -mx-1.5 px-1.5 py-1 rounded-md text-sm text-gray-700 dark:text-gray-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                                        >
-                                            <Hash size={14} className="shrink-0 text-muted-foreground" />
-                                            <span className="truncate">{c.name}</span>
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                )
-            })}
-        </div>
-    )
-}
+/** The most used tags, as shortcuts that filter the notes. */
+const TagShortcuts = ({ tags, selected, onToggle }: { tags: TagCount[], selected: string[], onToggle: (tag: string) => void }) => (
+    <div className="px-4 flex flex-wrap gap-1.5">
+        {tags.map(({ tag, count }) => {
+            const active = selected.some((s) => sameTag(s, tag))
+            return (
+                <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onToggle(tag)}
+                    className={cn(
+                        "inline-flex items-center gap-1 max-w-full px-2 py-1 rounded-full text-xs transition-colors",
+                        active
+                            ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                            : "bg-neutral-200/60 text-gray-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-gray-300 dark:hover:bg-neutral-700",
+                    )}
+                >
+                    <span className="truncate">#{tag}</span>
+                    <span className="shrink-0 tabular-nums opacity-60">{count}</span>
+                </button>
+            )
+        })}
+    </div>
+)
 
 /**
- * The home page: recent and pinned notes and the channels of every workspace
- * the user belongs to, and a search across all of them.
+ * The home page: recent and pinned notes of every workspace the user belongs
+ * to, and a search across all of them by keyword, tag,
+ * day or kind of block.
  */
 const HomePage = () => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
     useDocumentTitle(t("menu.home"))
     const scrollRef = useRef<HTMLDivElement | null>(null)
     const observerRef = useRef<IntersectionObserver | null>(null)
@@ -103,32 +89,61 @@ const HomePage = () => {
     const query = searchParams.get("q")?.trim() ?? ""
     // The view lives in the URL too (?view=calendar|map), like a workspace's notes.
     const view = parseNoteView(searchParams.get("view"))
-    // Typing replaces the history entry; switching views adds one, so Back
-    // returns to the previous view rather than leaving the page.
-    const setParams = useCallback((q: string, v: NoteView, replace = true) => {
-        const next: Record<string, string> = {}
-        if (q) next.q = q
-        if (v !== "list") next.view = v
+    // So do the filters: ?tag=a&tag=b, all required; ?date=YYYY-MM-DD, the day created;
+    // and ?blocks=image,todo, at least one of them, as in a workspace's filters.
+    const tags = searchParams.getAll("tag")
+    const noteFilters = readFiltersFromUrl(new URLSearchParams({
+        customFrom: searchParams.get("date") ?? "",
+        blockKinds: searchParams.get("blocks") ?? "",
+    }))
+    const { customFrom: date, blockKinds } = noteFilters
+    const filters = toFilterParams({ ...noteFilters, datePreset: date ? "custom" : "any", customTo: date })
+    const filtering = query !== "" || tags.length > 0 || date !== "" || blockKinds.length > 0
+
+    // Typing and filtering replace the history entry; switching views adds one,
+    // so Back returns to the previous view rather than leaving the page.
+    const updateParams = useCallback((change: (params: URLSearchParams) => void, replace = true) => {
+        const next = new URLSearchParams(searchParams)
+        change(next)
         setSearchParams(next, { replace })
-    }, [setSearchParams])
-    const setView = (v: NoteView) => { if (v !== view) setParams(query, v, false) }
+    }, [searchParams, setSearchParams])
+    const setView = (v: NoteView) => {
+        if (v !== view) updateParams((p) => v === "list" ? p.delete("view") : p.set("view", v), false)
+    }
+    const toggleTag = (tag: string) => {
+        const next = tags.some((s) => sameTag(s, tag)) ? tags.filter((s) => !sameTag(s, tag)) : [...tags, tag]
+        updateParams((p) => {
+            p.delete("tag")
+            next.forEach((s) => p.append("tag", s))
+        })
+        scrollRef.current?.scrollTo({ top: 0 })
+    }
+    const setDate = (day: string | null) => {
+        updateParams((p) => day ? p.set("date", day) : p.delete("date"))
+        scrollRef.current?.scrollTo({ top: 0 })
+    }
+    const toggleBlockKind = (kind: string) => {
+        const next = blockKinds.includes(kind) ? blockKinds.filter((k) => k !== kind) : [...blockKinds, kind]
+        updateParams((p) => next.length ? p.set("blocks", next.join(",")) : p.delete("blocks"))
+        scrollRef.current?.scrollTo({ top: 0 })
+    }
     useEffect(() => {
         const timer = setTimeout(() => {
             const q = search.trim()
-            if (q !== query) setParams(q, view)
+            if (q !== query) updateParams((p) => q ? p.set("q", q) : p.delete("q"))
         }, 300)
         return () => clearTimeout(timer)
-    }, [search, query, view, setParams])
+    }, [search, query, updateParams])
 
     const home = useQuery({ queryKey: ["home"], queryFn: getHome, refetchOnMount: "always" })
     const stats = useQuery({ queryKey: ["home-stats", HEATMAP_WEEKS], queryFn: () => getHomeStats(HEATMAP_WEEKS * 7), refetchOnMount: "always" })
 
     const results = useInfiniteQuery({
-        queryKey: ["home-search", query],
-        queryFn: ({ pageParam }) => searchHome({ query, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
+        queryKey: ["home-search", query, tags, date, blockKinds],
+        queryFn: ({ pageParam }) => searchHome({ query, tags, filters, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
         getNextPageParam: (last, all) => last.notes.length === SEARCH_PAGE_SIZE ? all.length + 1 : undefined,
         initialPageParam: 1,
-        enabled: query !== "" && view === "list",
+        enabled: filtering && view === "list",
         placeholderData: keepPreviousData,
     })
 
@@ -161,9 +176,24 @@ const HomePage = () => {
     ]
 
     const searchControls = (floating?: boolean) => (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
             <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.home.searchPlaceholder")} floating={floating} plain={!floating} className="flex-1 min-w-0" />
             <NoteViewSwitch value={view} onChange={setView} floating={floating} />
+            {(tags.length > 0 || date || blockKinds.length > 0) && (
+                <div className={cn("basis-full min-w-0 flex flex-wrap items-center gap-1.5", view === "list" && "px-2")}>
+                    {date && (
+                        <FilterChip
+                            label={new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(`${date}T00:00`))}
+                            removeLabel={t("common.clear")}
+                            onRemove={() => setDate(null)}
+                        />
+                    )}
+                    {tags.map((tag) => <TagChip key={tag} tag={tag} onRemove={() => toggleTag(tag)} />)}
+                    {BLOCK_KINDS.filter((k) => blockKinds.includes(k.id)).map(({ id, icon }) => (
+                        <FilterChip key={id} icon={icon} label={t(`noteFilter.block.${id}`)} removeLabel={t("common.clear")} onRemove={() => toggleBlockKind(id)} />
+                    ))}
+                </div>
+            )}
         </div>
     )
 
@@ -171,8 +201,8 @@ const HomePage = () => {
         return (
             <div className="h-full">
                 <NoteMapView
-                    queryKey={["home-map", query]}
-                    fetchNotes={(bbox) => searchHome({ query, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                    queryKey={["home-map", query, tags, date, blockKinds]}
+                    fetchNotes={(bbox) => searchHome({ query, tags, filters, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                     getLinkTo={noteLink}
                     controls={searchControls(true)}
                 />
@@ -220,34 +250,35 @@ const HomePage = () => {
                         {view === "calendar" ? (
                             <div className="px-4">
                                 <NoteCalendarView
-                                    queryKey={["home-calendar", query]}
-                                    fetchNotes={(range) => searchHome({ query, filters: range, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                                    queryKey={["home-calendar", query, tags, date, blockKinds]}
+                                    fetchNotes={(range) => searchHome({ query, tags, filters: { ...filters, ...range }, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                                     getLinkTo={noteLink}
                                 />
                             </div>
-                        ) : query ? searchResults : pinnedAndRecent}
+                        ) : filtering ? searchResults : pinnedAndRecent}
                     </div>
                     {view !== "calendar" && <div className="flex flex-col gap-2 min-w-0">
                         <Section icon={Activity} title={t("pages.home.activity")}>
                             <Card>
-                                {stats.data ? <ActivityHeatmap activity={stats.data.activity} />
+                                {stats.data ? <ActivityHeatmap activity={stats.data.activity} selectedDay={date || null} onSelectDay={setDate} />
                                     : stats.isError ? <LoadError onRetry={() => stats.refetch()} />
                                     : <div className="h-[178px] animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />}
                             </Card>
                         </Section>
                         {stats.data && (
                             <>
+                                <Section icon={Hash} title={t("pages.home.tags")}>
+                                    {stats.data.tags.length === 0 ? <Empty>{t("pages.home.noTags")}</Empty>
+                                        : <TagShortcuts tags={stats.data.tags} selected={tags} onToggle={toggleTag} />}
+                                </Section>
                                 <Section icon={BarChart3} title={t("pages.home.blocks")}>
-                                    <Card><BlockKindBars blocks={stats.data.blocks} /></Card>
+                                    <Card><BlockKindBars blocks={stats.data.blocks} selected={blockKinds} onToggle={toggleBlockKind} /></Card>
                                 </Section>
                                 <Section icon={ListTodo} title={t("pages.home.tasks")}>
                                     <Card><TaskMeter tasks={stats.data.tasks} /></Card>
                                 </Section>
                             </>
                         )}
-                        <Section icon={Hash} title={t("pages.home.workspacesAndChannels")}>
-                            {home.data && <WorkspaceChannels workspaces={home.data.workspaces} channels={home.data.channels} />}
-                        </Section>
                     </div>}
                 </div>
             </div>

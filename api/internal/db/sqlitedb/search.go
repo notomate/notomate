@@ -55,8 +55,8 @@ func (s SqliteDB) FindNoteEvents(noteIDs []string) ([]model.NoteEvent, error) {
 	return db.FindNoteEvents(s.getDB(), noteIDs)
 }
 
-func (s SqliteDB) FindTags(workspaceID, userID, prefix string, limit int) ([]model.TagCount, error) {
-	return db.FindTags(s.getDB(), workspaceID, userID, prefix, limit)
+func (s SqliteDB) FindTags(workspaceIDs []string, userID, prefix string, limit int) ([]model.TagCount, error) {
+	return db.FindTags(s.getDB(), workspaceIDs, userID, prefix, limit)
 }
 
 func (s SqliteDB) FindViewNotes(workspaceID, userID string, viewIDs []string) ([]model.ViewNote, error) {
