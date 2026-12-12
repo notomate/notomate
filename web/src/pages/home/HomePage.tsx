@@ -202,7 +202,7 @@ const HomePage = () => {
                     <NoteList notes={searchNotes} {...listProps} />
                     {results.isFetchNextPageError && !results.isFetchingNextPage
                         ? <LoadError onRetry={() => results.fetchNextPage()} />
-                        : <div ref={loadMoreRef} className="h-2" />}
+                        : <div ref={loadMoreRef} className="h-px" />}
                     {results.isFetchingNextPage && <NoteListSkeleton count={3} />}
                 </div>
             )}
@@ -211,12 +211,12 @@ const HomePage = () => {
 
     return (
         <div ref={scrollRef} className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
-            {/* Outside the calendar the notes column is as wide as a workspace's note list (600px). */}
-            <div className={cn("w-full mx-auto pt-4 xl:pt-6 pb-8 flex flex-col gap-2", view === "calendar" ? "max-w-6xl" : "max-w-[calc(600px+20rem)]")}>
-                <h1 className="hidden lg:block px-4 text-xl font-semibold text-gray-900 dark:text-gray-100">{t("menu.home")}</h1>
-                <div className={cn("grid grid-cols-1 gap-0 items-start", view !== "calendar" && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+            {/* Outside the calendar the notes column is as wide as a workspace's note list (600px).
+                Paddings match the explore page's, per view. */}
+            <div className={cn("w-full mx-auto", view === "calendar" ? "max-w-6xl pt-4 xl:pt-6 pb-8" : "max-w-[calc(600px+20rem)] pt-2 xl:pt-4 pb-2")}>
+                <div className={cn("grid grid-cols-1 gap-x-0 gap-y-2 items-start", view !== "calendar" && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
                     <div className="flex flex-col min-w-0">
-                        <div className="px-4 pb-2">{searchControls()}</div>
+                        <div className={cn("pb-2", view === "calendar" ? "px-4" : "px-2")}>{searchControls()}</div>
                         {view === "calendar" ? (
                             <div className="px-4">
                                 <NoteCalendarView
@@ -232,7 +232,7 @@ const HomePage = () => {
                             <Card>
                                 {stats.data ? <ActivityHeatmap activity={stats.data.activity} />
                                     : stats.isError ? <LoadError onRetry={() => stats.refetch()} />
-                                    : <div className="h-[132px] animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />}
+                                    : <div className="h-[178px] animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />}
                             </Card>
                         </Section>
                         {stats.data && (

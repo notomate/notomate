@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-export const HEATMAP_WEEKS = 20
+// Few enough that cells stay about 13px wide in the home sidebar card.
+export const HEATMAP_WEEKS = 15
 
 // One hue, light to dark: the reference sequential blue ramp (steps 150,
 // 300, 500, 650). Dark mode gets its own steps, brightest for the most.
@@ -13,11 +14,23 @@ const LEVEL_CLASS = [
     "bg-[#0f4a96] dark:bg-[#84b9f3]",
 ]
 
-const CELL = 10
-const GAP = 2
+// Cells grow with the card, up to MAX_CELL.
+const MAX_CELL = 20
+const GAP = 3
+const LABEL_WIDTH = 15
+const MAX_WIDTH = LABEL_WIDTH + HEATMAP_WEEKS * (MAX_CELL + GAP)
 
 const isoDate = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
+/** The hovered cell and its box, relative to the chart. */
+interface Hover {
+    cell: Cell
+    left: number
+    right: number
+    top: number
+    chartWidth: number
+}
 
 interface Cell {
     date: Date
@@ -32,7 +45,7 @@ interface Cell {
  */
 const ActivityHeatmap = ({ activity }: { activity: { date: string; count: number }[] }) => {
     const { t, i18n } = useTranslation()
-    const [hover, setHover] = useState<{ cell: Cell; x: number; y: number } | null>(null)
+    const [hover, setHover] = useState<Hover | null>(null)
 
     const { weeks, total, months } = useMemo(() => {
         const counts = new Map(activity.map((a) => [a.date, a.count]))
@@ -73,61 +86,59 @@ const ActivityHeatmap = ({ activity }: { activity: { date: string; count: number
     // 2023-01-01 was a Sunday: label Monday, Wednesday and Friday as GitHub does.
     const weekdayLabels = [1, 3, 5].map((d) => ({ row: d, label: weekdayFmt.format(new Date(2023, 0, 1 + d)) }))
 
-    const labelWidth = 18
-    const width = labelWidth + HEATMAP_WEEKS * (CELL + GAP)
+    // Near an edge the tooltip grows inward so it stays inside the card.
+    const hoverAt = hover ? (hover.left + hover.right) / 2 / hover.chartWidth : 0
+    const tooltip = hover && (hoverAt > 0.65 ? { left: hover.right, shift: "-translate-x-full" }
+        : hoverAt < 0.35 ? { left: hover.left, shift: "" }
+        : { left: (hover.left + hover.right) / 2, shift: "-translate-x-1/2" })
 
     return (
         <div className="flex flex-col gap-2">
             <p className="text-xs text-muted-foreground">
                 {t("pages.home.activityTotal", { weeks: HEATMAP_WEEKS, count: total })}
             </p>
-            <div className="relative" style={{ width }} onMouseLeave={() => setHover(null)}>
-                <div className="relative h-4 text-[10px] leading-4 text-muted-foreground" aria-hidden>
+            <div className="relative" style={{ maxWidth: MAX_WIDTH }} onMouseLeave={() => setHover(null)}>
+                {/* Row 1 holds the months and column 1 the weekdays; the rest is a week per column. */}
+                <div
+                    className="grid items-center text-[10px] text-muted-foreground"
+                    style={{ gap: GAP, gridTemplateColumns: `${LABEL_WIDTH}px repeat(${HEATMAP_WEEKS}, minmax(0, 1fr))` }}
+                    role="img"
+                    aria-label={t("pages.home.activityTotal", { weeks: HEATMAP_WEEKS, count: total })}
+                >
                     {months.map((m) => (
-                        <span key={m.col} className="absolute" style={{ left: labelWidth + m.col * (CELL + GAP) }}>{m.label}</span>
+                        <span key={m.col} className="leading-4 whitespace-nowrap" style={{ gridRow: 1, gridColumn: m.col + 2 }} aria-hidden>{m.label}</span>
                     ))}
-                </div>
-                <div className="flex" role="img" aria-label={t("pages.home.activityTotal", { weeks: HEATMAP_WEEKS, count: total })}>
-                    <div className="relative shrink-0 text-[10px] text-muted-foreground" style={{ width: labelWidth }} aria-hidden>
-                        {weekdayLabels.map((w) => (
-                            <span key={w.row} className="absolute leading-none" style={{ top: w.row * (CELL + GAP) }}>{w.label}</span>
-                        ))}
-                    </div>
-                    <div className="flex" style={{ gap: GAP }}>
-                        {weeks.map((col, w) => (
-                            <div key={w} className="flex flex-col" style={{ gap: GAP }}>
-                                {col.map((cell, d) => cell ? (
-                                    <div
-                                        key={d}
-                                        className={`rounded-[2px] ${LEVEL_CLASS[cell.level]} ${hover?.cell.key === cell.key ? "ring-1 ring-gray-500 dark:ring-gray-300" : ""}`}
-                                        style={{ width: CELL, height: CELL }}
-                                        // Placed from the grid position, below the 16px month row.
-                                        onMouseEnter={() => setHover({ cell, x: labelWidth + w * (CELL + GAP) + CELL / 2, y: 16 + d * (CELL + GAP) })}
-                                    />
-                                ) : (
-                                    <div key={d} style={{ width: CELL, height: CELL }} />
-                                ))}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <div className="absolute inset-0 pointer-events-none">
-                    {hover && (
+                    {weekdayLabels.map((w) => (
+                        <span key={w.row} className="leading-none" style={{ gridRow: w.row + 2, gridColumn: 1 }} aria-hidden>{w.label}</span>
+                    ))}
+                    {weeks.map((col, w) => col.map((cell, d) => cell && (
                         <div
-                            className={`absolute z-10 -translate-y-full whitespace-nowrap rounded-md bg-gray-900 dark:bg-neutral-100 px-2 py-1 text-xs text-white dark:text-gray-900 shadow ${
-                                // Near an edge the tooltip grows inward so it stays inside the card.
-                                hover.x > width * 0.65 ? "-translate-x-full" : hover.x < width * 0.35 ? "" : "-translate-x-1/2"}`}
-                            style={{ left: hover.x > width * 0.65 ? hover.x + CELL / 2 : hover.x < width * 0.35 ? hover.x - CELL / 2 : hover.x, top: hover.y - 4 }}
-                        >
-                            <span className="font-medium tabular-nums">{t("pages.home.activityCell", { count: hover.cell.count })}</span>
-                            <span className="opacity-70"> · {dayFmt.format(hover.cell.date)}</span>
-                        </div>
-                    )}
+                            key={cell.key}
+                            className={`aspect-square rounded-[2px] ${LEVEL_CLASS[cell.level]} ${hover?.cell.key === cell.key ? "ring-1 ring-gray-500 dark:ring-gray-300" : ""}`}
+                            style={{ gridRow: d + 2, gridColumn: w + 2 }}
+                            onMouseEnter={({ currentTarget: el }) => setHover({
+                                cell,
+                                left: el.offsetLeft,
+                                right: el.offsetLeft + el.offsetWidth,
+                                top: el.offsetTop,
+                                chartWidth: (el.offsetParent as HTMLElement).offsetWidth,
+                            })}
+                        />
+                    )))}
                 </div>
+                {hover && tooltip && (
+                    <div
+                        className={`absolute z-10 pointer-events-none -translate-y-full whitespace-nowrap rounded-md bg-gray-900 dark:bg-neutral-100 px-2 py-1 text-xs text-white dark:text-gray-900 shadow ${tooltip.shift}`}
+                        style={{ left: tooltip.left, top: hover.top - 4 }}
+                    >
+                        <span className="font-medium tabular-nums">{t("pages.home.activityCell", { count: hover.cell.count })}</span>
+                        <span className="opacity-70"> · {dayFmt.format(hover.cell.date)}</span>
+                    </div>
+                )}
             </div>
-            <div className="flex items-center justify-end gap-1 text-[10px] text-muted-foreground" style={{ width }}>
+            <div className="flex items-center justify-end gap-1 text-[10px] text-muted-foreground" style={{ maxWidth: MAX_WIDTH }}>
                 <span>{t("pages.home.less")}</span>
-                {LEVEL_CLASS.map((c, i) => <span key={i} className={`rounded-[2px] ${c}`} style={{ width: CELL, height: CELL }} />)}
+                {LEVEL_CLASS.map((c, i) => <span key={i} className={`size-3 rounded-[2px] ${c}`} />)}
                 <span>{t("pages.home.more")}</span>
             </div>
         </div>
