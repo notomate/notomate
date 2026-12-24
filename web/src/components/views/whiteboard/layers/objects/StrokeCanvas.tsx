@@ -8,15 +8,14 @@ interface StrokeCanvasProps {
     viewport: Viewport;
 }
 
-const StrokeCanvas: React.FC<StrokeCanvasProps> = ({ data, viewport }) => {
+interface StrokeInkProps extends StrokeCanvasProps {
+    /** At least two points. */
+    validPoints: WhiteboardStrokeData['points'];
+}
+
+const StrokeInk: React.FC<StrokeInkProps> = ({ data, viewport, validPoints }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const { x: panX, y: panY, zoom } = viewport;
-
-    const validPoints = data.points.filter(
-        p => p && typeof p.x === 'number' && typeof p.y === 'number'
-    );
-
-    if (validPoints.length < 2) return null;
 
     const strokeWidth = data.width || 2;
     const padding = strokeWidth + 5;
@@ -80,6 +79,16 @@ const StrokeCanvas: React.FC<StrokeCanvasProps> = ({ data, viewport }) => {
             }}
         />
     );
+};
+
+const StrokeCanvas: React.FC<StrokeCanvasProps> = ({ data, viewport }) => {
+    const validPoints = data.points.filter(
+        p => p && typeof p.x === 'number' && typeof p.y === 'number'
+    );
+
+    if (validPoints.length < 2) return null;
+
+    return <StrokeInk data={data} viewport={viewport} validPoints={validPoints} />;
 };
 
 export default StrokeCanvas;

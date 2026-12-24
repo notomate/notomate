@@ -28,9 +28,6 @@
     },
     "no-case-declarations": {
       "count": 3
-    },
-    "react-hooks/rules-of-hooks": {
-      "count": 3
     }
   },
   "src/components/ui/input.tsx": {
@@ -115,16 +112,6 @@
   "src/components/views/whiteboard/WhiteboardViewComponent.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 11
-    }
-  },
-  "src/components/views/whiteboard/layers/objects/ShapeCanvas.tsx": {
-    "react-hooks/rules-of-hooks": {
-      "count": 1
-    }
-  },
-  "src/components/views/whiteboard/layers/objects/StrokeCanvas.tsx": {
-    "react-hooks/rules-of-hooks": {
-      "count": 1
     }
   },
   "src/components/views/whiteboard/objects/hitDetection.ts": {

@@ -8,11 +8,9 @@ interface ShapeCanvasProps {
     viewport: Viewport;
 }
 
-const ShapeCanvas: React.FC<ShapeCanvasProps> = ({ data, viewport }) => {
+const ShapeInk: React.FC<ShapeCanvasProps> = ({ data, viewport }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const { x: panX, y: panY, zoom } = viewport;
-
-    if (!data?.position || !data?.dimensions) return null;
 
     const strokeWidth = data.strokeWidth || 2;
     const padding = strokeWidth + 5;
@@ -122,6 +120,11 @@ const ShapeCanvas: React.FC<ShapeCanvasProps> = ({ data, viewport }) => {
             }}
         />
     );
+};
+
+const ShapeCanvas: React.FC<ShapeCanvasProps> = ({ data, viewport }) => {
+    if (!data?.position || !data?.dimensions) return null;
+    return <ShapeInk data={data} viewport={viewport} />;
 };
 
 export default ShapeCanvas;

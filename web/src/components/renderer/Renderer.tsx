@@ -616,6 +616,20 @@ interface RendererProps {
 }
 
 const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdProp }) => {
+    const photoCloseRef = useRef<((evt?: React.MouseEvent | React.TouchEvent) => void) | null>(null)
+    const closedByPopStateRef = useRef(false)
+
+    useEffect(() => {
+        const handlePopState = () => {
+            if (photoCloseRef.current) {
+                closedByPopStateRef.current = true
+                photoCloseRef.current()
+            }
+        }
+        window.addEventListener('popstate', handlePopState)
+        return () => window.removeEventListener('popstate', handlePopState)
+    }, [])
+
     let json: Node
     try {
         json = JSON.parse(content)
@@ -871,20 +885,6 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
         return nodes.slice(0, end)
     }
     const nodesToRender = trimTrailingEmptyParagraphs(json.content || [])
-
-    const photoCloseRef = useRef<((evt?: React.MouseEvent | React.TouchEvent) => void) | null>(null)
-    const closedByPopStateRef = useRef(false)
-
-    useEffect(() => {
-        const handlePopState = () => {
-            if (photoCloseRef.current) {
-                closedByPopStateRef.current = true
-                photoCloseRef.current()
-            }
-        }
-        window.addEventListener('popstate', handlePopState)
-        return () => window.removeEventListener('popstate', handlePopState)
-    }, [])
 
     return (
         <PhotoProvider
