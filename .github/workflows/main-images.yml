@@ -24,9 +24,13 @@ env:
 jobs:
   build:
     name: Build ${{ matrix.target }}
+    # CI also runs on pull requests, and `branches: [main]` above matches the head
+    # branch name, so a fork's own `main` would pass it. Never publish those.
     if: >-
       vars.PUBLISH_MAIN_IMAGES == 'true' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request'))
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -4,7 +4,14 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
+
+# Pull requests run unreviewed code: keep the token read-only and use no secrets here.
+permissions:
+  contents: read
 
 jobs:
   backend-test:
@@ -131,6 +138,11 @@ jobs:
       - name: Install dependencies
         working-directory: ./web
         run: npm ci
+
+      # Violations that predate this check are recorded in web/eslint-suppressions.json; new ones fail.
+      - name: Lint frontend
+        working-directory: ./web
+        run: npm run lint
 
       - name: Build frontend
         working-directory: ./web
