@@ -50,30 +50,50 @@ httpServer.on('request', (req, res) => {
 
 const io = new Server(httpServer)
 
-// Stage 1: authenticate the connecting user (Bearer API key or JWT cookie).
-io.use(async (socket, next) => {
-  const user = await authenticateSocket(socket, db)
-  if (!user) return next(new Error('unauthorized'))
-  socket.data.user = user
+// Socket.IO ignores the promise an async middleware or handler returns, so a
+// rejection there is unhandled and stops the whole process. Everything async
+// below must therefore catch its own errors.
+
+// Runs an async middleware. A Refusal is final: the client does not retry after
+// next(err). Any other error (e.g. the api restarting) may pass, so it closes the
+// transport instead, after which clients reconnect by themselves.
+const middleware = (authorize) => async (socket, next) => {
+  try {
+    await authorize(socket)
+  } catch (err) {
+    if (err instanceof Refusal) return next(err)
+    console.error('[messaging] connection', err)
+    socket.conn.close()
+    return
+  }
   next()
-})
+}
+
+// A refusal whose reason the client may see.
+class Refusal extends Error {}
+
+// Stage 1: authenticate the connecting user (Bearer API key or JWT cookie).
+io.use(middleware(async (socket) => {
+  const user = await authenticateSocket(socket, db)
+  if (!user) throw new Refusal('unauthorized')
+  socket.data.user = user
+}))
 
 // Stage 2: authorize the specific channel this socket wants to join. Each
 // socket connection is scoped to exactly one channel, mirroring the
 // frontend's one-connection-per-open-ChannelView lifecycle.
-io.use(async (socket, next) => {
+io.use(middleware(async (socket) => {
   const channelId = socket.handshake.auth?.channelId
-  if (!channelId) return next(new Error('channelId required'))
+  if (!channelId || typeof channelId !== 'string') throw new Refusal('channelId required')
 
   const channel = await db.getChannel(channelId)
-  if (!channel) return next(new Error('channel not found'))
+  if (!channel) throw new Refusal('channel not found')
 
   const isMember = await db.isWorkspaceMember(socket.data.user.id, channel.workspace_id)
-  if (!isMember) return next(new Error('forbidden'))
+  if (!isMember) throw new Refusal('forbidden')
 
   socket.data.channel = channel
-  next()
-})
+}))
 
 // Returns the deduplicated list of user IDs with a socket currently joined
 // to the room, derived from the adapter's live socket set (no separate
@@ -87,6 +107,11 @@ function getOnlineUserIds(roomName) {
     if (s) userIds.add(s.data.user.id)
   }
   return [...userIds]
+}
+
+// Clients choose what they emit: the acknowledgement may be missing or not a function.
+function acknowledge(ack, result) {
+  if (typeof ack === 'function') ack(result)
 }
 
 io.on('connection', (socket) => {
@@ -106,28 +131,30 @@ io.on('connection', (socket) => {
   db.notifyClientConnected(channel.id, user.id).catch((err) => console.error('[messaging] notifyClientConnected', err))
   io.to(roomName).emit('presence:update', { userIds: getOnlineUserIds(roomName) })
 
-  socket.on('message:send', async ({ body } = {}, ack) => {
+  socket.on('message:send', async (payload, ack) => {
     try {
+      const { body } = payload ?? {}
       const message = await db.createMessage(channel.workspace_id, channel.id, body, user.id)
       // io.to (not socket.to) so the sender's own tab receives the message
       // back through the same channel it sent it on, instead of relying on
       // an optimistic local append.
       io.to(roomName).emit('message:new', message)
-      ack?.({ ok: true })
+      acknowledge(ack, { ok: true })
     } catch (err) {
       console.error('[messaging] createMessage', err)
-      ack?.({ ok: false })
+      acknowledge(ack, { ok: false })
     }
   })
 
-  socket.on('message:update', async ({ messageId, body } = {}, ack) => {
+  socket.on('message:update', async (payload, ack) => {
     try {
+      const { messageId, body } = payload ?? {}
       const message = await db.updateMessage(channel.workspace_id, channel.id, messageId, body, user.id)
       io.to(roomName).emit('message:updated', message)
-      ack?.({ ok: true })
+      acknowledge(ack, { ok: true })
     } catch (err) {
       console.error('[messaging] updateMessage', err)
-      ack?.({ ok: false })
+      acknowledge(ack, { ok: false })
     }
   })
 

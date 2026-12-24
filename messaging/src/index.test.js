@@ -182,12 +182,8 @@ test('a broadcast without the internal secret is refused, and a malformed one an
   assert.deepEqual(alice.received('message:new'), [{ id: 'real' }])
 })
 
-// ---------- Known bugs ----------
-// Each of these ends in an unhandled promise rejection, which stops the Node
-// process and so disconnects every user of every channel. The expectations are
-// the correct behaviour; drop `todo` once src/index.js is fixed.
-
-const CRASH = 'BUG: an unhandled rejection stops the whole service'
+// ---------- One connection's failure stays its own ----------
+// An unhandled rejection stops the Node process, and with it every channel.
 
 /** Bob is chatting while something goes wrong elsewhere; his chat must go on. */
 async function assertStillServing(bob) {
@@ -201,25 +197,28 @@ for (const [name, headers] of [
   ['GetChannel', cookie('alice')],
   ['IsWorkspaceMember', cookie('alice')],
 ]) {
-  test(`a failing ${name} call refuses that connection only`, { todo: CRASH }, async (t) => {
+  test(`a failing ${name} call drops that connection only, and lets it retry`, async (t) => {
     const { api, connect } = await startService(t)
     const bob = await connect(cookie('bob'))
     api.failing.add(name)
-    await assert.rejects(connect(headers))
+    // Not a connect_error: socket.io-client only reconnects when the transport closes.
+    await assert.rejects(connect(headers), /^Error: disconnected: transport close$/)
     await assertStillServing(bob)
+    api.failing.delete(name)
+    await connect(headers)
   })
 }
 
-test('a channelId that is not a string refuses that connection only', { todo: CRASH }, async (t) => {
+test('a channelId that is not a string refuses that connection only', async (t) => {
   const { connect } = await startService(t)
   const bob = await connect(cookie('bob'))
   // The outsider shares no workspace with Bob: any account can do this.
-  await assert.rejects(connect(cookie('outsider'), { not: 'a string' }))
+  await assert.rejects(connect(cookie('outsider'), { not: 'a string' }), /^Error: channelId required$/)
   await assertStillServing(bob)
 })
 
 for (const event of ['message:send', 'message:update']) {
-  test(`a null ${event} payload harms nobody else`, { todo: CRASH }, async (t) => {
+  test(`a null ${event} payload harms nobody else`, async (t) => {
     const { connect } = await startService(t)
     const bob = await connect(cookie('bob'))
     const alice = await connect(cookie('alice'))
@@ -227,7 +226,7 @@ for (const event of ['message:send', 'message:update']) {
     await assertStillServing(bob)
   })
 
-  test(`a ${event} acknowledgement that is not a function harms nobody else`, { todo: CRASH }, async (t) => {
+  test(`a ${event} acknowledgement that is not a function harms nobody else`, async (t) => {
     const { connect } = await startService(t)
     const bob = await connect(cookie('bob'))
     const alice = await connect(cookie('alice'))
