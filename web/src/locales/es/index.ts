@@ -947,6 +947,7 @@ export default {
     disconnected: "Desconectado"
   },
   tierList: {
+    card: "tarjeta",
     templates: "Plantillas",
     templateTop: "Increíble",
     templateGreat: "Excelente",
@@ -1252,7 +1253,7 @@ export default {
     "KanbanView":"Kanban",
     "WhiteboardView":"Pizarra",
     "SpreadsheetView":"Hoja de Cálculo",
-    "TierListView":"Tier list",
+    "TierListView":"Clasificación por niveles",
     "Carousel": "Carrusel",
     "moveUp": "Mover arriba",
     "moveDown": "Mover abajo",

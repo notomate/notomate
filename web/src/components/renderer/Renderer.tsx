@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef, useId, useCallback } from 'react'
 import BackClosablePhotoProvider from '@/components/image/BackClosablePhotoProvider'
 import { useTranslation } from 'react-i18next'
-import { FileText, ChevronDown, LoaderCircle, CalendarDays, ExternalLink, Star, Map, MapPin, Navigation, Store, Kanban, PenTool, Sheet, ListOrdered } from 'lucide-react'
+import { FileText, ChevronDown, LoaderCircle, CalendarDays, ExternalLink, Star, Map, MapPin, Navigation, Store } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { getNote, NoteData } from '@/api/note'
 import { ViewType } from '@/types/view'
 import { MapContainer, TileLayer, Marker } from 'react-leaflet'
 import { Icon } from 'leaflet'
+import { VIEW_TYPE_INFO } from '@/components/views/view-types'
 import { LazySpreadsheetView, LazyTierListView, LazyKanbanView, LazyWhiteboardView } from '@/components/views/lazy-views'
 
 const rendererMarkerIcon = new Icon({
@@ -504,28 +505,22 @@ const CarouselNodeRenderer: React.FC<{ items: Array<{ src: string; name: string;
     )
 }
 
-const VIEW_TYPE_META: Record<ViewType, { icon: React.ReactNode; label: string }> = {
-    map: { icon: <Map size={16} />, label: 'Map' },
-    calendar: { icon: <CalendarDays size={16} />, label: 'Calendar' },
-    kanban: { icon: <Kanban size={16} />, label: 'Kanban' },
-    whiteboard: { icon: <PenTool size={16} />, label: 'Whiteboard' },
-    spreadsheet: { icon: <Sheet size={16} />, label: 'Spreadsheet' },
-    tierlist: { icon: <ListOrdered size={16} />, label: 'Tier list' },
-}
-
 const INLINE_VIEW_TYPES = new Set(['spreadsheet', 'whiteboard', 'map', 'calendar', 'kanban', 'tierlist'])
 
 const ViewNodeRenderer: React.FC<{ viewId: string; viewType: string; name?: string; workspaceId?: string }> = ({
     viewId, viewType, name, workspaceId,
 }) => {
-    const meta = VIEW_TYPE_META[viewType as ViewType] ?? { icon: <Sheet size={16} />, label: viewType }
+    const { t } = useTranslation()
+    const info = VIEW_TYPE_INFO[viewType as ViewType]
+    const TypeIcon = info?.icon ?? FileText
+    const typeLabel = info ? t(info.labelKey) : viewType
 
     if (!workspaceId || !INLINE_VIEW_TYPES.has(viewType)) {
         return (
             <div className="flex items-center gap-2 border dark:border-neutral-700 rounded-lg p-3 bg-gray-50 dark:bg-neutral-800/50 my-1">
-                <span className="text-blue-500 dark:text-blue-400 flex-shrink-0">{meta.icon}</span>
-                <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{name || meta.label}</span>
-                <span className="text-xs text-muted-foreground px-1.5 py-0.5 rounded bg-gray-100 dark:bg-neutral-700">{meta.label}</span>
+                <span className="text-blue-500 dark:text-blue-400 flex-shrink-0"><TypeIcon size={16} /></span>
+                <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{name || typeLabel}</span>
+                <span className="text-xs text-muted-foreground px-1.5 py-0.5 rounded bg-gray-100 dark:bg-neutral-700">{typeLabel}</span>
             </div>
         )
     }
@@ -533,8 +528,8 @@ const ViewNodeRenderer: React.FC<{ viewId: string; viewType: string; name?: stri
     return (
         <div className="my-1 border dark:border-neutral-700 rounded-lg overflow-hidden">
             <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-neutral-800/50 border-b dark:border-neutral-700">
-                <span className="text-blue-500 dark:text-blue-400 flex-shrink-0">{meta.icon}</span>
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{name || meta.label}</span>
+                <span className="text-blue-500 dark:text-blue-400 flex-shrink-0"><TypeIcon size={16} /></span>
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{name || typeLabel}</span>
             </div>
             {/* Tier lists and kanbans are read as a whole, so they grow with their content instead of scrolling. */}
             <div className={viewType === 'tierlist' || viewType === 'kanban' ? 'w-full' : 'h-80 w-full'}>

@@ -947,6 +947,7 @@ export default {
     disconnected: "Getrennt"
   },
   tierList: {
+    card: "Karte",
     templates: "Vorlagen",
     templateTop: "Überragend",
     templateGreat: "Sehr gut",
@@ -1252,7 +1253,7 @@ export default {
     "KanbanView":"Kanban",
     "WhiteboardView":"Whiteboard",
     "SpreadsheetView":"Tabelle",
-    "TierListView":"Tierliste",
+    "TierListView":"Rangliste",
     "Carousel": "Karussell",
     "moveUp": "Nach oben verschieben",
     "moveDown": "Nach unten verschieben",

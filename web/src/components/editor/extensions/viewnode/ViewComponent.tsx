@@ -1,5 +1,5 @@
 import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
-import { Map, CalendarDays, Kanban, PenTool, Sheet, ListOrdered, ExternalLink, Loader2 } from "lucide-react"
+import { ExternalLink, Loader2 } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -8,16 +8,8 @@ import { ViewType } from "@/types/view"
 import { getView } from "@/api/view"
 import { LazySpreadsheetView, LazyTierListView, LazyKanbanView, LazyWhiteboardView } from "@/components/views/lazy-views"
 import { MapInlinePreview, CalendarInlinePreview } from "./ViewNodeInlinePreview"
+import { VIEW_TYPE_INFO, viewPath } from "@/components/views/view-types"
 import ViewPicker from "./ViewPicker"
-
-const VIEW_TYPE_META: Record<ViewType, { icon: React.ReactNode; label: string; path: string }> = {
-    map: { icon: <Map size={16} />, label: 'Map', path: 'map' },
-    calendar: { icon: <CalendarDays size={16} />, label: 'Calendar', path: 'calendar' },
-    kanban: { icon: <Kanban size={16} />, label: 'Kanban', path: 'kanban' },
-    whiteboard: { icon: <PenTool size={16} />, label: 'Whiteboard', path: 'whiteboard' },
-    spreadsheet: { icon: <Sheet size={16} />, label: 'Spreadsheet', path: 'spreadsheet' },
-    tierlist: { icon: <ListOrdered size={16} />, label: 'Tier list', path: 'tierlist' },
-}
 
 const INLINE_TYPES: ViewType[] = ['spreadsheet', 'whiteboard', 'map', 'calendar', 'kanban', 'tierlist']
 
@@ -27,6 +19,8 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
     const navigate = useNavigate()
     const { t } = useTranslation()
     const hasCreated = useRef(false)
+    const { icon: TypeIcon, labelKey } = VIEW_TYPE_INFO[viewType as ViewType] ?? VIEW_TYPE_INFO.map
+    const typeLabel = t(labelKey)
 
     // The block keeps the name it was embedded with; show the view's current one,
     // so a rename elsewhere shows here too. Same cache as the view's own page.
@@ -43,12 +37,10 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
         hasCreated.current = true
 
         const { workspaceId, noteId, createView } = extension.options
-        const meta = VIEW_TYPE_META[viewType as ViewType] ?? VIEW_TYPE_META.map
-        const defaultName = meta.label
 
         createView(workspaceId, {
             note_id: noteId,
-            name: defaultName,
+            name: typeLabel,
             type: viewType,
             visibility: 'workspace',
         }).then((newView: { id: string; name: string }) => {
@@ -61,11 +53,8 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
     const handleNavigate = () => {
         if (!viewId) return
         const { workspaceId } = extension.options
-        const meta = VIEW_TYPE_META[viewType as ViewType] ?? VIEW_TYPE_META.map
-        navigate(`/workspaces/${workspaceId}/${meta.path}/${viewId}`)
+        navigate(viewPath(workspaceId, viewType, viewId))
     }
-
-    const meta = VIEW_TYPE_META[viewType as ViewType] ?? VIEW_TYPE_META.map
 
     if (!viewId && pick) {
         return (
@@ -99,8 +88,8 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                     className="border dark:border-neutral-700 rounded-lg overflow-hidden group"
                 >
                     <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-neutral-800/50 border-b dark:border-neutral-700">
-                        <span className="text-blue-500 dark:text-blue-400 flex-shrink-0">{meta.icon}</span>
-                        <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{displayName || meta.label}</span>
+                        <span className="text-blue-500 dark:text-blue-400 flex-shrink-0"><TypeIcon size={16} /></span>
+                        <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{displayName || typeLabel}</span>
                         {/* Shown on hover, or always where there is no hover (touch screens). */}
                         <div className="flex items-center gap-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                             <button
@@ -145,12 +134,12 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                 className="flex items-center gap-2 border dark:border-neutral-700 rounded-lg p-3 bg-gray-50 dark:bg-neutral-800/50 group cursor-pointer hover:bg-gray-100 dark:hover:bg-neutral-700/50 transition-colors"
                 onClick={handleNavigate}
             >
-                <span className="text-blue-500 dark:text-blue-400 flex-shrink-0">{meta.icon}</span>
+                <span className="text-blue-500 dark:text-blue-400 flex-shrink-0"><TypeIcon size={16} /></span>
                 <span className={`flex-1 text-sm font-medium truncate ${displayName ? 'text-gray-700 dark:text-gray-300' : 'text-muted-foreground italic'}`}>
-                    {displayName || meta.label}
+                    {displayName || typeLabel}
                 </span>
                 <span className="text-xs text-muted-foreground flex-shrink-0 px-1.5 py-0.5 rounded bg-gray-100 dark:bg-neutral-700">
-                    {meta.label}
+                    {typeLabel}
                 </span>
                 <ExternalLink size={14} className="text-muted-foreground flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>

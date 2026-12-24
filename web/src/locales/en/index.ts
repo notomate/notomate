@@ -945,6 +945,7 @@ export default {
     disconnected: "Disconnected"
   },
   tierList: {
+    card: "card",
     templates: "Templates",
     templateTop: "Amazing",
     templateGreat: "Great",

@@ -941,6 +941,7 @@ export default {
     disconnected: "Отключено"
   },
   tierList: {
+    card: "карточка",
     templates: "Шаблоны",
     templateTop: "Великолепно",
     templateGreat: "Отлично",

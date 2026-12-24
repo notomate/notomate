@@ -941,6 +941,7 @@ export default {
     disconnected: "切断されました"
   },
   tierList: {
+    card: "カード",
     templates: "テンプレート",
     templateTop: "最高",
     templateGreat: "優秀",

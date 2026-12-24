@@ -54,7 +54,8 @@ const detectCollision: CollisionDetection = (args) => {
 }
 
 const SortableCard = ({ card, onOpen }: { card: TierCard; onOpen: () => void }) => {
-    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id })
+    const { t } = useTranslation()
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, attributes: { roleDescription: t("tierList.card") } })
     return (
         <button
             ref={setNodeRef}

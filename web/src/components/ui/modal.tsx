@@ -1,5 +1,6 @@
 import { Dialog } from "radix-ui"
 import { X } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
@@ -32,6 +33,7 @@ export function Modal({
   showClose = false,
   nested = false,
 }: ModalProps) {
+  const { t } = useTranslation()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -56,7 +58,7 @@ export function Modal({
               {showClose && (
                 <Dialog.Close asChild>
                   <button
-                    aria-label="close"
+                    aria-label={t("common.close")}
                     className="p-1 rounded-md text-muted-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800"
                   >
                     <X size={20} />

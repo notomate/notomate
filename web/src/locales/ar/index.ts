@@ -959,6 +959,7 @@ export default {
     disconnected: "غير متصل"
   },
   tierList: {
+    card: "بطاقة",
     templates: "القوالب",
     templateTop: "مذهل",
     templateGreat: "رائع",

@@ -947,6 +947,7 @@ export default {
     disconnected: "Desconectado"
   },
   tierList: {
+    card: "cartão",
     templates: "Modelos",
     templateTop: "Incrível",
     templateGreat: "Ótimo",
@@ -1252,7 +1253,7 @@ export default {
     "KanbanView":"Kanban",
     "WhiteboardView":"Quadro Branco",
     "SpreadsheetView":"Planilha",
-    "TierListView":"Tier list",
+    "TierListView":"Classificação por níveis",
     "Carousel": "Carrossel",
     "moveUp": "Mover para cima",
     "moveDown": "Mover para baixo",

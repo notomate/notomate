@@ -941,6 +941,7 @@ export default {
     disconnected: "연결 끊김"
   },
   tierList: {
+    card: "카드",
     templates: "템플릿",
     templateTop: "최고",
     templateGreat: "훌륭함",
