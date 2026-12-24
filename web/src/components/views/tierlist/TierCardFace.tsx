@@ -17,7 +17,9 @@ const TierCardFace = ({ card, className }: { card: TierCard; className?: string 
             {image ? (
                 <>
                     <ProgressiveImage src={image} alt="" cover variantWidth={320} draggable={false} className="w-full h-full" />
-                    <span className="absolute inset-x-0 bottom-0 px-1 py-0.5 bg-black/60 text-white text-xs text-center truncate">{card.title}</span>
+                    <span className="absolute inset-x-0 bottom-0 px-1 py-0.5 bg-black/60 text-white text-xs leading-tight text-center">
+                        <span className="line-clamp-2 [overflow-wrap:anywhere]">{card.title}</span>
+                    </span>
                 </>
             ) : (
                 <span className="flex w-full h-full items-center justify-center p-1.5 text-center">

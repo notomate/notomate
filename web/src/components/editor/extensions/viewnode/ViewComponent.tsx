@@ -101,13 +101,15 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                     <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-neutral-800/50 border-b dark:border-neutral-700">
                         <span className="text-blue-500 dark:text-blue-400 flex-shrink-0">{meta.icon}</span>
                         <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{displayName || meta.label}</span>
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {/* Shown on hover, or always where there is no hover (touch screens). */}
+                        <div className="flex items-center gap-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                             <button
                                 onClick={(e) => { e.stopPropagation(); handleNavigate() }}
-                                className="p-1 hover:bg-gray-100 dark:hover:bg-neutral-800 rounded transition-colors"
-                                title={t("actions.open")}
+                                className="p-1 [@media(hover:none)]:p-2 [@media(hover:none)]:-my-1 hover:bg-gray-100 dark:hover:bg-neutral-800 rounded transition-colors"
+                                title={t("actions.openNote")}
+                                aria-label={t("actions.openNote")}
                             >
-                                <ExternalLink size={12} className="text-muted-foreground" />
+                                <ExternalLink className="w-3 h-3 [@media(hover:none)]:w-4 [@media(hover:none)]:h-4 text-muted-foreground" />
                             </button>
                         </div>
                     </div>
