@@ -96,6 +96,23 @@ const TierListViewComponent = ({ workspaceId, viewId, readOnly = false }: Props)
     const [activeId, setActiveId] = useState<string | null>(null)
     const layout = dragLayout ?? savedLayout
 
+    const scrollRef = useRef<HTMLDivElement>(null)
+    const contentRef = useRef<HTMLDivElement>(null)
+    const [dragHeight, setDragHeight] = useState<number>()
+    // Where the pointer is on the page, and where it was when the card last changed tier.
+    const pointerRef = useRef("")
+    const movedAtRef = useRef("")
+
+    // A card changing tier resizes both rows, which can put another row under a pointer that
+    // didn't move. Following that would send the card back and forth forever, so it stays in
+    // its new tier until the pointer moves or the page scrolls.
+    const collisionDetection: CollisionDetection = (args) => {
+        const at = args.pointerCoordinates
+        pointerRef.current = at ? `${at.x},${at.y},${scrollRef.current?.scrollTop}` : ""
+        if (at && pointerRef.current === movedAtRef.current) return [{ id: args.active.id }]
+        return detectCollision(args)
+    }
+
     const [editingTiers, setEditingTiers] = useState(false)
     const [cardDialog, setCardDialog] = useState<{ cardId?: string } | null>(null)
     const [uploading, setUploading] = useState(false)
@@ -118,6 +135,7 @@ const TierListViewComponent = ({ workspaceId, viewId, readOnly = false }: Props)
     const endDrag = () => {
         setActiveId(null)
         setDragLayout(null)
+        setDragHeight(undefined)
     }
 
     const handleDragOver = ({ active, over }: DragOverEvent) => {
@@ -130,6 +148,7 @@ const TierListViewComponent = ({ workspaceId, viewId, readOnly = false }: Props)
         const target = [...dragLayout[to]]
         const at = target.indexOf(overId)
         target.splice(at === -1 ? target.length : at, 0, id)
+        movedAtRef.current = pointerRef.current
         setDragLayout({ ...dragLayout, [from]: dragLayout[from].filter((c) => c !== id), [to]: target })
     }
 
@@ -202,88 +221,93 @@ const TierListViewComponent = ({ workspaceId, viewId, readOnly = false }: Props)
     const activeCard = activeId ? cardsById.get(activeId) : undefined
 
     return (
-        <div className="h-full overflow-y-auto p-3 sm:p-4 bg-white dark:bg-neutral-900">
-            {!readOnly && (
-                <div className="flex flex-wrap gap-2 mb-3">
-                    <Button size="sm" onClick={() => setCardDialog({})}>
-                        <Plus size={14} />
-                        {t("tierList.addCard")}
-                    </Button>
-                    <Button size="sm" variant="outline" disabled={uploading} onClick={() => imagesRef.current?.click()}>
-                        {uploading ? <LoaderCircle size={14} className="animate-spin" /> : <ImagePlus size={14} />}
-                        {t("tierList.addImages")}
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => setEditingTiers(true)}>
-                        <SlidersHorizontal size={14} />
-                        {t("tierList.customizeTiers")}
-                    </Button>
-                    <input
-                        ref={imagesRef}
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        className="hidden"
-                        onChange={(e) => {
-                            const files = Array.from(e.target.files ?? [])
-                            e.target.value = ""
-                            if (files.length > 0) addImages(files)
-                        }}
-                    />
-                </div>
-            )}
-
-            <DndContext
-                sensors={sensors}
-                collisionDetection={detectCollision}
-                // Rows grow and shrink as cards move between them.
-                measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-                accessibility={{
-                    screenReaderInstructions: { draggable: t("tierList.dragInstructions") },
-                    announcements: {
-                        onDragStart: ({ active }) => titleOf(active.id),
-                        onDragOver: ({ active, over }) => `${titleOf(active.id)}: ${tierNameOf(over?.id)}`,
-                        onDragEnd: ({ active, over }) => `${titleOf(active.id)}: ${tierNameOf(over?.id)}`,
-                        onDragCancel: ({ active }) => titleOf(active.id),
-                    },
-                }}
-                onDragStart={({ active }) => {
-                    setActiveId(String(active.id))
-                    setDragLayout(savedLayout)
-                }}
-                onDragOver={handleDragOver}
-                onDragEnd={handleDragEnd}
-                onDragCancel={endDrag}
-            >
-                <div className="rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 divide-y divide-neutral-200 dark:divide-neutral-700">
-                    {tiers.map((tier) => (
-                        <div key={tier.id} className="flex">
-                            <div
-                                className="shrink-0 w-20 sm:w-28 flex items-center justify-center p-2 text-center font-semibold text-base sm:text-lg leading-tight [overflow-wrap:anywhere]"
-                                style={{ backgroundColor: tier.color, color: textColorOn(tier.color) }}
-                            >
-                                {tier.name}
-                            </div>
-                            <CardArea tierId={tier.id} cardIds={layout[tier.id] ?? []} className="flex-1 min-w-0 bg-neutral-50 dark:bg-neutral-800">
-                                {renderCards(layout[tier.id] ?? [])}
-                            </CardArea>
-                        </div>
-                    ))}
-                </div>
-
-                {(!readOnly || layout[UNRANKED].length > 0) && (
-                    <div className="mt-4">
-                        <div className="mb-1.5 text-sm font-medium text-muted-foreground">{t("tierList.unranked")}</div>
-                        <CardArea tierId={UNRANKED} cardIds={layout[UNRANKED]} className="rounded-lg border border-dashed border-neutral-300 dark:border-neutral-600">
-                            {renderCards(layout[UNRANKED])}
-                            {cards.length === 0 && (
-                                <div className="m-auto px-4 text-sm text-center text-muted-foreground">{t("tierList.empty")}</div>
-                            )}
-                        </CardArea>
+        <div ref={scrollRef} className="h-full overflow-y-auto [overflow-anchor:none] p-3 sm:p-4 bg-white dark:bg-neutral-900">
+            {/* Never shorter than when the drag began, or a page scrolled to its end would jump. */}
+            <div ref={contentRef} style={{ minHeight: dragHeight }}>
+                {!readOnly && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                        <Button size="sm" onClick={() => setCardDialog({})}>
+                            <Plus size={14} />
+                            {t("tierList.addCard")}
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={uploading} onClick={() => imagesRef.current?.click()}>
+                            {uploading ? <LoaderCircle size={14} className="animate-spin" /> : <ImagePlus size={14} />}
+                            {t("tierList.addImages")}
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setEditingTiers(true)}>
+                            <SlidersHorizontal size={14} />
+                            {t("tierList.customizeTiers")}
+                        </Button>
+                        <input
+                            ref={imagesRef}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            className="hidden"
+                            onChange={(e) => {
+                                const files = Array.from(e.target.files ?? [])
+                                e.target.value = ""
+                                if (files.length > 0) addImages(files)
+                            }}
+                        />
                     </div>
                 )}
 
-                <DragOverlay>{activeCard && <TierCardFace card={activeCard} className="shadow-lg cursor-grabbing" />}</DragOverlay>
-            </DndContext>
+                <DndContext
+                    sensors={sensors}
+                    collisionDetection={collisionDetection}
+                    // Rows grow and shrink as cards move between them.
+                    measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+                    accessibility={{
+                        screenReaderInstructions: { draggable: t("tierList.dragInstructions") },
+                        announcements: {
+                            onDragStart: ({ active }) => titleOf(active.id),
+                            onDragOver: ({ active, over }) => `${titleOf(active.id)}: ${tierNameOf(over?.id)}`,
+                            onDragEnd: ({ active, over }) => `${titleOf(active.id)}: ${tierNameOf(over?.id)}`,
+                            onDragCancel: ({ active }) => titleOf(active.id),
+                        },
+                    }}
+                    onDragStart={({ active }) => {
+                        setActiveId(String(active.id))
+                        setDragLayout(savedLayout)
+                        setDragHeight(contentRef.current?.offsetHeight)
+                        movedAtRef.current = ""
+                    }}
+                    onDragOver={handleDragOver}
+                    onDragEnd={handleDragEnd}
+                    onDragCancel={endDrag}
+                >
+                    <div className="rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 divide-y divide-neutral-200 dark:divide-neutral-700">
+                        {tiers.map((tier) => (
+                            <div key={tier.id} className="flex">
+                                <div
+                                    className="shrink-0 w-16 sm:w-28 flex items-center justify-center p-1 sm:p-2 text-center font-semibold text-sm sm:text-lg leading-tight [overflow-wrap:anywhere]"
+                                    style={{ backgroundColor: tier.color, color: textColorOn(tier.color) }}
+                                >
+                                    {tier.name}
+                                </div>
+                                <CardArea tierId={tier.id} cardIds={layout[tier.id] ?? []} className="flex-1 min-w-0 bg-neutral-50 dark:bg-neutral-800">
+                                    {renderCards(layout[tier.id] ?? [])}
+                                </CardArea>
+                            </div>
+                        ))}
+                    </div>
+
+                    {(!readOnly || layout[UNRANKED].length > 0) && (
+                        <div className="mt-4">
+                            <div className="mb-1.5 text-sm font-medium text-muted-foreground">{t("tierList.unranked")}</div>
+                            <CardArea tierId={UNRANKED} cardIds={layout[UNRANKED]} className="rounded-lg border border-dashed border-neutral-300 dark:border-neutral-600">
+                                {renderCards(layout[UNRANKED])}
+                                {cards.length === 0 && (
+                                    <div className="m-auto px-4 text-sm text-center text-muted-foreground">{t("tierList.empty")}</div>
+                                )}
+                            </CardArea>
+                        </div>
+                    )}
+
+                    <DragOverlay>{activeCard && <TierCardFace card={activeCard} className="shadow-lg cursor-grabbing" />}</DragOverlay>
+                </DndContext>
+            </div>
 
             {editingTiers && (
                 <TierSettingsDialog
