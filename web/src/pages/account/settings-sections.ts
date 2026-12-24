@@ -4,7 +4,6 @@ import { useCurrentUserStore } from "@/stores/current-user"
 
 export type SettingsTab = 'account' | 'preferences' | 'apiKeys' | 'mcp' | 'users' | 'system'
 
-export const SETTINGS_TABS: SettingsTab[] = ['account', 'preferences', 'apiKeys', 'mcp', 'users', 'system']
 export const OWNER_TABS: SettingsTab[] = ['users', 'system']
 
 export interface SettingsSection {

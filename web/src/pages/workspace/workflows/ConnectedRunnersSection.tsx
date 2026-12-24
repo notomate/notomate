@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { CircleHelp } from "lucide-react"
 import ShikiHighlighter from "react-shiki"
 import { getRunners } from "@/api/runner"
+import SettingsCard from "@/components/settings/SettingsCard"
 
 // Read-only view of instance runners for the workspace settings page: shows
 // which runners are currently online so members know what labels are
@@ -23,22 +24,22 @@ const ConnectedRunnersSection = () => {
     const yamlExample = `jobs:\n  my-job:\n    runs-on: ${exampleLabel}\n    steps:\n      - name: Say hello\n        run: echo "hello"`
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-                <div className="text-lg font-semibold">{t("pages.settings.connectedRunners")}</div>
-                <button
-                    onClick={() => setShowExample(s => !s)}
-                    title={t("pages.settings.runsOnExample")}
-                    aria-label={t("pages.settings.runsOnExample")}
-                    className="text-muted-foreground hover:text-neutral-700 dark:hover:text-neutral-300"
-                >
-                    <CircleHelp size={16} />
-                </button>
-            </div>
-            <div className="text-xs text-muted-foreground -mt-2">
-                {t("pages.settings.connectedRunnersHint")}
-            </div>
-
+        <SettingsCard
+            title={
+                <span className="flex items-center gap-2">
+                    {t("pages.settings.connectedRunners")}
+                    <button
+                        onClick={() => setShowExample(s => !s)}
+                        title={t("pages.settings.runsOnExample")}
+                        aria-label={t("pages.settings.runsOnExample")}
+                        className="text-muted-foreground hover:text-neutral-700 dark:hover:text-neutral-300"
+                    >
+                        <CircleHelp size={16} />
+                    </button>
+                </span>
+            }
+            description={t("pages.settings.connectedRunnersHint")}
+        >
             {showExample && (
                 <ShikiHighlighter language="yaml" theme="ayu-dark" showLineNumbers={false}>
                     {yamlExample}
@@ -50,9 +51,9 @@ const ConnectedRunnersSection = () => {
                     {t("pages.settings.noConnectedRunners")}
                 </div>
             ) : (
-                <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-700">
+                <div className="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-700">
                     {onlineRunners.map(runner => (
-                        <div key={runner.id} className="flex items-center gap-3 py-3">
+                        <div key={runner.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                             <span className="shrink-0 inline-block w-2 h-2 rounded-full bg-green-500" title={runner.status} />
                             <div className="flex-1 min-w-0">
                                 <div className="font-medium truncate">{runner.name}</div>
@@ -64,7 +65,7 @@ const ConnectedRunnersSection = () => {
                     ))}
                 </div>
             )}
-        </div>
+        </SettingsCard>
     )
 }
 

@@ -1,9 +1,14 @@
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { Plus, X, Trash2, Loader, Upload, FileCode } from "lucide-react"
+import { Plus, Loader, Upload, FileCode } from "lucide-react"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { listWorkflowFiles, uploadWorkflowFile, deleteWorkflowFile, WorkflowFileData } from "@/api/workflowFile"
+import DeleteIconButton from "@/components/settings/DeleteIconButton"
+import SettingsCard from "@/components/settings/SettingsCard"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { requestErrorMessage } from "@/lib/request-error"
 import { toast } from "@/stores/toast"
 
 const formatFileSize = (bytes: number) => {
@@ -36,41 +41,38 @@ const AddFileForm = ({
     }
 
     return (
-        <div className="flex flex-col gap-2 p-3 bg-neutral-50 dark:bg-neutral-700 rounded">
+        <form
+            onSubmit={e => { e.preventDefault(); if (file && path) onSubmit(file, path) }}
+            className="flex flex-col gap-2 p-3 bg-neutral-100 dark:bg-neutral-900 rounded-xl"
+        >
             <div className="flex gap-2 flex-wrap">
-                <button
+                <Button
                     type="button"
+                    variant="outline"
+                    className="shrink-0 bg-white dark:bg-neutral-800"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-2 flex gap-2 items-center rounded-lg border dark:border-none dark:bg-neutral-600 text-sm shrink-0 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                 >
                     <Upload size={14} />
                     <span className="truncate max-w-[160px]">{file ? file.name : t("pages.settings.chooseFile")}</span>
-                </button>
+                </Button>
                 <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
-                <input
-                    className="flex-1 min-w-[140px] px-3 py-2 border dark:border-none rounded-lg dark:bg-neutral-600 font-mono text-sm"
+                <Input
+                    className="flex-1 basis-36 w-auto min-w-0 font-mono"
                     placeholder={t("pages.settings.filePathPlaceholder")}
                     value={path}
                     onChange={e => setPath(e.target.value)}
                 />
             </div>
             <div className="flex gap-2 justify-end">
-                <button
-                    onClick={onCancel}
-                    className="px-3 py-1.5 text-sm text-muted-foreground dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded"
-                >
+                <Button type="button" variant="ghost" onClick={onCancel}>
                     {t("actions.cancel")}
-                </button>
-                <button
-                    onClick={() => file && path && onSubmit(file, path)}
-                    disabled={isPending || !file || !path}
-                    className="px-3 py-1.5 text-sm bg-blue-500 text-white rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-600 flex items-center gap-2"
-                >
+                </Button>
+                <Button type="submit" disabled={isPending || !file || !path}>
                     {isPending && <Loader size={14} className="animate-spin" />}
                     {t("actions.add")}
-                </button>
+                </Button>
             </div>
-        </div>
+        </form>
     )
 }
 
@@ -91,8 +93,7 @@ const WorkflowFilesSection = () => {
     })
 
     const handleError = (error: unknown) => {
-        const err = error as { response?: { data?: { message?: string; error?: string } }; message?: string }
-        toast.error(err?.response?.data?.message || err?.response?.data?.error || err?.message || "Request failed")
+        toast.error(requestErrorMessage(error, t("messages.settingsUpdateFailed")))
     }
 
     const uploadMutation = useMutation({
@@ -115,21 +116,16 @@ const WorkflowFilesSection = () => {
     })
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-                <div className="text-lg font-semibold">{t("pages.settings.workflowFiles")}</div>
-                <button
-                    onClick={() => setShowAddFile(s => !s)}
-                    className="px-3 py-2 flex gap-2 items-center text-muted-foreground dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded text-sm"
-                >
-                    {showAddFile ? <X size={15} /> : <Plus size={15} />}
+        <SettingsCard
+            title={t("pages.settings.workflowFiles")}
+            description={t("pages.settings.workflowFilesHint")}
+            action={!showAddFile && (
+                <Button variant="outline" onClick={() => setShowAddFile(true)}>
+                    <Plus size={16} />
                     {t("pages.settings.addFile")}
-                </button>
-            </div>
-            <div className="text-xs text-muted-foreground -mt-2">
-                {t("pages.settings.workflowFilesHint")}
-            </div>
-
+                </Button>
+            )}
+        >
             {showAddFile && (
                 <AddFileForm
                     isPending={uploadMutation.isPending}
@@ -143,9 +139,9 @@ const WorkflowFilesSection = () => {
                     {t("pages.settings.noFiles")}
                 </div>
             ) : (
-                <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-700">
+                <div className="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-700">
                     {files.map((f: WorkflowFileData) => (
-                        <div key={f.id} className="flex items-center gap-3 py-3">
+                        <div key={f.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                             <FileCode size={16} className="shrink-0 opacity-50" />
                             <div className="flex-1 min-w-0">
                                 <div className="font-medium font-mono truncate">{f.path}</div>
@@ -153,23 +149,18 @@ const WorkflowFilesSection = () => {
                                     {formatFileSize(f.size)}
                                 </div>
                             </div>
-                            <button
-                                onClick={() => {
-                                    if (confirm(t("pages.settings.deleteFileConfirm"))) {
-                                        deleteMutation.mutate(f.id)
-                                    }
-                                }}
+                            <DeleteIconButton
+                                label={t("actions.delete")}
                                 disabled={deleteMutation.isPending}
-                                className="p-2 text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
-                                aria-label="delete file"
-                            >
-                                <Trash2 size={15} />
-                            </button>
+                                onClick={() => {
+                                    if (confirm(`${f.path}\n\n${t("pages.settings.deleteFileConfirm")}`)) deleteMutation.mutate(f.id)
+                                }}
+                            />
                         </div>
                     ))}
                 </div>
             )}
-        </div>
+        </SettingsCard>
     )
 }
 

@@ -1,327 +1,127 @@
+import { FormEvent, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { useTranslation } from "react-i18next"
-import useDocumentTitle from "@/hooks/use-document-title"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { useWorkspaceStore } from "@/stores/workspace"
-import { deleteWorkspace, updateWorkspace, getWorkspaceMembers, inviteMember, updateMemberRole, removeMember } from "@/api/workspace"
-import { useEffect, useState } from "react"
-import { Loader, RotateCcw, Trash2, UserPlus, X } from "lucide-react"
+import { deleteWorkspace, getWorkspaceMembers, updateWorkspace } from "@/api/workspace"
 import OneColumn from "@/components/onecolumn/OneColumn"
+import SettingsCard from "@/components/settings/SettingsCard"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
+import useDocumentTitle from "@/hooks/use-document-title"
+import { requestErrorMessage } from "@/lib/request-error"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { toast } from "@/stores/toast"
+import { useWorkspaceStore } from "@/stores/workspace"
 import GoogleMapsSection from "./GoogleMapsSection"
+import MembersSection from "./MembersSection"
+
+const WorkspaceNameSection = ({ workspaceId, currentName }: { workspaceId: string; currentName: string }) => {
+    const { t } = useTranslation()
+    const { fetchWorkspaces } = useWorkspaceStore()
+    const [name, setName] = useState(currentName)
+    const trimmed = name.trim()
+
+    const renameMutation = useMutation({
+        mutationFn: () => updateWorkspace(workspaceId, { name: trimmed }),
+        onSuccess: () => {
+            toast.success(t("messages.settingsUpdated"))
+            return fetchWorkspaces()
+        },
+        onError: (error) => toast.error(requestErrorMessage(error, t("messages.settingsUpdateFailed"))),
+    })
+
+    const handleSubmit = (e: FormEvent) => {
+        e.preventDefault()
+        if (trimmed && trimmed !== currentName) renameMutation.mutate()
+    }
+
+    return (
+        <SettingsCard title={t("pages.settings.workspaceName")}>
+            <form className="flex gap-2" onSubmit={handleSubmit}>
+                <Input
+                    className="flex-1 min-w-0"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    aria-label={t("pages.settings.workspaceName")}
+                />
+                <Button type="submit" className="shrink-0" disabled={renameMutation.isPending || !trimmed || trimmed === currentName}>
+                    {t("actions.rename")}
+                </Button>
+            </form>
+        </SettingsCard>
+    )
+}
 
 const Settings = () => {
-    const currentWorkspaceId = useCurrentWorkspaceId()
-    const { isFetched, resetWorkspaces, getWorkspaceById } = useWorkspaceStore()
-    const [workspaceName, setWorkspaceName] = useState("")
-    const [isRenaming, SetIsRenaming] = useState(false)
+    const workspaceId = useCurrentWorkspaceId()
     const { t } = useTranslation()
     useDocumentTitle(t("menu.workspaceSettings"))
     const navigate = useNavigate()
-    const { user: currentUser } = useCurrentUserStore()
+    const { user } = useCurrentUserStore()
+    const { workspaces, fetchWorkspaces } = useWorkspaceStore()
+    const workspace = workspaces.find((w) => w.id === workspaceId)
 
-    // Member management state
-    const [inviteEmail, setInviteEmail] = useState("")
-    const [inviteRole, setInviteRole] = useState<"admin" | "user">("user")
-    const [showInviteForm, setShowInviteForm] = useState(false)
-
-    useEffect(() => {
-        if (!isFetched) return;
-
-        const workspace = getWorkspaceById(currentWorkspaceId)
-
-        if (!workspace) {
-            throw new Error("No workspace found");
-        }
-
-        setWorkspaceName(workspace.name)
-
-    }, [currentWorkspaceId])
-
-    // Fetch workspace members
-    const { data: members = [], refetch: refetchMembers } = useQuery({
-        queryKey: ['workspaceMembers', currentWorkspaceId],
-        queryFn: () => getWorkspaceMembers(currentWorkspaceId),
-        enabled: !!currentWorkspaceId
+    const membersQuery = useQuery({
+        queryKey: ['workspaceMembers', workspaceId],
+        queryFn: () => getWorkspaceMembers(workspaceId),
+        enabled: !!workspaceId,
     })
+    const currentRole = membersQuery.data?.find((m) => m.user_id === user?.id)?.role
+    const isOwner = currentRole === 'owner'
 
-    const currentMember = members.find(m => m.user_id === currentUser?.id)
-    const isOwner = currentMember?.role === 'owner'
-    const isOwnerOrAdmin = currentMember?.role === 'owner' || currentMember?.role === 'admin'
-
-    const renameWorkspaceNameMutation = useMutation({
-        mutationFn: () => updateWorkspace(currentWorkspaceId, {
-            name: workspaceName
-        }),
+    const deleteMutation = useMutation({
+        mutationFn: () => deleteWorkspace(workspaceId),
         onSuccess: () => {
-            resetWorkspaces()
-            setTimeout(() => {
-                SetIsRenaming(false)
-            }, 200)
-        }
-    })
-
-    const deleteWorkspaceMutation = useMutation({
-        mutationFn: () => deleteWorkspace(currentWorkspaceId),
-        onSuccess: () => {
-            resetWorkspaces()
             navigate("/")
-        }
-    })
-
-    const inviteMemberMutation = useMutation({
-        mutationFn: () => inviteMember(currentWorkspaceId, { email: inviteEmail, role: inviteRole }),
-        onSuccess: () => {
-            toast.success(t("pages.settings.memberInvited"))
-            setInviteEmail("")
-            setInviteRole("user")
-            setShowInviteForm(false)
-            refetchMembers()
+            return fetchWorkspaces()
         },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.message || error?.message || "Failed to invite member")
-        }
+        onError: (error) => toast.error(requestErrorMessage(error, t("messages.settingsUpdateFailed"))),
     })
 
-    const updateRoleMutation = useMutation({
-        mutationFn: ({ userId, role }: { userId: string, role: "admin" | "user" }) =>
-            updateMemberRole(currentWorkspaceId, userId, { role }),
-        onSuccess: () => {
-            toast.success(t("pages.settings.memberRoleUpdated"))
-            refetchMembers()
-        },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.message || error?.message || "Failed to update role")
-        }
-    })
-
-    const removeMemberMutation = useMutation({
-        mutationFn: (userId: string) => removeMember(currentWorkspaceId, userId),
-        onSuccess: (_, userId) => {
-            if (userId === currentUser?.id) {
-                toast.success(t("pages.settings.leftWorkspace"))
-                resetWorkspaces()
-                navigate("/")
-            } else {
-                toast.success(t("pages.settings.memberRemoved"))
-                refetchMembers()
-            }
-        },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.message || error?.message || "Failed to remove member")
-        }
-    })
-
-    const handleDeleteClick = () => {
-        if (confirm(t("pages.settings.deleteThisWorkspaceMessage"))) {
-            deleteWorkspaceMutation.mutate()
-        }
+    const handleDelete = () => {
+        if (confirm(`${workspace?.name ?? ""}\n\n${t("pages.settings.deleteThisWorkspaceMessage")}`)) deleteMutation.mutate()
     }
 
-    const handleRenameClick = () => {
-        SetIsRenaming(true)
-        renameWorkspaceNameMutation.mutate()
-    }
+    return (
+        <OneColumn>
+            <div className="w-full max-w-3xl p-4 lg:p-6 flex flex-col gap-4">
+                <h1 className="text-lg lg:text-xl font-semibold">{t("menu.workspaceSettings")}</h1>
 
-    const handleInviteMember = () => {
-        if (!inviteEmail) return
-        inviteMemberMutation.mutate()
-    }
+                {isOwner && workspace && (
+                    <WorkspaceNameSection key={workspaceId} workspaceId={workspaceId} currentName={workspace.name} />
+                )}
 
-    const handleUpdateRole = (userId: string, newRole: "admin" | "user") => {
-        updateRoleMutation.mutate({ userId, role: newRole })
-    }
+                <MembersSection
+                    workspaceId={workspaceId}
+                    currentRole={currentRole}
+                    members={membersQuery.data ?? []}
+                    isPending={membersQuery.isPending}
+                    isError={membersQuery.isError}
+                    onRefetch={() => membersQuery.refetch()}
+                />
 
-    const handleRemoveMember = (userId: string, isSelf: boolean) => {
-        const confirmMessage = isSelf
-            ? t("pages.settings.confirmLeaveWorkspace")
-            : t("pages.settings.confirmRemoveMember")
+                {(isOwner || currentRole === 'admin') && <GoogleMapsSection workspaceId={workspaceId} />}
 
-        if (confirm(confirmMessage)) {
-            removeMemberMutation.mutate(userId)
-        }
-    }
-
-    return <OneColumn>
-
-        <div
-            className="w-full px-4 xl:px-4"
-        >
-            <div className="flex flex-col min-h-screen">
-                <div className="py-2.5 flex items-center justify-between ">
-                    <div className="flex gap-3 items-center sm:text-xl font-semibold h-10">
-                        {t("menu.workspaceSettings")}
-                    </div>
-                </div>
-                <div className="grow flex justify-start pb-5">
-                    <div className="flex-1">
-                        <div className="w-full">
-                            <div className="bg-white dark:bg-neutral-800 rounded shadow-sm w-full p-5 max-w-3xl">
-                                <div className="flex flex-col gap-6">
-                                    {isOwner && (
-                                        <div className="flex flex-col gap-2 ">
-                                            <div className="text-lg font-semibold">
-                                                {t("pages.settings.workspaceName")}
-                                            </div>
-                                            <div className="flex gap-3 flex-wrap">
-                                                <input
-                                                    className="flex-1 px-3 py-2 border dark:border-none rounded-lg dark:bg-neutral-700"
-                                                    value={workspaceName}
-                                                    onChange={e => setWorkspaceName(e.target.value)}
-                                                    title="rename workspace"
-                                                />
-                                                <button
-                                                    onClick={handleRenameClick}
-                                                    className="px-3 py-2 flex gap-2 items-center text-muted-foreground dark:text-neutral-300"
-                                                >
-
-                                                    {isRenaming
-                                                    ? <Loader size={16} className="animate-spin" />
-                                                    : <>
-                                                        <RotateCcw size={16} />
-                                                        {t("actions.rename")}
-                                                    </>
-                                                    }
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Members Section */}
-                                    <div className="flex flex-col gap-4">
-                                        <div className="flex items-center justify-between">
-                                            <div className="text-lg font-semibold">
-                                                {t("pages.settings.members")}
-                                            </div>
-                                            {isOwnerOrAdmin && (
-                                                <button
-                                                    onClick={() => setShowInviteForm(!showInviteForm)}
-                                                    className="px-3 py-2 flex gap-2 items-center text-muted-foreground dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded"
-                                                >
-                                                    {showInviteForm ? <X size={16} /> : <UserPlus size={16} />}
-                                                    {t("pages.settings.inviteMember")}
-                                                </button>
-                                            )}
-                                        </div>
-
-                                        {/* Invite Form */}
-                                        {showInviteForm && isOwnerOrAdmin && (
-                                            <div className="flex flex-col gap-3 p-4 bg-neutral-50 dark:bg-neutral-700 rounded">
-                                                <input
-                                                    type="email"
-                                                    className="flex-1 px-3 py-2 border dark:border-none rounded-lg dark:bg-neutral-600"
-                                                    placeholder={t("pages.settings.inviteMemberPlaceholder")}
-                                                    value={inviteEmail}
-                                                    onChange={(e) => setInviteEmail(e.target.value)}
-                                                />
-                                                <div className="flex gap-3 items-center">
-                                                    <select
-                                                        className="px-3 py-2 border dark:border-none rounded-lg dark:bg-neutral-600"
-                                                        value={inviteRole}
-                                                        onChange={(e) => setInviteRole(e.target.value as "admin" | "user")}
-                                                    >
-                                                        <option value="user">{t("pages.settings.user")}</option>
-                                                        <option value="admin">{t("pages.settings.admin")}</option>
-                                                    </select>
-                                                    <button
-                                                        onClick={handleInviteMember}
-                                                        disabled={inviteMemberMutation.isPending || !inviteEmail}
-                                                        className="px-4 py-2 bg-blue-500 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-600"
-                                                    >
-                                                        {inviteMemberMutation.isPending ? (
-                                                            <Loader size={16} className="animate-spin" />
-                                                        ) : (
-                                                            t("pages.settings.inviteMember")
-                                                        )}
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {/* Members List */}
-                                        <div className="flex flex-col gap-2">
-                                            {members.map((member) => {
-                                                const isSelf = member.user_id === currentUser?.id
-                                                const canChangeRole = isOwnerOrAdmin && member.role !== 'owner' && !isSelf
-                                                const canRemove = (isOwnerOrAdmin || isSelf) && member.role !== 'owner'
-
-                                                return (
-                                                    <div
-                                                        key={member.user_id}
-                                                        className="flex items-center justify-between p-3 border dark:border-neutral-700 rounded-lg"
-                                                    >
-                                                        <div className="flex flex-col">
-                                                            <div className="font-medium">
-                                                                {member.user_name}
-                                                                {isSelf && <span className="ml-2 text-sm text-muted-foreground">(You)</span>}
-                                                            </div>
-                                                            <div className="text-sm text-muted-foreground">
-                                                                {member.user_email}
-                                                            </div>
-                                                        </div>
-                                                        <div className="flex items-center gap-3">
-                                                            {canChangeRole ? (
-                                                                <select
-                                                                    className="px-2 py-1 border dark:border-none rounded dark:bg-neutral-700 text-sm"
-                                                                    value={member.role}
-                                                                    onChange={(e) => handleUpdateRole(member.user_id, e.target.value as "admin" | "user")}
-                                                                    disabled={updateRoleMutation.isPending}
-                                                                >
-                                                                    <option value="user">{t("pages.settings.user")}</option>
-                                                                    <option value="admin">{t("pages.settings.admin")}</option>
-                                                                </select>
-                                                            ) : (
-                                                                <span className="px-2 py-1 text-sm font-medium text-muted-foreground dark:text-neutral-300">
-                                                                    {t(`pages.settings.${member.role}`)}
-                                                                </span>
-                                                            )}
-                                                            {canRemove && (
-                                                                <button
-                                                                    onClick={() => handleRemoveMember(member.user_id, isSelf)}
-                                                                    disabled={removeMemberMutation.isPending}
-                                                                    className="px-3 py-1 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded disabled:opacity-50"
-                                                                >
-                                                                    {isSelf ? t("pages.settings.leaveWorkspace") : t("pages.settings.removeMember")}
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                )
-                                            })}
-                                        </div>
-                                    </div>
-
-                                    {isOwnerOrAdmin && <GoogleMapsSection workspaceId={currentWorkspaceId} />}
-
-                                    {isOwner && (
-                                        <div className="flex gap-2 items-center justify-between">
-                                            <div className="flex flex-col">
-                                                <div className=" text-lg font-semibold">
-                                                    {t("pages.settings.deleteThisWorkspace")}
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <button
-                                                    onClick={handleDeleteClick}
-                                                    className="p-3 text-red-500 flex items-center gap-2"
-                                                    aria-label="delete"
-                                                >
-                                                    <Trash2 size={16} />
-                                                    {t("actions.delete")}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                {isOwner && (
+                    <SettingsCard
+                        danger
+                        title={t("pages.settings.deleteThisWorkspace")}
+                        action={
+                            <Button
+                                variant="outline"
+                                className="border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                disabled={deleteMutation.isPending}
+                                onClick={handleDelete}
+                            >
+                                {t("actions.delete")}
+                            </Button>
+                        }
+                    />
+                )}
             </div>
-        </div>
-    </OneColumn>
+        </OneColumn>
+    )
 }
 
 export default Settings

@@ -161,11 +161,6 @@
       "count": 5
     }
   },
-  "src/pages/account/AccountSettingsPage.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 15
-    }
-  },
   "src/pages/auth/SignInPage.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -186,22 +181,7 @@
       "count": 1
     }
   },
-  "src/pages/workspace/settings/RunnersSection.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/pages/workspace/settings/SettingsPage.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
   "src/pages/workspace/workflows/RunDetailPage.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/pages/workspace/workflows/WorkflowVarsSecretsSection.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
     }

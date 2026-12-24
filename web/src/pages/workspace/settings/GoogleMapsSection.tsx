@@ -4,6 +4,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Loader, Trash2 } from "lucide-react"
 import { deleteGoogleMapsIntegration, googleMapsErrorMessage, updateGoogleMapsIntegration } from "@/api/googleMaps"
 import { googleMapsStatusKey, useGoogleMapsStatus } from "@/hooks/use-google-maps"
+import SettingsCard from "@/components/settings/SettingsCard"
+import StatusBadge from "@/components/settings/StatusBadge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { toast } from "@/stores/toast"
 
 // Workspace-level Google Maps key. Keys are write-only: the API reports
@@ -51,32 +55,31 @@ const GoogleMapsSection = ({ workspaceId }: { workspaceId: string }) => {
     })
 
     const configured = !!status?.configured
-    const inputClass = "w-full px-3 py-2 border dark:border-none rounded-lg dark:bg-neutral-700 text-sm"
 
     return (
-        <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-                <div className="text-lg font-semibold">{t("googleMaps.settings.title")}</div>
-                <span className={`text-xs px-2 py-0.5 rounded-full ${configured ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-neutral-100 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-400"}`}>
+        <SettingsCard
+            title={t("googleMaps.settings.title")}
+            description={t("googleMaps.settings.hint")}
+            action={
+                <StatusBadge tone={configured ? "success" : "neutral"}>
                     {configured ? t("googleMaps.settings.configured") : t("googleMaps.settings.notConfigured")}
-                </span>
-            </div>
-            <div className="text-xs text-muted-foreground -mt-1">{t("googleMaps.settings.hint")}</div>
+                </StatusBadge>
+            }
+        >
 
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
                 <span>{t("googleMaps.settings.serverKey")}</span>
-                <input
+                <Input
                     type="password"
                     autoComplete="off"
-                    className={inputClass}
                     placeholder={configured ? t("googleMaps.settings.keepExisting") : "AIza..."}
                     value={serverKey}
                     onChange={e => setServerKey(e.target.value)}
                 />
-                <span className="text-xs text-muted-foreground">{t("googleMaps.settings.serverKeyHint")}</span>
+                <span className="text-xs font-normal text-muted-foreground">{t("googleMaps.settings.serverKeyHint")}</span>
             </label>
 
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
                 <span className="flex items-center gap-2">
                     {t("googleMaps.settings.browserKey")}
                     {status?.has_browser_key && (
@@ -89,21 +92,19 @@ const GoogleMapsSection = ({ workspaceId }: { workspaceId: string }) => {
                         </button>
                     )}
                 </span>
-                <input
+                <Input
                     type="password"
                     autoComplete="off"
-                    className={inputClass}
                     placeholder={status?.has_browser_key ? t("googleMaps.settings.keepExisting") : t("googleMaps.settings.optional")}
                     value={browserKey}
                     onChange={e => setBrowserKey(e.target.value)}
                 />
-                <span className="text-xs text-muted-foreground">{t("googleMaps.settings.browserKeyHint")}</span>
+                <span className="text-xs font-normal text-muted-foreground">{t("googleMaps.settings.browserKeyHint")}</span>
             </label>
 
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
                 <span>{t("googleMaps.settings.mapId")}</span>
-                <input
-                    className={inputClass}
+                <Input
                     placeholder={t("googleMaps.settings.optional")}
                     value={mapId}
                     onChange={e => setMapId(e.target.value)}
@@ -112,25 +113,23 @@ const GoogleMapsSection = ({ workspaceId }: { workspaceId: string }) => {
 
             <div className="flex items-center gap-2 justify-end">
                 {configured && (
-                    <button
-                        type="button"
+                    <Button
+                        variant="ghost"
+                        className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                         onClick={() => { if (confirm(t("googleMaps.settings.removeConfirm"))) deleteMutation.mutate() }}
                         disabled={deleteMutation.isPending}
-                        className="px-3 py-2 flex gap-2 items-center text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded disabled:opacity-50"
                     >
-                        <Trash2 size={15} />{t("actions.delete")}
-                    </button>
+                        <Trash2 size={16} />{t("actions.delete")}
+                    </Button>
                 )}
-                <button
-                    type="button"
+                <Button
                     onClick={() => saveMutation.mutate(false)}
                     disabled={saveMutation.isPending || (!configured && !serverKey.trim())}
-                    className="px-4 py-2 bg-blue-500 text-white text-sm rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-600"
                 >
                     {saveMutation.isPending ? <Loader size={16} className="animate-spin" /> : t("googleMaps.settings.save")}
-                </button>
+                </Button>
             </div>
-        </div>
+        </SettingsCard>
     )
 }
 

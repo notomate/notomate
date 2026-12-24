@@ -1,13 +1,18 @@
-import { useState } from "react"
+import { FormEvent, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { Plus, X, Trash2, Loader } from "lucide-react"
+import { Plus, Loader } from "lucide-react"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import {
     getWorkflowVars, createWorkflowVar, deleteWorkflowVar,
     getWorkflowSecrets, createWorkflowSecret, deleteWorkflowSecret,
     WorkflowVarData, WorkflowSecretData,
 } from "@/api/workflow"
+import DeleteIconButton from "@/components/settings/DeleteIconButton"
+import SettingsCard from "@/components/settings/SettingsCard"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { requestErrorMessage } from "@/lib/request-error"
 import { toast } from "@/stores/toast"
 
 const KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -28,7 +33,9 @@ const AddEntryForm = ({
     const [value, setValue] = useState("")
     const [error, setError] = useState("")
 
-    const handleSubmit = () => {
+    const handleSubmit = (e: FormEvent) => {
+        e.preventDefault()
+        if (!key || !value) return
         if (!KEY_PATTERN.test(key)) {
             setError(t("pages.settings.invalidKeyFormat"))
             return
@@ -38,17 +45,17 @@ const AddEntryForm = ({
     }
 
     return (
-        <div className="flex flex-col gap-2 p-3 bg-neutral-50 dark:bg-neutral-700 rounded">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2 p-3 bg-neutral-100 dark:bg-neutral-900 rounded-xl">
             <div className="flex gap-2 flex-wrap">
-                <input
-                    className="flex-1 min-w-[140px] px-3 py-2 border dark:border-none rounded-lg dark:bg-neutral-600 font-mono text-sm"
+                <Input
+                    className="flex-1 basis-36 w-auto min-w-0 font-mono"
                     placeholder={keyPlaceholder}
                     value={key}
                     onChange={e => setKey(e.target.value)}
                     autoFocus
                 />
-                <input
-                    className="flex-1 min-w-[140px] px-3 py-2 border dark:border-none rounded-lg dark:bg-neutral-600 font-mono text-sm"
+                <Input
+                    className="flex-1 basis-36 w-auto min-w-0 font-mono"
                     placeholder={valuePlaceholder}
                     value={value}
                     onChange={e => setValue(e.target.value)}
@@ -56,22 +63,15 @@ const AddEntryForm = ({
             </div>
             {error && <div className="text-xs text-red-500">{error}</div>}
             <div className="flex gap-2 justify-end">
-                <button
-                    onClick={onCancel}
-                    className="px-3 py-1.5 text-sm text-muted-foreground dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded"
-                >
+                <Button type="button" variant="ghost" onClick={onCancel}>
                     {t("actions.cancel")}
-                </button>
-                <button
-                    onClick={handleSubmit}
-                    disabled={isPending || !key || !value}
-                    className="px-3 py-1.5 text-sm bg-blue-500 text-white rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-600 flex items-center gap-2"
-                >
+                </Button>
+                <Button type="submit" disabled={isPending || !key || !value}>
                     {isPending && <Loader size={14} className="animate-spin" />}
                     {t("actions.add")}
-                </button>
+                </Button>
             </div>
-        </div>
+        </form>
     )
 }
 
@@ -94,8 +94,8 @@ const WorkflowVarsSecretsSection = () => {
         enabled: !!currentWorkspaceId,
     })
 
-    const handleError = (error: any) => {
-        toast.error(error?.response?.data?.message || error?.response?.data?.error || error?.message || "Request failed")
+    const handleError = (error: unknown) => {
+        toast.error(requestErrorMessage(error, t("messages.settingsUpdateFailed")))
     }
 
     const createVarMutation = useMutation({
@@ -136,21 +136,16 @@ const WorkflowVarsSecretsSection = () => {
 
     return (
         <>
-            <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                    <div className="text-lg font-semibold">{t("pages.settings.workflowVars")}</div>
-                    <button
-                        onClick={() => setShowAddVar(s => !s)}
-                        className="px-3 py-2 flex gap-2 items-center text-muted-foreground dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded text-sm"
-                    >
-                        {showAddVar ? <X size={15} /> : <Plus size={15} />}
+            <SettingsCard
+                title={t("pages.settings.workflowVars")}
+                description={t("pages.settings.workflowVarsHint")}
+                action={!showAddVar && (
+                    <Button variant="outline" onClick={() => setShowAddVar(true)}>
+                        <Plus size={16} />
                         {t("pages.settings.addVariable")}
-                    </button>
-                </div>
-                <div className="text-xs text-muted-foreground -mt-2">
-                    {t("pages.settings.workflowVarsHint")}
-                </div>
-
+                    </Button>
+                )}
+            >
                 {showAddVar && (
                     <AddEntryForm
                         keyPlaceholder={t("pages.settings.keyPlaceholder")}
@@ -166,48 +161,38 @@ const WorkflowVarsSecretsSection = () => {
                         {t("pages.settings.noVars")}
                     </div>
                 ) : (
-                    <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-700">
+                    <div className="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-700">
                         {vars.map((v: WorkflowVarData) => (
-                            <div key={v.id} className="flex items-center gap-3 py-3">
+                            <div key={v.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                                 <div className="flex-1 min-w-0">
                                     <div className="font-medium font-mono truncate">{v.key}</div>
                                     <div className="text-xs text-muted-foreground truncate font-mono">
                                         {v.value}
                                     </div>
                                 </div>
-                                <button
-                                    onClick={() => {
-                                        if (confirm(t("pages.settings.deleteVarConfirm"))) {
-                                            deleteVarMutation.mutate(v.key)
-                                        }
-                                    }}
+                                <DeleteIconButton
+                                    label={t("actions.delete")}
                                     disabled={deleteVarMutation.isPending}
-                                    className="p-2 text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
-                                    aria-label="delete variable"
-                                >
-                                    <Trash2 size={15} />
-                                </button>
+                                    onClick={() => {
+                                        if (confirm(`${v.key}\n\n${t("pages.settings.deleteVarConfirm")}`)) deleteVarMutation.mutate(v.key)
+                                    }}
+                                />
                             </div>
                         ))}
                     </div>
                 )}
-            </div>
+            </SettingsCard>
 
-            <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                    <div className="text-lg font-semibold">{t("pages.settings.workflowSecrets")}</div>
-                    <button
-                        onClick={() => setShowAddSecret(s => !s)}
-                        className="px-3 py-2 flex gap-2 items-center text-muted-foreground dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded text-sm"
-                    >
-                        {showAddSecret ? <X size={15} /> : <Plus size={15} />}
+            <SettingsCard
+                title={t("pages.settings.workflowSecrets")}
+                description={t("pages.settings.workflowSecretsHint")}
+                action={!showAddSecret && (
+                    <Button variant="outline" onClick={() => setShowAddSecret(true)}>
+                        <Plus size={16} />
                         {t("pages.settings.addSecret")}
-                    </button>
-                </div>
-                <div className="text-xs text-muted-foreground -mt-2">
-                    {t("pages.settings.workflowSecretsHint")}
-                </div>
-
+                    </Button>
+                )}
+            >
                 {showAddSecret && (
                     <AddEntryForm
                         keyPlaceholder={t("pages.settings.keyPlaceholder")}
@@ -223,32 +208,27 @@ const WorkflowVarsSecretsSection = () => {
                         {t("pages.settings.noSecrets")}
                     </div>
                 ) : (
-                    <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-700">
+                    <div className="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-700">
                         {secrets.map((s: WorkflowSecretData) => (
-                            <div key={s.id} className="flex items-center gap-3 py-3">
+                            <div key={s.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                                 <div className="flex-1 min-w-0">
                                     <div className="font-medium font-mono truncate">{s.key}</div>
                                     <div className="text-xs text-muted-foreground truncate font-mono">
                                         &bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;
                                     </div>
                                 </div>
-                                <button
-                                    onClick={() => {
-                                        if (confirm(t("pages.settings.deleteSecretConfirm"))) {
-                                            deleteSecretMutation.mutate(s.key)
-                                        }
-                                    }}
+                                <DeleteIconButton
+                                    label={t("actions.delete")}
                                     disabled={deleteSecretMutation.isPending}
-                                    className="p-2 text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
-                                    aria-label="delete secret"
-                                >
-                                    <Trash2 size={15} />
-                                </button>
+                                    onClick={() => {
+                                        if (confirm(`${s.key}\n\n${t("pages.settings.deleteSecretConfirm")}`)) deleteSecretMutation.mutate(s.key)
+                                    }}
+                                />
                             </div>
                         ))}
                     </div>
                 )}
-            </div>
+            </SettingsCard>
         </>
     )
 }

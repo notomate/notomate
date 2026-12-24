@@ -5,6 +5,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader, Trash2 } from "lucide-react"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { deleteGitHubIntegration, getGitHubIntegration, githubIntegrationKey, updateGitHubIntegration } from "@/api/actionMarketplace"
+import SettingsCard from "@/components/settings/SettingsCard"
+import StatusBadge from "@/components/settings/StatusBadge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { toast } from "@/stores/toast"
 
 const errorMessage = (error: unknown) => {
@@ -49,45 +53,48 @@ const GitHubTokenSection = () => {
     const configured = !!status?.configured
 
     return (
-        <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-                <div className="text-lg font-semibold">{t("pages.workflows.githubToken.title")}</div>
-                <span className={`text-xs px-2 py-0.5 rounded-full ${configured ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-neutral-100 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-400"}`}>
+        <SettingsCard
+            title={t("pages.workflows.githubToken.title")}
+            description={t("pages.workflows.githubToken.hint")}
+            action={
+                <StatusBadge tone={configured ? "success" : "neutral"}>
                     {configured ? t("pages.workflows.githubToken.configured") : t("pages.workflows.githubToken.notConfigured")}
-                </span>
-            </div>
-            <div className="text-xs text-muted-foreground -mt-1">{t("pages.workflows.githubToken.hint")}</div>
-
+                </StatusBadge>
+            }
+        >
             <form className="flex gap-2 items-center" onSubmit={e => { e.preventDefault(); if (token.trim()) saveMutation.mutate() }}>
-                <input
+                <Input
                     type="password"
                     autoComplete="off"
-                    className="flex-1 px-3 py-2 border dark:border-none rounded-lg dark:bg-neutral-700 text-sm"
+                    className="flex-1 min-w-0"
                     placeholder={configured ? t("pages.workflows.githubToken.replacePlaceholder") : "github_pat_..."}
                     aria-label={t("pages.workflows.githubToken.title")}
                     value={token}
                     onChange={e => setToken(e.target.value)}
                 />
                 {configured && (
-                    <button
+                    <Button
                         type="button"
+                        size="icon"
+                        variant="ghost"
                         onClick={() => { if (confirm(t("pages.workflows.githubToken.removeConfirm"))) deleteMutation.mutate() }}
                         disabled={deleteMutation.isPending}
                         aria-label={t("actions.delete")}
-                        className="px-3 py-2 flex gap-2 items-center text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded disabled:opacity-50"
+                        title={t("actions.delete")}
+                        className="shrink-0 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                     >
-                        <Trash2 size={15} />
-                    </button>
+                        <Trash2 size={16} />
+                    </Button>
                 )}
-                <button
+                <Button
                     type="submit"
                     disabled={saveMutation.isPending || !token.trim()}
-                    className="px-4 py-2 bg-blue-500 text-white text-sm rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-600"
+                    className="shrink-0"
                 >
                     {saveMutation.isPending ? <Loader size={16} className="animate-spin" /> : t("actions.save")}
-                </button>
+                </Button>
             </form>
-        </div>
+        </SettingsCard>
     )
 }
 

@@ -11,7 +11,7 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-const DEFAULT_PRIMARY_COLOR = "#1c6c6d";
+export const DEFAULT_PRIMARY_COLOR = "#1c6c6d";
 
 // Read before the first render, so the app never paints in the wrong theme.
 // index.html applies the same theme class before the app loads.

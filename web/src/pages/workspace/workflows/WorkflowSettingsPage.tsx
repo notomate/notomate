@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { getWorkspaceMembers } from "@/api/workspace"
 import { useCurrentUserStore } from "@/stores/current-user"
+import Loader from "@/components/loader/Loader"
 import OneColumn from "@/components/onecolumn/OneColumn"
 import WorkflowVarsSecretsSection from "./WorkflowVarsSecretsSection"
 import WorkflowFilesSection from "./WorkflowFilesSection"
@@ -19,7 +20,7 @@ const WorkflowSettingsPage = () => {
     const { t } = useTranslation()
     const { user: currentUser } = useCurrentUserStore()
 
-    const { data: members = [] } = useQuery({
+    const { data: members = [], isPending } = useQuery({
         queryKey: ['workspaceMembers', currentWorkspaceId],
         queryFn: () => getWorkspaceMembers(currentWorkspaceId),
         enabled: !!currentWorkspaceId
@@ -31,44 +32,36 @@ const WorkflowSettingsPage = () => {
     // instance role rather than their role within this workspace.
     const isInstanceOwnerOrAdmin = currentUser?.role === 'owner' || currentUser?.role === 'admin'
 
-    return <OneColumn>
-        <div className="w-full px-4 xl:px-4">
-            <div className="flex flex-col min-h-screen">
-                <div className="py-2.5 flex items-center">
-                    <div className="flex gap-3 items-center sm:text-xl font-semibold h-10 min-w-0">
-                        <Link to=".." relative="path" className="hover:underline shrink-0">
-                            {t("pages.workflows.title")}
-                        </Link>
-                        <span className="opacity-40 shrink-0">/</span>
-                        <span className="truncate">{t("pages.workflows.settingsTitle")}</span>
-                    </div>
-                </div>
+    return (
+        <OneColumn>
+            <div className="w-full max-w-3xl p-4 lg:p-6 flex flex-col gap-4">
+                <h1 className="flex gap-3 items-center min-w-0 text-lg lg:text-xl font-semibold">
+                    <Link to=".." relative="path" className="hover:underline shrink-0">
+                        {t("pages.workflows.title")}
+                    </Link>
+                    <span className="opacity-40 shrink-0">/</span>
+                    <span className="truncate">{t("pages.workflows.settingsTitle")}</span>
+                </h1>
 
-                <div className="grow flex justify-start pb-5">
-                    <div className="flex-1">
-                        <div className="bg-white dark:bg-neutral-800 rounded shadow-sm w-full p-5 max-w-3xl">
-                            {isOwnerOrAdmin || isInstanceOwnerOrAdmin ? (
-                                <div className="flex flex-col gap-6">
-                                    {isOwnerOrAdmin && (
-                                        <>
-                                            <WorkflowVarsSecretsSection />
-                                            <WorkflowFilesSection />
-                                            <GitHubTokenSection />
-                                        </>
-                                    )}
-                                    <ConnectedRunnersSection />
-                                </div>
-                            ) : (
-                                <div className="text-sm text-muted-foreground">
-                                    {t("pages.workflows.settingsNoAccess")}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
+                {isPending ? (
+                    <Loader />
+                ) : isOwnerOrAdmin || isInstanceOwnerOrAdmin ? (
+                    <>
+                        {isOwnerOrAdmin && (
+                            <>
+                                <WorkflowVarsSecretsSection />
+                                <WorkflowFilesSection />
+                                <GitHubTokenSection />
+                            </>
+                        )}
+                        <ConnectedRunnersSection />
+                    </>
+                ) : (
+                    <p className="text-sm text-muted-foreground">{t("pages.workflows.settingsNoAccess")}</p>
+                )}
             </div>
-        </div>
-    </OneColumn>
+        </OneColumn>
+    )
 }
 
 export default WorkflowSettingsPage

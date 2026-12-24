@@ -1,7 +1,10 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Check, Copy } from "lucide-react"
+import SettingsCard from "@/components/settings/SettingsCard"
 import { Button } from "@/components/ui/button"
+import { copyText } from "@/lib/clipboard"
+import { toast } from "@/stores/toast"
 
 const SERVER_NAME = "notomate"
 const COPIED_FEEDBACK_MS = 1500
@@ -26,10 +29,10 @@ const CopyBlock = ({ id, text, copiedId, onCopy }: CopyBlockProps) => {
     const { t } = useTranslation()
     return (
         <div className="flex items-start gap-2">
-            <pre className="flex-1 min-w-0 overflow-x-auto px-3 py-2 border rounded-md font-mono text-sm bg-gray-50 dark:bg-neutral-900 dark:border-neutral-700">
+            <pre className="flex-1 min-w-0 overflow-x-auto px-3 py-2 border border-neutral-200 rounded-xl font-mono text-sm bg-neutral-50 dark:bg-neutral-900 dark:border-neutral-700">
                 {text}
             </pre>
-            <Button size="icon" variant="outline" className="shrink-0" onClick={() => onCopy(id, text)} title={t("actions.copy")}>
+            <Button size="icon" variant="outline" className="shrink-0" onClick={() => onCopy(id, text)} title={t("actions.copy")} aria-label={t("actions.copy")}>
                 {copiedId === id ? <Check size={16} /> : <Copy size={16} />}
             </Button>
         </div>
@@ -42,9 +45,13 @@ const McpSettingsTab = () => {
     const url = `${window.location.origin}/mcp`
 
     const handleCopy = (id: string, text: string) => {
-        navigator.clipboard.writeText(text)
-        setCopiedId(id)
-        setTimeout(() => setCopiedId((current) => (current === id ? null : current)), COPIED_FEEDBACK_MS)
+        copyText(text).then(
+            () => {
+                setCopiedId(id)
+                setTimeout(() => setCopiedId((current) => (current === id ? null : current)), COPIED_FEEDBACK_MS)
+            },
+            () => toast.error(t("messages.copyFailed")),
+        )
     }
 
     const configHint = (path: string) =>
@@ -84,9 +91,7 @@ const McpSettingsTab = () => {
     ]
 
     return (
-        <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">{t("pages.preferences.mcpDescription")}</p>
-
+        <SettingsCard title="MCP" description={t("pages.preferences.mcpDescription")}>
             <div className="space-y-2">
                 <h3 className="text-sm font-semibold">{t("pages.preferences.mcpServerUrl")}</h3>
                 <CopyBlock id="url" text={url} copiedId={copiedId} onCopy={handleCopy} />
@@ -102,7 +107,7 @@ const McpSettingsTab = () => {
             ))}
 
             <p className="text-sm text-muted-foreground">{t("pages.preferences.mcpApiKeyHint")}</p>
-        </div>
+        </SettingsCard>
     )
 }
 

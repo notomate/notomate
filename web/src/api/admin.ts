@@ -5,6 +5,7 @@ export interface AdminUser {
     name: string;
     email: string;
     role: string;
+    avatar_url?: string;
     disabled: boolean;
     created_at: string;
     updated_at: string;
