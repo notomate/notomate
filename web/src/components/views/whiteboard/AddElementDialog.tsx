@@ -1,13 +1,39 @@
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useRef, useState } from 'react';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import { createViewObject } from '@/api/view';
-import { getNotes } from '@/api/note';
+import { getNotes, type NoteData } from '@/api/note';
+import Loader from '@/components/loader/Loader';
+import NoteCard from '@/components/notecard/NoteCard';
+import useDebounce from '@/hooks/use-debounce';
 import { useToastStore } from '@/stores/toast';
 import * as Dialog from '@radix-ui/react-dialog';
 import { WhiteboardNoteData } from '@/types/view';
 import { extractTextFromTipTapJSON } from '@/utils/tiptap';
+
+const PAGE_SIZE = 20;
+
+const setInert = (el: HTMLDivElement | null) => { if (el) el.inert = true; };
+
+/** A note shown as its card. The card's own links and players are off, so a click anywhere picks the note. */
+const PickableNote = ({ note, disabled, onPick }: { note: NoteData; disabled: boolean; onPick: () => void }) => {
+    const { t } = useTranslation();
+    return (
+        <div className={`relative max-h-72 overflow-hidden rounded-lg border dark:border-neutral-700 ${disabled ? 'opacity-50' : ''}`}>
+            <div ref={setInert} className="-m-px">
+                <NoteCard note={note} showLink={false} showComments={false} />
+            </div>
+            <button
+                type="button"
+                onClick={onPick}
+                disabled={disabled}
+                aria-label={note.title || extractTextFromTipTapJSON(note.content || '').substring(0, 100) || t('notes.untitled')}
+                className="absolute inset-0 rounded-lg transition-colors hover:bg-neutral-900/5 dark:hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+            />
+        </div>
+    );
+};
 
 interface AddElementDialogProps {
     workspaceId: string;
@@ -33,21 +59,33 @@ const AddElementDialog = ({
     const [searchQuery, setSearchQuery] = useState('');
 
     // Fetch notes
-    const { data: notes = [] } = useQuery({
-        queryKey: ['notes', workspaceId, searchQuery],
-        queryFn: () => getNotes(workspaceId, 1, 100, searchQuery),
+    const [query, setQuery] = useState('');
+    const applyQuery = useDebounce(setQuery, 300);
+    const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+        queryKey: ['notes', workspaceId, 'whiteboard-picker', query],
+        queryFn: ({ pageParam }): Promise<NoteData[]> => getNotes(workspaceId, pageParam, PAGE_SIZE, query),
+        getNextPageParam: (lastPage, pages) => lastPage.length === PAGE_SIZE ? pages.length + 1 : undefined,
+        initialPageParam: 1,
         enabled: isOpen
     });
+    const notes = data?.pages.flat() ?? [];
+
+    const observerRef = useRef<IntersectionObserver | null>(null);
+    const loadMoreRef = useCallback((node: HTMLDivElement | null) => {
+        observerRef.current?.disconnect();
+        if (!node || !hasNextPage || isFetchingNextPage) return;
+        observerRef.current = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) fetchNextPage(); });
+        observerRef.current.observe(node);
+    }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
     const addElementMutation = useMutation({
-        mutationFn: async (noteId: string) => {
+        mutationFn: async (note: NoteData) => {
             const position = clickPosition ?? { x: 100, y: 100 };
 
-            // Find the selected note to get its title
-            const selectedNote = notes.find((n: any) => n.id === noteId);
-            const noteTitle = selectedNote?.title || extractTextFromTipTapJSON(selectedNote?.content || '').substring(0, 50) || t('notes.untitled') || 'Untitled';
+            const noteTitle = note.title || extractTextFromTipTapJSON(note.content || '').substring(0, 50) || t('notes.untitled') || 'Untitled';
 
             const noteData: WhiteboardNoteData = {
+                noteId: note.id,
                 position,
                 width: 768
             };
@@ -74,6 +112,7 @@ const AddElementDialog = ({
 
             onOpenChange(false);
             setSearchQuery('');
+            applyQuery('');
         },
         onError: () => {
             addToast({ title: t('views.objectCreatedError'), type: 'error' });
@@ -96,7 +135,7 @@ const AddElementDialog = ({
                             <input
                                 type="text"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={(e) => { setSearchQuery(e.target.value); applyQuery(e.target.value); }}
                                 placeholder={t('whiteboard.searchNotes') || 'Search notes'}
                                 className="w-full pl-10 pr-4 py-2 rounded-lg border dark:border-neutral-600 bg-white dark:bg-neutral-800"
                             />
@@ -105,29 +144,23 @@ const AddElementDialog = ({
 
                     {/* Notes List */}
                     <div className="space-y-2">
-                        {notes.length > 0 ? (
-                            notes.map((note: any) => (
-                                <button
+                        {isLoading ? <Loader /> : notes.length > 0 ? (
+                            notes.map((note) => (
+                                <PickableNote
                                     key={note.id}
-                                    onClick={() => addElementMutation.mutate(note.id)}
+                                    note={note}
                                     disabled={addElementMutation.isPending}
-                                    className="w-full text-left p-3 border dark:border-neutral-600 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-800 disabled:opacity-50 transition-colors"
-                                >
-                                    <div className="font-medium truncate">
-                                        {note.title || t('notes.untitled') || 'Untitled'}
-                                    </div>
-                                    <div className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                                        {note.content ? extractTextFromTipTapJSON(note.content).substring(0, 100) : t('notes.emptyNote') || 'Empty note'}
-                                    </div>
-                                </button>
+                                    onPick={() => addElementMutation.mutate(note)}
+                                />
                             ))
                         ) : (
                             <p className="text-center text-muted-foreground py-8">
-                                {searchQuery
+                                {query
                                     ? (t('whiteboard.noResultsFound') || 'No results found')
                                     : (t('whiteboard.noNotes') || 'No notes available')}
                             </p>
                         )}
+                        {hasNextPage && <div ref={loadMoreRef}><Loader /></div>}
                     </div>
 
                     <div className="mt-6 flex justify-end">

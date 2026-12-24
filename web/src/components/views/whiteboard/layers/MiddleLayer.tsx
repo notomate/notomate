@@ -84,6 +84,7 @@ const MiddleLayer: React.FC<MiddleLayerProps> = ({
                             key={id}
                             viewObjectId={id}
                             name={obj.name}
+                            noteId={noteData.noteId}
                             position={noteData.position}
                             width={noteData.width || 768}
                             viewport={viewport}

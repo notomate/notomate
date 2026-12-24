@@ -178,6 +178,8 @@ export interface WhiteboardTextData {
 }
 
 export interface WhiteboardNoteData {
+  /** The note shown; missing on cards added before it was saved, which show only their name. */
+  noteId?: string;
   position: { x: number; y: number };
   width?: number;
   height?: number;

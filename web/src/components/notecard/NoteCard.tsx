@@ -19,6 +19,7 @@ interface NoteCardProps {
     parentNoteLinkTo?: string
     workspaceId?: string
     commentsReadOnly?: boolean
+    showComments?: boolean
     showActions?: boolean
     /** Makes the creator clickable, e.g. to filter a list by that creator. */
     onCreatorClick?: (note: NoteData) => void
@@ -28,7 +29,7 @@ interface NoteCardProps {
     showPinned?: boolean
 }
 
-const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showActions = false, onCreatorClick, workspaceBadge, showPinned }) => {
+const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showComments = true, showActions = false, onCreatorClick, workspaceBadge, showPinned }) => {
     const { t } = useTranslation()
     const commentsWorkspaceId = workspaceId || note.workspace_id
     return (
@@ -102,7 +103,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                         <Renderer content={note.content} workspaceId={note.workspace_id} />
                     )}
                 </div>
-                {commentsWorkspaceId && note.id && (
+                {showComments && commentsWorkspaceId && note.id && (
                     <NoteCardComments workspaceId={commentsWorkspaceId} noteId={note.id} commentCount={note.comment_count} readOnly={commentsReadOnly} />
                 )}
             </>
