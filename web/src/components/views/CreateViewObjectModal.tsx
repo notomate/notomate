@@ -39,7 +39,6 @@ const CreateViewObjectModal = ({
     const [calendarEndTime, setCalendarEndTime] = useState('')
     const [mapLat, setMapLat] = useState('')
     const [mapLng, setMapLng] = useState('')
-    const [columnColor, setColumnColor] = useState('')
 
     // Sync structured fields into the `data` JSON string
     useEffect(() => {
@@ -54,10 +53,8 @@ const CreateViewObjectModal = ({
             if (!isNaN(lat) && !isNaN(lng)) {
                 setData(JSON.stringify({ lat, lng }))
             }
-        } else if (viewType === 'kanban') {
-            setData(JSON.stringify({ color: columnColor || undefined }))
         }
-    }, [viewType, calendarDate, calendarIsAllDay, calendarStartTime, calendarEndTime, mapLat, mapLng, columnColor])
+    }, [viewType, calendarDate, calendarIsAllDay, calendarStartTime, calendarEndTime, mapLat, mapLng])
 
     const isValid = () => {
         if (!name.trim()) return false
@@ -132,14 +129,6 @@ const CreateViewObjectModal = ({
                             placeholder="121.5654"
                             className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800" />
                     </div>
-                </div>
-            )}
-
-            {viewType === 'kanban' && (
-                <div>
-                    <label className="block text-sm font-medium mb-1">{t('views.color', 'Color')}</label>
-                    <input type="color" value={columnColor || '#3b82f6'} onChange={(e) => setColumnColor(e.target.value)}
-                        className="w-full h-10 border dark:border-neutral-600 rounded-lg cursor-pointer" />
                 </div>
             )}
 

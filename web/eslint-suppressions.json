@@ -68,19 +68,6 @@
       "count": 3
     }
   },
-  "src/components/views/kanban/KanbanViewComponent.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 5
-    },
-    "no-empty": {
-      "count": 4
-    }
-  },
-  "src/components/views/kanban/KanbanViewContent.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
   "src/components/views/map/MapMarkerDetail.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
@@ -186,14 +173,6 @@
   },
   "src/pages/auth/SignUpPage.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/pages/workspace/kanban/KanbanPage.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },

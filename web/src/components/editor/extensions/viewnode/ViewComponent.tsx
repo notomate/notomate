@@ -6,8 +6,8 @@ import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { ViewType } from "@/types/view"
 import { getView } from "@/api/view"
-import { LazySpreadsheetView, LazyTierListView, LazyWhiteboardView } from "@/components/views/lazy-views"
-import { MapInlinePreview, CalendarInlinePreview, KanbanInlinePreview } from "./ViewNodeInlinePreview"
+import { LazySpreadsheetView, LazyTierListView, LazyKanbanView, LazyWhiteboardView } from "@/components/views/lazy-views"
+import { MapInlinePreview, CalendarInlinePreview } from "./ViewNodeInlinePreview"
 import ViewPicker from "./ViewPicker"
 
 const VIEW_TYPE_META: Record<ViewType, { icon: React.ReactNode; label: string; path: string }> = {
@@ -111,8 +111,8 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                             </button>
                         </div>
                     </div>
-                    {/* A tier list is read as a whole, so it grows with its tiers instead of scrolling. */}
-                    <div className={viewType === 'tierlist' ? 'w-full' : 'h-80 w-full'}>
+                    {/* Tier lists and kanbans are read as a whole, so they grow with their content instead of scrolling. */}
+                    <div className={viewType === 'tierlist' || viewType === 'kanban' ? 'w-full' : 'h-80 w-full'}>
                         {viewType === 'spreadsheet' && (
                             <LazySpreadsheetView viewId={viewId} workspaceId={workspaceId} readOnly={true} />
                         )}
@@ -126,7 +126,7 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                             <CalendarInlinePreview viewId={viewId} workspaceId={workspaceId} />
                         )}
                         {viewType === 'kanban' && (
-                            <KanbanInlinePreview viewId={viewId} workspaceId={workspaceId} />
+                            <LazyKanbanView viewId={viewId} workspaceId={workspaceId} readOnly={true} />
                         )}
                         {viewType === 'tierlist' && (
                             <LazyTierListView viewId={viewId} workspaceId={workspaceId} readOnly={true} />

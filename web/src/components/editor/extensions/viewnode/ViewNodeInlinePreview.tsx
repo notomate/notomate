@@ -4,7 +4,6 @@ import { Icon } from 'leaflet'
 import { CalendarDays, LoaderCircle } from 'lucide-react'
 import { getView, getViewObjects } from '@/api/view'
 import { View, ViewObject, CalendarSlotData, MapMarkerData } from '@/types/view'
-import KanbanViewComponent from '@/components/views/kanban/KanbanViewComponent'
 
 const markerIcon = new Icon({
     iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -136,24 +135,6 @@ export const CalendarInlinePreview: React.FC<PreviewProps> = ({ viewId, workspac
                     </div>
                 )
             })}
-        </div>
-    )
-}
-
-export const KanbanInlinePreview: React.FC<PreviewProps> = ({ viewId, workspaceId }) => {
-    const { view, viewObjects, loading } = useViewPreviewData(workspaceId, viewId)
-
-    if (loading) return <LoadingState />
-
-    return (
-        <div className="h-full w-full overflow-auto bg-white dark:bg-neutral-900">
-            <KanbanViewComponent
-                view={view ?? undefined}
-                viewObjects={viewObjects}
-                isPublic={true}
-                workspaceId={workspaceId}
-                viewId={viewId}
-            />
         </div>
     )
 }
