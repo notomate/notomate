@@ -37,11 +37,7 @@ func (a Handler) ListUsers(c echo.Context) error {
 }
 
 func (h Handler) CreateUser(c echo.Context) error {
-	var user model.User
-	if err := c.Bind(&user); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
-	}
-
+	// The body can be read only once, so bind the request alone.
 	var req CreateUserRequest
 	if err := c.Bind(&req); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
@@ -57,6 +53,7 @@ func (h Handler) CreateUser(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, "failed to hash password")
 	}
 
+	var user model.User
 	user.ID = util.NewId()
 	user.Name = req.Name
 	user.Email = req.Email
