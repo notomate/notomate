@@ -48,6 +48,9 @@ const InlineTextEditor: React.FC<InlineTextEditorProps> = (props) => {
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        // Enter / Escape belong to the IME while it is composing (229 covers Safari,
+        // which sends the confirming Enter after compositionend)
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
         if (e.key === 'Escape' || (e.key === 'Enter' && (kind === 'text' ? !e.shiftKey : e.ctrlKey || e.metaKey))) {
             e.preventDefault();
             ref.current?.blur();
