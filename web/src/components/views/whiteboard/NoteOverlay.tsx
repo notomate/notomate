@@ -84,7 +84,7 @@ const NoteOverlay: React.FC<NoteOverlayProps> = ({ viewObjectId, name, position,
                 style={{ width: `${width}px` }}
             >
                 <div className="flex items-center gap-2 text-yellow-700 dark:text-yellow-400">
-                    <FileText size={14} />
+                    <FileText size={14} className="shrink-0" />
                     <span className="text-sm font-medium truncate">{name || 'Note'}</span>
                 </div>
             </div>
