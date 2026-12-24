@@ -1,5 +1,5 @@
-export type ViewType = 'map' | 'calendar' | 'kanban' | 'whiteboard' | 'spreadsheet';
-export type ViewObjectType = 'calendar_slot' | 'map_marker' | 'kanban_column' | 'whiteboard_stroke' | 'whiteboard_shape' | 'whiteboard_text' | 'whiteboard_note' | 'whiteboard_view' | 'whiteboard_edge';
+export type ViewType = 'map' | 'calendar' | 'kanban' | 'whiteboard' | 'spreadsheet' | 'tierlist';
+export type ViewObjectType = 'calendar_slot' | 'map_marker' | 'kanban_column' | 'whiteboard_stroke' | 'whiteboard_shape' | 'whiteboard_text' | 'whiteboard_note' | 'whiteboard_view' | 'whiteboard_edge' | 'tier_card';
 
 export interface ViewObject {
   id: string;
@@ -61,6 +61,17 @@ export interface SpreadsheetViewData {
   };
 }
 
+export interface Tier {
+  id: string;
+  name: string;
+  color: string; // #rrggbb
+}
+
+export interface TierListViewData {
+  // Best tier first; missing until the tiers are first customized
+  tiers?: Tier[];
+}
+
 export interface View {
   id: string;
   workspace_id: string;
@@ -115,6 +126,14 @@ export interface KanbanCardData {
 export interface KanbanColumnData {
   color?: string; // Column header color
   items?: KanbanCardData[];
+}
+
+/** A tier list card; its title is the object's name. */
+export interface TierCardData {
+  tierId?: string; // undefined, or a tier that no longer exists = not ranked yet
+  order: number; // position within the tier, may be fractional
+  image?: string;
+  note?: string;
 }
 
 // Whiteboard view data

@@ -253,6 +253,7 @@ func isCompatibleObjectType(viewType, objectType string) bool {
 		"kanban":      {"kanban_column"},
 		"whiteboard":  {"whiteboard_stroke", "whiteboard_shape", "whiteboard_text", "whiteboard_note", "whiteboard_view", "whiteboard_edge"},
 		"spreadsheet": {},
+		"tierlist":    {"tier_card"},
 	}
 	allowed, ok := compatible[viewType]
 	if !ok {

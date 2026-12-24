@@ -101,6 +101,8 @@ const ViewMenu = ({ viewType, currentViewId }: ViewMenuProps) => {
                 return t('views.whiteboard') || 'Whiteboard'
             case 'spreadsheet':
                 return t('views.spreadsheet') || 'Spreadsheet'
+            case 'tierlist':
+                return t('editor.TierListView')
             default:
                 return viewType
         }

@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef, useId, useCallback } from 'react'
 import BackClosablePhotoProvider from '@/components/image/BackClosablePhotoProvider'
 import { useTranslation } from 'react-i18next'
-import { FileText, ChevronDown, LoaderCircle, CalendarDays, ExternalLink, Star, Map, MapPin, Navigation, Store, Kanban, PenTool, Sheet } from 'lucide-react'
+import { FileText, ChevronDown, LoaderCircle, CalendarDays, ExternalLink, Star, Map, MapPin, Navigation, Store, Kanban, PenTool, Sheet, ListOrdered } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { getNote, NoteData } from '@/api/note'
 import { ViewType } from '@/types/view'
 import { MapContainer, TileLayer, Marker } from 'react-leaflet'
 import { Icon } from 'leaflet'
-import { LazySpreadsheetView, LazyWhiteboardView } from '@/components/views/lazy-views'
+import { LazySpreadsheetView, LazyTierListView, LazyWhiteboardView } from '@/components/views/lazy-views'
 
 const rendererMarkerIcon = new Icon({
     iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -510,9 +510,10 @@ const VIEW_TYPE_META: Record<ViewType, { icon: React.ReactNode; label: string }>
     kanban: { icon: <Kanban size={16} />, label: 'Kanban' },
     whiteboard: { icon: <PenTool size={16} />, label: 'Whiteboard' },
     spreadsheet: { icon: <Sheet size={16} />, label: 'Spreadsheet' },
+    tierlist: { icon: <ListOrdered size={16} />, label: 'Tier list' },
 }
 
-const INLINE_VIEW_TYPES = new Set(['spreadsheet', 'whiteboard', 'map', 'calendar', 'kanban'])
+const INLINE_VIEW_TYPES = new Set(['spreadsheet', 'whiteboard', 'map', 'calendar', 'kanban', 'tierlist'])
 
 const ViewNodeRenderer: React.FC<{ viewId: string; viewType: string; name?: string; workspaceId?: string }> = ({
     viewId, viewType, name, workspaceId,
@@ -541,6 +542,7 @@ const ViewNodeRenderer: React.FC<{ viewId: string; viewType: string; name?: stri
                 {viewType === 'map' && <MapInlinePreview viewId={viewId} workspaceId={workspaceId} />}
                 {viewType === 'calendar' && <CalendarInlinePreview viewId={viewId} workspaceId={workspaceId} />}
                 {viewType === 'kanban' && <KanbanInlinePreview viewId={viewId} workspaceId={workspaceId} />}
+                {viewType === 'tierlist' && <LazyTierListView viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
             </div>
         </div>
     )

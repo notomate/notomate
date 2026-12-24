@@ -41,6 +41,7 @@ const MapMarkerDetailPage = lazy(() => import('./pages/workspace/map/MapMarkerDe
 const KanbanPage = lazy(() => import('./pages/workspace/kanban/KanbanPage'));
 const WhiteboardPage = lazy(() => import('./pages/workspace/whiteboard/WhiteboardPage'));
 const SpreadsheetPage = lazy(() => import('./pages/workspace/spreadsheet/SpreadsheetPage'));
+const TierListPage = lazy(() => import('./pages/workspace/tierlist/TierListPage'));
 const ViewsPage = lazy(() => import('./pages/workspace/views/ViewsPage'));
 const AccountSettingsPage = lazy(() => import('./pages/account/AccountSettingsPage'));
 
@@ -127,6 +128,7 @@ function App() {
               <Route path='kanban/:kanbanId' element={<KanbanPage />} />
               <Route path='whiteboard/:whiteboardId' element={<WhiteboardPage />} />
               <Route path='spreadsheet/:spreadsheetId' element={<SpreadsheetPage />} />
+              <Route path='tierlist/:tierListId' element={<TierListPage />} />
             </Route>
           </Route>
         </Route>

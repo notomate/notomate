@@ -1,12 +1,12 @@
 import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
-import { Map, CalendarDays, Kanban, PenTool, Sheet, ExternalLink, Loader2 } from "lucide-react"
+import { Map, CalendarDays, Kanban, PenTool, Sheet, ListOrdered, ExternalLink, Loader2 } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { ViewType } from "@/types/view"
 import { getView } from "@/api/view"
-import { LazySpreadsheetView, LazyWhiteboardView } from "@/components/views/lazy-views"
+import { LazySpreadsheetView, LazyTierListView, LazyWhiteboardView } from "@/components/views/lazy-views"
 import { MapInlinePreview, CalendarInlinePreview, KanbanInlinePreview } from "./ViewNodeInlinePreview"
 import ViewPicker from "./ViewPicker"
 
@@ -16,9 +16,10 @@ const VIEW_TYPE_META: Record<ViewType, { icon: React.ReactNode; label: string; p
     kanban: { icon: <Kanban size={16} />, label: 'Kanban', path: 'kanban' },
     whiteboard: { icon: <PenTool size={16} />, label: 'Whiteboard', path: 'whiteboard' },
     spreadsheet: { icon: <Sheet size={16} />, label: 'Spreadsheet', path: 'spreadsheet' },
+    tierlist: { icon: <ListOrdered size={16} />, label: 'Tier list', path: 'tierlist' },
 }
 
-const INLINE_TYPES: ViewType[] = ['spreadsheet', 'whiteboard', 'map', 'calendar', 'kanban']
+const INLINE_TYPES: ViewType[] = ['spreadsheet', 'whiteboard', 'map', 'calendar', 'kanban', 'tierlist']
 
 const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttributes, deleteNode }) => {
     // `pick`: inserted as "Existing view", so it waits for a view to be chosen instead of creating one.
@@ -125,6 +126,9 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                         )}
                         {viewType === 'kanban' && (
                             <KanbanInlinePreview viewId={viewId} workspaceId={workspaceId} />
+                        )}
+                        {viewType === 'tierlist' && (
+                            <LazyTierListView viewId={viewId} workspaceId={workspaceId} readOnly={true} />
                         )}
                     </div>
                 </div>

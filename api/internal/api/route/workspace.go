@@ -86,7 +86,7 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 	g.DELETE("/:workspaceId/views/:id", h.DeleteView)
 	g.PATCH("/:workspaceId/views/:id/visibility/:visibility", h.UpdateViewVisibility)
 
-	// View objects (internal data storage for view types: calendar slots, map markers, kanban columns, whiteboard objects)
+	// View objects (internal data storage for view types: calendar slots, map markers, kanban columns, whiteboard objects, tier list cards)
 	g.GET("/:workspaceId/views/:viewId/objects", h.GetViewObjects)
 	g.POST("/:workspaceId/views/:viewId/objects", h.CreateViewObject)
 	g.GET("/:workspaceId/views/:viewId/objects/:id", h.GetViewObject)

@@ -55,7 +55,7 @@ const chipClass = (active: boolean) =>
         : "border-neutral-200 dark:border-neutral-700 text-foreground hover:bg-icon-hover"}`
 
 /**
- * Every view in the workspace (maps, calendars, kanbans, whiteboards, spreadsheets),
+ * Every view in the workspace (maps, calendars, kanbans, whiteboards, spreadsheets, tier lists),
  * including ones no note embeds any more, so they can still be opened or deleted.
  */
 const ViewsPage = () => {
