@@ -83,6 +83,7 @@ const MiddleLayer: React.FC<MiddleLayerProps> = ({
                         <NoteOverlay
                             key={id}
                             viewObjectId={id}
+                            name={obj.name}
                             position={noteData.position}
                             width={noteData.width || 768}
                             viewport={viewport}
