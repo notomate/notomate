@@ -111,7 +111,8 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                             </button>
                         </div>
                     </div>
-                    <div className="h-80 w-full">
+                    {/* A tier list is read as a whole, so it grows with its tiers instead of scrolling. */}
+                    <div className={viewType === 'tierlist' ? 'w-full' : 'h-80 w-full'}>
                         {viewType === 'spreadsheet' && (
                             <LazySpreadsheetView viewId={viewId} workspaceId={workspaceId} readOnly={true} />
                         )}
