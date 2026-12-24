@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId, useCallback } from 'react'
-import { PhotoProvider } from 'react-photo-view'
+import BackClosablePhotoProvider from '@/components/image/BackClosablePhotoProvider'
 import { useTranslation } from 'react-i18next'
 import { FileText, ChevronDown, LoaderCircle, CalendarDays, ExternalLink, Star, Map, MapPin, Navigation, Store, Kanban, PenTool, Sheet } from 'lucide-react'
 import { useParams } from 'react-router-dom'
@@ -20,6 +20,7 @@ const rendererMarkerIcon = new Icon({
 })
 import { MapInlinePreview, CalendarInlinePreview, KanbanInlinePreview } from '@/components/editor/extensions/viewnode/ViewNodeInlinePreview'
 import { StaticRouteMap, RouteSummary } from '@/components/editor/extensions/googlemaps/shared/MapParts'
+import { useLocalizedMarkers, useLocalizedPlaces, useLocalizedWaypoints } from '@/components/editor/extensions/googlemaps/shared/useLocalizedPlaces'
 import { useRouteChoice } from '@/components/editor/extensions/googlemaps/shared/useRouteChoice'
 import { GoogleMapSnapshot } from '@/components/editor/extensions/googlemaps/shared/GoogleMapSnapshot'
 import { MapMarker, StoredRoute, placesTitle, placesToMarkers, Waypoint, waypointColor, waypointLabel } from '@/components/editor/extensions/googlemaps/shared/types'
@@ -309,11 +310,12 @@ const LocationRenderer: React.FC<{ lat: number; lng: number; name?: string; zoom
 // ── Google Maps renderers ─────────────────────────────────────────────────────
 // Read-only pages draw stored snapshots on Leaflet so the workspace's Google
 // key is never needed (or exposed) here.
-const GoogleMapRenderer: React.FC<{ title?: string; markers: MapMarker[]; workspaceId?: string }> = ({ title, markers, workspaceId: workspaceIdProp }) => {
+const GoogleMapRenderer: React.FC<{ title?: string; markers: MapMarker[]; workspaceId?: string }> = ({ title, markers: storedMarkers, workspaceId: workspaceIdProp }) => {
     const { t } = useTranslation()
     const { workspaceId: workspaceIdParam } = useParams<{ workspaceId?: string }>()
     const workspaceId = workspaceIdProp || workspaceIdParam
     const [expanded, setExpanded] = useState(false)
+    const markers = useLocalizedMarkers(workspaceId, storedMarkers)
     if (!markers.length) return null
     return (
         <CompactFrame icon={<Map size={15} />} title={title || t('editor.GoogleMapNode')} expanded={expanded} onToggle={() => setExpanded(v => !v)} framed={expanded}>
@@ -331,11 +333,12 @@ const GoogleMapRenderer: React.FC<{ title?: string; markers: MapMarker[]; worksp
 // Places are drawn on the same map snapshot as the Google Map node, minus the
 // marker list; photos come through the workspace's cached photo proxy, so a
 // workspace ID is needed even off workspace routes.
-const GooglePlacesRenderer: React.FC<{ query?: string; places: PlaceDetails[]; workspaceId?: string }> = ({ query, places, workspaceId: workspaceIdProp }) => {
+const GooglePlacesRenderer: React.FC<{ query?: string; places: PlaceDetails[]; workspaceId?: string }> = ({ query, places: storedPlaces, workspaceId: workspaceIdProp }) => {
     const { t } = useTranslation()
     const { workspaceId: workspaceIdParam } = useParams<{ workspaceId?: string }>()
     const workspaceId = workspaceIdProp || workspaceIdParam
     const [expanded, setExpanded] = useState(false)
+    const places = useLocalizedPlaces(workspaceId, storedPlaces)
     const markers = placesToMarkers(places)
     const title = placesTitle(places, query) || t('editor.GooglePlacesNode')
     return (
@@ -351,10 +354,12 @@ const GooglePlacesRenderer: React.FC<{ query?: string; places: PlaceDetails[]; w
     )
 }
 
-const GoogleDirectionsRenderer: React.FC<{ waypoints: Waypoint[]; travelMode?: TravelMode; result: StoredRoute | null; alternatives: StoredRoute[] | null }> = ({ waypoints, result: storedResult, alternatives: storedAlternatives }) => {
+const GoogleDirectionsRenderer: React.FC<{ waypoints: Waypoint[]; travelMode?: TravelMode; result: StoredRoute | null; alternatives: StoredRoute[] | null; workspaceId?: string }> = ({ waypoints: storedWaypoints, workspaceId: workspaceIdProp, result: storedResult, alternatives: storedAlternatives }) => {
     const { t } = useTranslation()
     const { result, alternatives, select } = useRouteChoice(storedResult, storedAlternatives)
     const [expanded, setExpanded] = useState(false)
+    const { workspaceId: workspaceIdParam } = useParams<{ workspaceId?: string }>()
+    const waypoints = useLocalizedWaypoints(workspaceIdProp || workspaceIdParam, storedWaypoints)
     if (!waypoints.length) return null
     const title = waypoints.length >= 2 ? `${waypoints[0].name} → ${waypoints[waypoints.length - 1].name}` : t('editor.GoogleDirectionsNode')
     return (
@@ -616,20 +621,6 @@ interface RendererProps {
 }
 
 const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdProp }) => {
-    const photoCloseRef = useRef<((evt?: React.MouseEvent | React.TouchEvent) => void) | null>(null)
-    const closedByPopStateRef = useRef(false)
-
-    useEffect(() => {
-        const handlePopState = () => {
-            if (photoCloseRef.current) {
-                closedByPopStateRef.current = true
-                photoCloseRef.current()
-            }
-        }
-        window.addEventListener('popstate', handlePopState)
-        return () => window.removeEventListener('popstate', handlePopState)
-    }, [])
-
     let json: Node
     try {
         json = JSON.parse(content)
@@ -792,7 +783,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                 return <div key={key} className="py-1"><GooglePlacesRenderer query={node.attrs?.query} places={places} workspaceId={workspaceIdProp} /></div>
             }
             case 'googleDirectionsNode':
-                return <div key={key} className="py-1"><GoogleDirectionsRenderer waypoints={node.attrs?.waypoints ?? []} travelMode={node.attrs?.travelMode} result={node.attrs?.result ?? null} alternatives={node.attrs?.alternatives ?? null} /></div>
+                return <div key={key} className="py-1"><GoogleDirectionsRenderer waypoints={node.attrs?.waypoints ?? []} travelMode={node.attrs?.travelMode} result={node.attrs?.result ?? null} alternatives={node.attrs?.alternatives ?? null} workspaceId={workspaceIdProp} /></div>
             case 'ratingNode': {
                 const { rating = 0, maxRating = 5, label } = node.attrs ?? {}
                 return <RatingRenderer key={key} rating={rating} maxRating={maxRating} label={label} />
@@ -887,24 +878,11 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
     const nodesToRender = trimTrailingEmptyParagraphs(json.content || [])
 
     return (
-        <PhotoProvider
-            onVisibleChange={(visible) => {
-                if (visible) {
-                    history.pushState({ photoViewOpen: true }, '')
-                } else if (!closedByPopStateRef.current) {
-                    history.back()
-                }
-                closedByPopStateRef.current = false
-            }}
-            overlayRender={({ onClose }) => {
-                photoCloseRef.current = onClose
-                return null
-            }}
-        >
+        <BackClosablePhotoProvider>
             <div className='note-renderer prose prose-sm sm:prose-base lg:prose-lg xl:prose-2xl max-w-full overflow-x-auto text-neutral-800 dark:text-muted-foreground'>
                 {nodesToRender.map((node, idx) => renderNode(node, idx))}
             </div>
-        </PhotoProvider>
+        </BackClosablePhotoProvider>
     )
 }
 

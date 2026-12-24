@@ -10,6 +10,7 @@ import { PlaceSearchBox } from "./shared/PlaceSearchBox"
 import { PlaceDetailPanel } from "./shared/PlaceDetailView"
 import { LabeledMarker, MarkerIcon, PanTo } from "./shared/MapParts"
 import { DEFAULT_CENTER, MARKER_COLORS, MapMarker, newId, placeThumbnailUrl, trimPlace } from "./shared/types"
+import { useLocalizedMarkers } from "./shared/useLocalizedPlaces"
 import { GoogleMapSnapshot } from "./shared/GoogleMapSnapshot"
 import { CompactBody, ExpandToggle, MarkersSummary, frameClass } from "./shared/CompactSummary"
 
@@ -23,8 +24,10 @@ interface EditorProps {
   updateAttributes: NodeViewProps["updateAttributes"]
 }
 
-const GoogleMapEditor = ({ env, workspaceId, editable, markers, center, zoom, updateAttributes }: EditorProps) => {
-  const { t } = useTranslation()
+const GoogleMapEditor = ({ env, workspaceId, editable, markers: storedMarkers, center, zoom, updateAttributes }: EditorProps) => {
+  const { t, i18n } = useTranslation()
+  // For display; changes are always written on top of storedMarkers.
+  const markers = useLocalizedMarkers(workspaceId, storedMarkers)
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null)
   const [selectedMarkerId, setSelectedMarkerId] = useState<string | null>(null)
   const [previewLocation, setPreviewLocation] = useState<{ lat: number; lng: number } | null>(null)
@@ -76,7 +79,7 @@ const GoogleMapEditor = ({ env, workspaceId, editable, markers, center, zoom, up
       name: t("googleMaps.droppedPin"),
       color: MARKER_COLORS[markers.length % MARKER_COLORS.length],
     }
-    updateAttributes({ markers: [...markers, marker] })
+    updateAttributes({ markers: [...storedMarkers, marker] })
     setSelectedMarkerId(marker.id)
   }
 
@@ -100,7 +103,7 @@ const GoogleMapEditor = ({ env, workspaceId, editable, markers, center, zoom, up
       name: place.displayName?.text ?? "",
       address: place.formattedAddress,
       color: MARKER_COLORS[markers.length % MARKER_COLORS.length],
-      details: trimPlace(place),
+      details: trimPlace(place, i18n.language),
     }
   }
 
@@ -110,24 +113,24 @@ const GoogleMapEditor = ({ env, workspaceId, editable, markers, center, zoom, up
     if (!editable) return
     const marker = markerForPlace(place.id)
     if (!marker || marker.details?.id === place.id) return
-    updateMarker(marker.id, { details: trimPlace(place) })
+    updateMarker(marker.id, { details: trimPlace(place, i18n.language) })
   }
 
   const addMarker = (place: PlaceDetails) => {
     if (markerForPlace(place.id)) return
     const marker = buildMarker(place)
     if (!marker) return
-    updateAttributes({ markers: [...markers, marker] })
+    updateAttributes({ markers: [...storedMarkers, marker] })
     setSelectedMarkerId(marker.id)
   }
 
   const removeMarker = (id: string) => {
-    updateAttributes({ markers: markers.filter(m => m.id !== id) })
+    updateAttributes({ markers: storedMarkers.filter(m => m.id !== id) })
     if (selectedMarkerId === id) setSelectedMarkerId(null)
   }
 
   const updateMarker = (id: string, patch: Partial<MapMarker>) => {
-    updateAttributes({ markers: markers.map(m => (m.id === id ? { ...m, ...patch } : m)) })
+    updateAttributes({ markers: storedMarkers.map(m => (m.id === id ? { ...m, ...patch } : m)) })
   }
 
   const selectedMarker = selectedMarkerId ? markerById.get(selectedMarkerId) : undefined
@@ -232,7 +235,7 @@ const GoogleMapEditor = ({ env, workspaceId, editable, markers, center, zoom, up
                           >
                             <Palette size={13} />
                           </button>
-                          <button type="button" className="p-0.5 text-muted-foreground hover:text-red-500 shrink-0" onClick={() => removeMarker(m.id)} aria-label="remove marker">
+                          <button type="button" className="p-0.5 text-muted-foreground hover:text-red-500 shrink-0" onClick={() => removeMarker(m.id)} aria-label={t("googleMaps.removeMarker")}>
                             <Trash2 size={13} />
                           </button>
                         </>
@@ -272,7 +275,8 @@ const GoogleMapEditor = ({ env, workspaceId, editable, markers, center, zoom, up
 const GoogleMapNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos, extension }) => {
   const { t } = useTranslation()
   const workspaceId: string = extension.options.workspaceId
-  const markers: MapMarker[] = node.attrs.markers ?? []
+  const markers: MapMarker[] = useMemo(() => node.attrs.markers ?? [], [node.attrs.markers])
+  const localizedMarkers = useLocalizedMarkers(workspaceId, markers)
   const editable = editor.isEditable
   const isTouchDevice = window.matchMedia("(pointer: coarse)").matches
   // A new, empty map opens straight into editing.
@@ -314,13 +318,13 @@ const GoogleMapNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttribute
       )}
       {!expanded ? (
         <CompactBody onExpand={toggleExpanded}>
-          <MarkersSummary markers={markers} emptyText={t("googleMaps.noMarkers")} />
+          <MarkersSummary markers={localizedMarkers} emptyText={t("googleMaps.noMarkers")} />
         </CompactBody>
       ) : (
         <GoogleMapGate
           workspaceId={workspaceId}
           fallback={
-            <GoogleMapSnapshot title={node.attrs.title} markers={markers} workspaceId={workspaceId} embedded />
+            <GoogleMapSnapshot title={node.attrs.title} markers={localizedMarkers} workspaceId={workspaceId} embedded />
           }
         >
           {env => (

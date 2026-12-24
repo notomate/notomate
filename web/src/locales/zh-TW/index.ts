@@ -1313,6 +1313,8 @@ export default {
     locationDenied: "位置存取遭拒，請在瀏覽器設定中允許。",
     locationUnavailable: "無法取得你的位置，請再試一次。",
     locationUnsupported: "這個瀏覽器無法在此分享位置（需要 HTTPS）。",
+    noRoute: "找不到這些地點之間的路線。",
+    requestFailed: "請求失敗，請再試一次。",
     fetchPlaces: "抓取詳細資料（{{count}}）",
     fetchedAt: "更新於 {{date}}",
     refresh: "重新整理",

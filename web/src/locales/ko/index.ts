@@ -1312,6 +1312,8 @@ export default {
     locationDenied: "위치 접근이 거부되었습니다. 브라우저 설정에서 허용하세요.",
     locationUnavailable: "위치를 가져올 수 없습니다. 다시 시도하세요.",
     locationUnsupported: "이 브라우저에서는 여기에서 위치를 공유할 수 없습니다(HTTPS 필요).",
+    noRoute: "이 장소들 사이의 경로를 찾을 수 없습니다.",
+    requestFailed: "요청에 실패했습니다. 다시 시도해 주세요.",
     fetchPlaces: "세부사항 가져오기({{count}})",
     fetchedAt: "업데이트: {{date}}",
     refresh: "새로고침",

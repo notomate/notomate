@@ -1312,6 +1312,8 @@ export default {
     locationDenied: "位置情報へのアクセスが拒否されました。ブラウザの設定で許可してください。",
     locationUnavailable: "現在地を取得できませんでした。もう一度お試しください。",
     locationUnsupported: "このブラウザではここで位置情報を共有できません（HTTPS が必要です）。",
+    noRoute: "これらの場所を結ぶルートが見つかりません。",
+    requestFailed: "リクエストに失敗しました。もう一度お試しください。",
     fetchPlaces: "詳細を取得（{{count}}）",
     fetchedAt: "更新：{{date}}",
     refresh: "更新",

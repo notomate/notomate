@@ -1335,6 +1335,8 @@ export default {
     locationDenied: "تم رفض الوصول إلى الموقع. اسمح به في إعدادات المتصفح.",
     locationUnavailable: "تعذر تحديد موقعك. حاول مرة أخرى.",
     locationUnsupported: "لا يمكن لهذا المتصفح مشاركة موقعك هنا (يتطلب HTTPS).",
+    noRoute: "لم يتم العثور على مسار بين هذه الأماكن.",
+    requestFailed: "فشل الطلب. يُرجى المحاولة مرة أخرى.",
     fetchPlaces: "جلب التفاصيل ({{count}})",
     fetchedAt: "تم التحديث: {{date}}",
     refresh: "تحديث",

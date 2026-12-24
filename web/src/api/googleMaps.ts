@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { TFunction } from 'i18next';
 
 // Shapes mirror the Google Places API (New) and Routes API responses, which
 // the backend proxies (and caches) as-is.
@@ -52,6 +53,8 @@ export interface PlaceDetails extends PlaceSummary {
   photos?: PlacePhoto[];
   editorialSummary?: LocalizedText;
   businessStatus?: string;
+  // The app language the details were fetched in; set by us, not Google.
+  language?: string;
 }
 
 export type TravelMode = 'DRIVE' | 'WALK' | 'BICYCLE' | 'TWO_WHEELER' | 'TRANSIT';
@@ -195,6 +198,8 @@ export const getGooglePlace = async (workspaceId: string, placeId: string, lang?
   return response.data as PlaceDetails;
 };
 
+class NoRouteError extends Error {}
+
 // Returns Google's routes best-first; transit requests may include
 // alternatives.
 export const computeGoogleRoutes = async (
@@ -203,19 +208,22 @@ export const computeGoogleRoutes = async (
 ) => {
   const response = await axios.post(`${base(workspaceId)}/google-maps/routes`, data, { withCredentials: true });
   const routes = (response.data?.routes ?? []) as Route[];
-  if (!routes.length) throw new Error('No route found');
+  if (!routes.length) throw new NoRouteError();
   return routes;
 };
 
 export const getGooglePhotoUrl = (workspaceId: string, photoName: string, width = 400) =>
   `${base(workspaceId)}/google-maps/photos?name=${encodeURIComponent(photoName)}&w=${width}`;
 
-export const googleMapsErrorMessage = (error: unknown): string => {
+export const googleMapsErrorMessage = (error: unknown, t: TFunction): string => {
+  if (error instanceof NoRouteError) return t('googleMaps.noRoute');
   if (axios.isAxiosError(error)) {
     const message = error.response?.data?.message;
+    if (message === 'google_maps_not_configured') return t('googleMaps.notConfigured');
+    // Google's own explanation, e.g. which API the key is missing.
     if (typeof message === 'string') return message;
   }
-  return error instanceof Error ? error.message : 'Request failed';
+  return t('googleMaps.requestFailed');
 };
 
 export const toLatLng = (l?: GoogleLatLng): LatLng | null =>

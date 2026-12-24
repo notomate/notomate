@@ -1,5 +1,5 @@
 import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Edit3, Loader2, RefreshCw, Search, Star, Store } from "lucide-react"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
@@ -7,12 +7,14 @@ import { PlaceDetails, PlaceSummary, getGooglePlace, googleMapsErrorMessage, par
 import { GoogleMapSnapshot } from "./shared/GoogleMapSnapshot"
 import { LocateButton } from "./shared/LocateButton"
 import { CompactBody, ExpandToggle, MarkersSummary, frameClass } from "./shared/CompactSummary"
+import { useLocalizedPlaces } from "./shared/useLocalizedPlaces"
 import { placesTitle, placesToMarkers, trimPlace } from "./shared/types"
 
 const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos, extension }) => {
   const { t, i18n } = useTranslation()
   const workspaceId: string = extension.options.workspaceId
-  const places: PlaceDetails[] = node.attrs.places ?? []
+  const storedPlaces: PlaceDetails[] = useMemo(() => node.attrs.places ?? [], [node.attrs.places])
+  const places = useLocalizedPlaces(workspaceId, storedPlaces)
   const editable = editor.isEditable
   const isTouchDevice = window.matchMedia("(pointer: coarse)").matches
 
@@ -31,7 +33,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
 
   const fetchDetails = async (ids: string[]) => {
     const details = await Promise.all(ids.map(id => getGooglePlace(workspaceId, id, i18n.language)))
-    return details.map(trimPlace)
+    return details.map(p => trimPlace(p, i18n.language))
   }
 
   const runSearch = async (q = query) => {
@@ -47,7 +49,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
       setResults(found)
       if (coords && found.length === 0) setError(t("googleMaps.noNearbyPlaces"))
     } catch (e) {
-      setError(googleMapsErrorMessage(e))
+      setError(googleMapsErrorMessage(e, t))
     } finally {
       setBusy(null)
     }
@@ -66,7 +68,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
       setIsEditing(false)
       setResults([])
     } catch (e) {
-      setError(googleMapsErrorMessage(e))
+      setError(googleMapsErrorMessage(e, t))
     } finally {
       setBusy(null)
     }
@@ -78,7 +80,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
     try {
       updateAttributes({ places: await fetchDetails(places.map(p => p.id)), fetchedAt: new Date().toISOString() })
     } catch (e) {
-      setError(googleMapsErrorMessage(e))
+      setError(googleMapsErrorMessage(e, t))
     } finally {
       setBusy(null)
     }
@@ -114,7 +116,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
           <span className="flex-1 text-sm font-medium truncate">{title || t("editor.GooglePlacesNode")}</span>
           {node.attrs.fetchedAt && (
             <span className="text-[11px] text-muted-foreground shrink-0">
-              {t("googleMaps.fetchedAt", { date: new Date(node.attrs.fetchedAt).toLocaleString() })}
+              {t("googleMaps.fetchedAt", { date: new Date(node.attrs.fetchedAt).toLocaleString(i18n.language) })}
             </span>
           )}
           {editable && !isEditing && (
@@ -197,7 +199,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
           {error && <p className="px-3 pt-2 text-xs text-red-500">{error}</p>}
           {markers.length === 0
             ? <p className="p-3 text-xs text-muted-foreground">{t("googleMaps.noPlaces")}</p>
-            : <GoogleMapSnapshot title={title}markers={markers} workspaceId={workspaceId} embedded hideList defaultOpen />}
+            : <GoogleMapSnapshot title={title} markers={markers} workspaceId={workspaceId} embedded hideList defaultOpen />}
         </>
       )}
       {isTouchDevice && editable && <NodeTouchMenu visible={selected} actions={nodeActions} />}

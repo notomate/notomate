@@ -38,7 +38,7 @@ const GoogleMapsSection = ({ workspaceId }: { workspaceId: string }) => {
             setBrowserKey("")
             invalidate()
         },
-        onError: error => toast.error(googleMapsErrorMessage(error)),
+        onError: error => toast.error(googleMapsErrorMessage(error, t)),
     })
 
     const deleteMutation = useMutation({
@@ -47,7 +47,7 @@ const GoogleMapsSection = ({ workspaceId }: { workspaceId: string }) => {
             toast.success(t("googleMaps.settings.removed"))
             invalidate()
         },
-        onError: error => toast.error(googleMapsErrorMessage(error)),
+        onError: error => toast.error(googleMapsErrorMessage(error, t)),
     })
 
     const configured = !!status?.configured

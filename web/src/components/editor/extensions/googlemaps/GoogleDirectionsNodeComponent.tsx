@@ -9,12 +9,15 @@ import { GoogleMapGate } from "./shared/GoogleMapGate"
 import { PlaceSearchBox } from "./shared/PlaceSearchBox"
 import { FitBounds, LabeledMarker, RouteSummary, StaticRouteMap } from "./shared/MapParts"
 import { CompactBody, DirectionsSummary, ExpandToggle, frameClass } from "./shared/CompactSummary"
+import { useLocalizedWaypoints } from "./shared/useLocalizedPlaces"
 import { DEFAULT_CENTER, StoredRoute, TRAVEL_MODES, Waypoint, chooseRoute, newId, toStoredRoutes, waypointColor, waypointLabel } from "./shared/types"
 
 const GoogleDirectionsNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos, extension }) => {
   const { t, i18n } = useTranslation()
   const workspaceId: string = extension.options.workspaceId
-  const waypoints: Waypoint[] = useMemo(() => node.attrs.waypoints ?? [], [node.attrs.waypoints])
+  const storedWaypoints: Waypoint[] = useMemo(() => node.attrs.waypoints ?? [], [node.attrs.waypoints])
+  // For display; changes are always written on top of storedWaypoints.
+  const waypoints = useLocalizedWaypoints(workspaceId, storedWaypoints)
   const travelMode: TravelMode = node.attrs.travelMode ?? "DRIVE"
   const optimize: boolean = !!node.attrs.optimize
   const result: StoredRoute | null = node.attrs.result ?? null
@@ -37,12 +40,12 @@ const GoogleDirectionsNodeComponent: React.FC<NodeViewProps> = ({ node, updateAt
     const loc = toLatLng(place.location)
     if (!loc) return
     update({
-      waypoints: [...waypoints, { id: newId(), placeId: place.id, name: place.displayName?.text ?? "", address: place.formattedAddress, ...loc }],
+      waypoints: [...storedWaypoints, { id: newId(), placeId: place.id, language: i18n.language, name: place.displayName?.text ?? "", address: place.formattedAddress, ...loc }],
     })
   }
 
   const moveWaypoint = (index: number, delta: number) => {
-    const next = [...waypoints]
+    const next = [...storedWaypoints]
     const target = index + delta
     if (target < 0 || target >= next.length) return
     ;[next[index], next[target]] = [next[target], next[index]]
@@ -59,15 +62,15 @@ const GoogleDirectionsNodeComponent: React.FC<NodeViewProps> = ({ node, updateAt
         optimize,
         languageCode: i18n.language,
       })
-      let ordered = waypoints
+      let ordered = storedWaypoints
       const order = routes[0].optimizedIntermediateWaypointIndex
       if (optimize && order?.length && order[0] !== -1) {
-        const middle = waypoints.slice(1, -1)
-        ordered = [waypoints[0], ...order.map(i => middle[i]), waypoints[waypoints.length - 1]]
+        const middle = storedWaypoints.slice(1, -1)
+        ordered = [storedWaypoints[0], ...order.map(i => middle[i]), storedWaypoints[storedWaypoints.length - 1]]
       }
-      updateAttributes({ waypoints: ordered, ...toStoredRoutes(routes) })
+      updateAttributes({ waypoints: ordered, ...toStoredRoutes(routes, i18n.language) })
     } catch (e) {
-      setError(googleMapsErrorMessage(e))
+      setError(googleMapsErrorMessage(e, t))
     } finally {
       setBusy(false)
     }
@@ -136,9 +139,9 @@ const GoogleDirectionsNodeComponent: React.FC<NodeViewProps> = ({ node, updateAt
                     </span>
                     {editable && (
                       <>
-                        <button type="button" className="p-0.5 text-muted-foreground disabled:opacity-30" disabled={i === 0} onClick={() => moveWaypoint(i, -1)} aria-label="move up"><ChevronUp size={13} /></button>
-                        <button type="button" className="p-0.5 text-muted-foreground disabled:opacity-30" disabled={i === waypoints.length - 1} onClick={() => moveWaypoint(i, 1)} aria-label="move down"><ChevronDown size={13} /></button>
-                        <button type="button" className="p-0.5 text-muted-foreground hover:text-red-500" onClick={() => update({ waypoints: waypoints.filter(x => x.id !== w.id) })} aria-label="remove"><X size={13} /></button>
+                        <button type="button" className="p-0.5 text-muted-foreground disabled:opacity-30" disabled={i === 0} onClick={() => moveWaypoint(i, -1)} aria-label={t("editor.moveUp")}><ChevronUp size={13} /></button>
+                        <button type="button" className="p-0.5 text-muted-foreground disabled:opacity-30" disabled={i === waypoints.length - 1} onClick={() => moveWaypoint(i, 1)} aria-label={t("editor.moveDown")}><ChevronDown size={13} /></button>
+                        <button type="button" className="p-0.5 text-muted-foreground hover:text-red-500" onClick={() => update({ waypoints: storedWaypoints.filter(x => x.id !== w.id) })} aria-label={t("editor.carousel.remove")}><X size={13} /></button>
                       </>
                     )}
                   </li>

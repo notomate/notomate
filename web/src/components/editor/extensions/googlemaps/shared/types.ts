@@ -59,6 +59,8 @@ export interface StoredRoute {
   legs: StoredLeg[]
   warnings?: string[]
   computedAt: string
+  // The app language Google's text above is in.
+  language?: string
 }
 
 export interface Waypoint {
@@ -66,6 +68,8 @@ export interface Waypoint {
   placeId?: string
   name: string
   address?: string
+  // The app language of the name and address.
+  language?: string
   lat: number
   lng: number
 }
@@ -101,15 +105,15 @@ export const placesToMarkers = (places: PlaceDetails[]): MapMarker[] =>
 export const placesTitle = (places: PlaceDetails[], query?: string): string =>
   places.map(p => p.displayName?.text).filter(Boolean).join(', ') || query || ''
 
-export const trimPlace =(p: PlaceDetails): PlaceDetails => {
+export const trimPlace = (p: PlaceDetails, language: string): PlaceDetails => {
   const { reviews, ...rest } = p as PlaceDetails & { reviews?: unknown }
   void reviews
-  return { ...rest, photos: p.photos?.slice(0, MAX_PHOTOS) }
+  return { ...rest, language, photos: p.photos?.slice(0, MAX_PHOTOS) }
 }
 
 // Stores Google's best route as the chosen one and the rest as alternatives.
-export const toStoredRoutes = (routes: Route[]) => {
-  const [result, ...alternatives] = routes.map((r, i) => ({ ...toStoredRoute(r, true), index: i }))
+export const toStoredRoutes = (routes: Route[], language: string) => {
+  const [result, ...alternatives] = routes.map((r, i) => ({ ...toStoredRoute(r, true, language), index: i }))
   return { result, alternatives: alternatives.length ? alternatives : null }
 }
 
@@ -120,13 +124,14 @@ export const chooseRoute = (result: StoredRoute, alternatives: StoredRoute[], ch
   alternatives: [result, ...alternatives.filter(r => r !== chosen)].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)),
 })
 
-export const toStoredRoute = (route: Route, withSteps: boolean): StoredRoute => ({
+export const toStoredRoute = (route: Route, withSteps: boolean, language: string): StoredRoute => ({
   distanceMeters: route.distanceMeters,
   duration: route.duration,
   localizedValues: route.localizedValues,
   encodedPolyline: route.polyline?.encodedPolyline,
   warnings: route.warnings,
   computedAt: new Date().toISOString(),
+  language,
   legs: (route.legs ?? []).map(leg => ({
     distanceMeters: leg.distanceMeters,
     duration: leg.duration,
@@ -138,7 +143,7 @@ export const toStoredRoute = (route: Route, withSteps: boolean): StoredRoute => 
             instructions: s.navigationInstruction?.instructions,
             maneuver: s.navigationInstruction?.maneuver,
             distance: s.localizedValues?.distance?.text,
-            duration: s.transitDetails ? s.localizedValues?.staticDuration?.text ?? formatDuration(s.staticDuration) : undefined,
+            duration: s.transitDetails ? s.localizedValues?.staticDuration?.text ?? formatDuration(s.staticDuration, language) : undefined,
             travelMode: s.travelMode,
             transit: toStoredTransit(s),
           }))
@@ -172,18 +177,44 @@ const toStoredTransit = (step: RouteStep): StoredTransit | undefined => {
   }
 }
 
-// "1234s" -> "20 min"
-export const formatDuration = (duration?: string): string => {
+const formatUnit = (value: number, unit: string, language: string, maximumFractionDigits = 0) =>
+  new Intl.NumberFormat(language, { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits }).format(value)
+
+// "1234s" -> "21 min"
+export const formatDuration = (duration: string | undefined, language: string): string => {
   const seconds = parseInt(duration ?? '', 10)
   if (!Number.isFinite(seconds)) return ''
-  const h = Math.floor(seconds / 3600)
-  const m = Math.round((seconds % 3600) / 60)
-  return h > 0 ? `${h} h ${m} min` : `${m} min`
+  const minutes = Math.round(seconds / 60)
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return [h > 0 && formatUnit(h, 'hour', language), (m > 0 || h === 0) && formatUnit(m, 'minute', language)]
+    .filter(Boolean)
+    .join(' ')
 }
 
-export const formatDistance = (meters?: number): string => {
+export const formatDistance = (meters: number | undefined, language: string, imperial = false): string => {
   if (meters == null) return ''
-  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${meters} m`
+  if (imperial) {
+    const miles = meters / 1609.344
+    return miles >= 0.1 ? formatUnit(miles, 'mile', language, 1) : formatUnit(meters / 0.3048, 'foot', language)
+  }
+  return meters >= 1000 ? formatUnit(meters / 1000, 'kilometer', language, 1) : formatUnit(meters, 'meter', language)
+}
+
+// Totals of a route or leg: Google's own text when it is in the wanted
+// language, otherwise formatted here in the same system of units.
+export const routeTotals = (
+  part: { distanceMeters?: number; duration?: string; localizedValues?: LocalizedValues },
+  storedLanguage: string | undefined,
+  language: string,
+) => {
+  const distance = part.localizedValues?.distance?.text
+  const duration = part.localizedValues?.duration?.text
+  if (storedLanguage === language && distance && duration) return { distance, duration }
+  return {
+    distance: formatDistance(part.distanceMeters, language, /\d\s*(mi|ft)\b/.test(distance ?? '')) || distance,
+    duration: formatDuration(part.duration, language) || duration,
+  }
 }
 
 // Decodes Google's encoded polyline format into [lat, lng] pairs.

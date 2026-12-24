@@ -1319,6 +1319,8 @@ export default {
     locationDenied: "L'accesso alla posizione è stato negato. Consentilo nelle impostazioni del browser.",
     locationUnavailable: "Impossibile ottenere la tua posizione. Riprova.",
     locationUnsupported: "Questo browser non può condividere la tua posizione qui (è richiesto HTTPS).",
+    noRoute: "Nessun percorso trovato tra questi luoghi.",
+    requestFailed: "Richiesta non riuscita. Riprova.",
     fetchPlaces: "Recupera dettagli ({{count}})",
     fetchedAt: "Aggiornato: {{date}}",
     refresh: "Aggiorna",

@@ -5,7 +5,7 @@ import { MapContainer, TileLayer, Marker, Polyline as LeafletPolyline, Tooltip, 
 import { DivIcon, LatLngBounds, LatLngExpression, Map as LeafletMap } from "leaflet"
 import { ChevronDown, ChevronRight } from "lucide-react"
 import { LatLng } from "@/api/googleMaps"
-import { StoredRoute, StoredStep, StoredTransit, decodePolyline, formatDistance, formatDuration } from "./types"
+import { StoredRoute, StoredStep, StoredTransit, decodePolyline, routeTotals } from "./types"
 
 // ── Live (Google) map parts ─────────────────────────────────────────────────
 
@@ -144,6 +144,8 @@ const TransitChain = ({ transits }: { transits: StoredTransit[] }) => (
 
 // One of the routes Google offered: total time, ride times and the lines taken.
 const RouteOption = ({ route, selected, onClick }: { route: StoredRoute; selected: boolean; onClick?: () => void }) => {
+  const { i18n } = useTranslation()
+  const totals = routeTotals(route, route.language, i18n.language)
   const transits = routeTransits(route)
   const first = transits[0]
   const last = transits[transits.length - 1]
@@ -156,9 +158,9 @@ const RouteOption = ({ route, selected, onClick }: { route: StoredRoute; selecte
       className={`w-full text-left rounded-md border px-2 py-1.5 flex flex-col gap-1 disabled:cursor-default ${selected ? "border-gray-400 dark:border-neutral-500 bg-gray-100 dark:bg-neutral-800" : "dark:border-neutral-700 enabled:hover:bg-gray-50 dark:enabled:hover:bg-neutral-800"}`}
     >
       <span className="flex items-baseline gap-2">
-        <span className="font-semibold text-gray-900 dark:text-gray-100">{route.localizedValues?.duration?.text ?? formatDuration(route.duration)}</span>
+        <span className="font-semibold text-gray-900 dark:text-gray-100">{totals.duration}</span>
         {times && <span className="text-muted-foreground">{times}</span>}
-        <span className="ml-auto text-muted-foreground">{route.localizedValues?.distance?.text ?? formatDistance(route.distanceMeters)}</span>
+        <span className="ml-auto text-muted-foreground">{totals.distance}</span>
       </span>
       {transits.length > 0 && <TransitChain transits={transits} />}
     </button>
@@ -174,10 +176,9 @@ interface RouteSummaryProps {
 }
 
 export const RouteSummary = ({ route, stopNames, alternatives, onSelect }: RouteSummaryProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [openLeg, setOpenLeg] = useState<number | null>(null)
-  const total = route.localizedValues?.distance?.text ?? formatDistance(route.distanceMeters)
-  const duration = route.localizedValues?.duration?.text ?? formatDuration(route.duration)
+  const totals = routeTotals(route, route.language, i18n.language)
   const options = alternatives?.length ? [route, ...alternatives].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)) : []
 
   return (
@@ -190,13 +191,14 @@ export const RouteSummary = ({ route, stopNames, alternatives, onSelect }: Route
         </div>
       )}
       <div className="flex items-baseline gap-2">
-        <span className="text-base font-semibold text-gray-900 dark:text-gray-100">{duration}</span>
-        <span className="text-muted-foreground">{total}</span>
+        <span className="text-base font-semibold text-gray-900 dark:text-gray-100">{totals.duration}</span>
+        <span className="text-muted-foreground">{totals.distance}</span>
       </div>
       {route.legs.map((leg, i) => {
         const hasSteps = !!leg.steps?.length
         const transits = (leg.steps ?? []).flatMap(s => (s.transit ? [s.transit] : []))
         const open = openLeg === i
+        const legTotals = routeTotals(leg, route.language, i18n.language)
         return (
           <div key={i} className="border-t dark:border-neutral-700 pt-1.5">
             <button
@@ -210,7 +212,7 @@ export const RouteSummary = ({ route, stopNames, alternatives, onSelect }: Route
                 {stopNames[i] ?? "?"} → {stopNames[i + 1] ?? "?"}
               </span>
               <span className="shrink-0 text-muted-foreground">
-                {leg.localizedValues?.duration?.text ?? formatDuration(leg.duration)} · {leg.localizedValues?.distance?.text ?? formatDistance(leg.distanceMeters)}
+                {legTotals.duration} · {legTotals.distance}
               </span>
             </button>
             {transits.length > 0 && (

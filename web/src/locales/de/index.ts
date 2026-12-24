@@ -1319,6 +1319,8 @@ export default {
     locationDenied: "Der Standortzugriff wurde verweigert. Erlauben Sie ihn in Ihren Browsereinstellungen.",
     locationUnavailable: "Ihr Standort konnte nicht ermittelt werden. Versuchen Sie es erneut.",
     locationUnsupported: "Dieser Browser kann Ihren Standort hier nicht freigeben (HTTPS erforderlich).",
+    noRoute: "Keine Route zwischen diesen Orten gefunden.",
+    requestFailed: "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
     fetchPlaces: "Details abrufen ({{count}})",
     fetchedAt: "Aktualisiert: {{date}}",
     refresh: "Aktualisieren",

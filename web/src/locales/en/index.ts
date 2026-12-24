@@ -1240,6 +1240,8 @@ export default {
     locationDenied: "Location access was denied. Allow it in your browser settings.",
     locationUnavailable: "Couldn't get your location. Try again.",
     locationUnsupported: "This browser can't share your location here (HTTPS is required).",
+    noRoute: "No route found between these places.",
+    requestFailed: "The request failed. Please try again.",
     fetchPlaces: "Fetch details ({{count}})",
     fetchedAt: "Updated {{date}}",
     refresh: "Refresh",

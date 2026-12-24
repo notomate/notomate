@@ -56,7 +56,7 @@ export const PlaceSearchBox = ({ workspaceId, bias, placeholder, autoFocus, onSe
       if (coords && places.length === 0) setError(t("googleMaps.noNearbyPlaces"))
     } catch (e) {
       if (request !== requestRef.current) return
-      setError(googleMapsErrorMessage(e))
+      setError(googleMapsErrorMessage(e, t))
     } finally {
       if (request === requestRef.current) setIsSearching(false)
     }

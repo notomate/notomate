@@ -1313,6 +1313,8 @@ export default {
     locationDenied: "位置访问被拒绝，请在浏览器设置中允许。",
     locationUnavailable: "无法获取你的位置，请再试一次。",
     locationUnsupported: "这个浏览器无法在此共享位置（需要 HTTPS）。",
+    noRoute: "找不到这些地点之间的路线。",
+    requestFailed: "请求失败，请重试。",
     fetchPlaces: "获取详细信息（{{count}}）",
     fetchedAt: "更新于 {{date}}",
     refresh: "刷新",

@@ -1,11 +1,13 @@
 import { CSSProperties, ReactNode, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
-import { PhotoProvider, PhotoView } from "react-photo-view"
+import { PhotoView } from "react-photo-view"
 import { ChevronDown, ChevronRight, Clock, ExternalLink, Globe, Loader2, MapPin, Phone, Star, X } from "lucide-react"
+import BackClosablePhotoProvider from "@/components/image/BackClosablePhotoProvider"
 import { PlaceDetails, PlacePhoto, getGooglePhotoUrl, getGooglePlace, googleMapsErrorMessage } from "@/api/googleMaps"
 
 export const RatingStars = ({ rating, count }: { rating?: number; count?: number }) => {
+  const { i18n } = useTranslation()
   if (rating == null) return null
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -19,7 +21,7 @@ export const RatingStars = ({ rating, count }: { rating?: number; count?: number
           />
         ))}
       </span>
-      {count != null && <span>({count.toLocaleString()})</span>}
+      {count != null && <span>({count.toLocaleString(i18n.language)})</span>}
     </span>
   )
 }
@@ -86,7 +88,7 @@ export const PlaceDetailView = ({ place, workspaceId, compact, openHours = false
   const [mainPhoto, ...otherPhotos] = (workspaceId && place.photos) || []
 
   return (
-    <PhotoProvider>
+    <BackClosablePhotoProvider>
       <div className="flex flex-col gap-2 min-w-0">
         <div className="flex items-start gap-3 md:flex-col md:items-stretch md:gap-2">
           {mainPhoto && workspaceId && (
@@ -151,7 +153,7 @@ export const PlaceDetailView = ({ place, workspaceId, compact, openHours = false
         )}
         <div className="text-[10px] text-muted-foreground">{t("googleMaps.attribution")}</div>
       </div>
-    </PhotoProvider>
+    </BackClosablePhotoProvider>
   )
 }
 
@@ -164,7 +166,7 @@ interface PanelProps {
 }
 
 export const PlaceDetailPanel = ({ workspaceId, placeId, onClose, actions, onLoad }: PanelProps) => {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data: place, isLoading, error } = useQuery({
     queryKey: ["googlePlace", workspaceId, placeId, i18n.language],
     queryFn: () => getGooglePlace(workspaceId, placeId, i18n.language),
@@ -180,12 +182,12 @@ export const PlaceDetailPanel = ({ workspaceId, placeId, onClose, actions, onLoa
   return (
     <div className="relative flex flex-col gap-2 p-3">
       {onClose && (
-        <button type="button" className="absolute end-2 top-2 p-1 rounded hover:bg-gray-100 dark:hover:bg-neutral-800 text-muted-foreground z-10" onClick={onClose} aria-label="close">
+        <button type="button" className="absolute end-2 top-2 p-1 rounded hover:bg-gray-100 dark:hover:bg-neutral-800 text-muted-foreground z-10" onClick={onClose} aria-label={t("googleMaps.closePanel")}>
           <X size={14} />
         </button>
       )}
       {isLoading && <Loader2 size={16} className="animate-spin text-muted-foreground" />}
-      {error && <p className="text-xs text-red-500">{googleMapsErrorMessage(error)}</p>}
+      {error && <p className="text-xs text-red-500">{googleMapsErrorMessage(error, t)}</p>}
       {place && (
         <>
           {actions && <div className="flex flex-wrap gap-2 pe-6">{actions(place)}</div>}
