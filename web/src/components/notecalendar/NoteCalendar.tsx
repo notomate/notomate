@@ -37,19 +37,20 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedD
     const today = dayKey(new Date())
     const byDay = useMemo(() => entriesByDay(notes, t("editor.titlePlaceholder")), [notes, t])
 
+    const label = periodLabel(mode, date, i18n.language)
     const weekdayFmt = new Intl.DateTimeFormat(i18n.language, { weekday: "short" })
     const hoverClass = "hover:bg-neutral-100 dark:hover:bg-neutral-800"
     const activeClass = "bg-neutral-200 dark:bg-neutral-700 text-gray-900 dark:text-gray-100"
 
     return (
         <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden">
-            {/* The label on the left and every control on the right, the mode switch on a second row below md. */}
-            <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 ps-3 pe-2 py-2 border-b border-neutral-200 dark:border-neutral-800">
-                <h2 className="me-auto text-sm font-medium text-gray-900 dark:text-gray-100">
-                    {periodLabel(mode, date, i18n.language)}
-                    {loading && <span className="ms-2 inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse align-middle" />}
+            {/* The label on the left and every control on the right; the label is cut short when they do not all fit. */}
+            <div className="flex items-center gap-2 ps-3 pe-2 py-2 border-b border-neutral-200 dark:border-neutral-800">
+                <h2 className="flex-1 min-w-0 flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100">
+                    <span className="truncate" title={label}>{label}</span>
+                    {loading && <span className="shrink-0 w-2 h-2 rounded-full bg-blue-400 animate-pulse" />}
                 </h2>
-                <div className="flex items-center">
+                <div className="shrink-0 flex items-center">
                     <button
                         type="button"
                         onClick={() => onDateChange(shiftDate(mode, date, -1))}
@@ -76,20 +77,18 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedD
                         <ChevronRight size={18} className="rtl:rotate-180" />
                     </button>
                 </div>
-                <div className="w-full md:w-auto flex items-center justify-end">
-                    <div role="group" aria-label={t("noteViews.switchView")} className="inline-flex rounded-md border border-neutral-200 dark:border-neutral-700 p-0.5 gap-0.5">
-                        {MODES.map((m) => (
-                            <button
-                                key={m}
-                                type="button"
-                                onClick={() => onModeChange(m)}
-                                aria-pressed={mode === m}
-                                className={cn("px-2 py-0.5 rounded text-xs transition-colors", mode === m ? activeClass : cn("text-muted-foreground", hoverClass))}
-                            >
-                                {t(`views.${m}`)}
-                            </button>
-                        ))}
-                    </div>
+                <div role="group" aria-label={t("noteViews.switchView")} className="shrink-0 inline-flex rounded-md border border-neutral-200 dark:border-neutral-700 p-0.5 gap-0.5">
+                    {MODES.map((m) => (
+                        <button
+                            key={m}
+                            type="button"
+                            onClick={() => onModeChange(m)}
+                            aria-pressed={mode === m}
+                            className={cn("px-2 py-0.5 rounded text-xs transition-colors", mode === m ? activeClass : cn("text-muted-foreground", hoverClass))}
+                        >
+                            {t(`views.${m}`)}
+                        </button>
+                    ))}
                 </div>
             </div>
             {mode !== "month" ? (
