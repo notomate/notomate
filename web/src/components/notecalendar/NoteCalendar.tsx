@@ -46,7 +46,7 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteD
 
     return (
         <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden">
-            {/* The label on the left and every control on the right; what doesn't fit wraps to a second row. */}
+            {/* The label on the left and every control on the right, the last ones on a second row below lg. */}
             <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 ps-3 pe-2 py-2 border-b border-neutral-200 dark:border-neutral-800">
                 <h2 className="me-auto text-sm font-medium text-gray-900 dark:text-gray-100">
                     {periodLabel(mode, date, i18n.language)}
@@ -79,7 +79,7 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteD
                         <ChevronRight size={18} className="rtl:rotate-180" />
                     </button>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="w-full lg:w-auto flex items-center justify-end gap-2">
                     <button
                         type="button"
                         onClick={() => onShowNoteDatesChange(!showNoteDates)}
