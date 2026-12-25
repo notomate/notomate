@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { ChevronLeft, ChevronRight, FileText } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import type { SearchNote } from "@/api/search"
 import { cn } from "@/lib/utils"
@@ -22,23 +22,20 @@ interface NoteCalendarProps {
     date: Date
     onDateChange: (date: Date) => void
     notes: SearchNote[]
-    /** Also puts each note on the day it was created. */
-    showNoteDates: boolean
-    onShowNoteDatesChange: (show: boolean) => void
     selectedDay: string | null
     onSelectDay: (day: string | null) => void
     loading?: boolean
 }
 
 /**
- * The notes' calendar blocks and, optionally, creation dates by month, week or
+ * The notes' calendar blocks and creation dates by month, week or
  * day; clicking a day of a month or week narrows the note list to it.
  */
-const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteDates, onShowNoteDatesChange, selectedDay, onSelectDay, loading }: NoteCalendarProps) => {
+const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedDay, onSelectDay, loading }: NoteCalendarProps) => {
     const { t, i18n } = useTranslation()
     const days = useMemo(() => visibleDays(mode, date), [mode, date])
     const today = dayKey(new Date())
-    const byDay = useMemo(() => entriesByDay(notes, showNoteDates, t("editor.titlePlaceholder")), [notes, showNoteDates, t])
+    const byDay = useMemo(() => entriesByDay(notes, t("editor.titlePlaceholder")), [notes, t])
 
     const weekdayFmt = new Intl.DateTimeFormat(i18n.language, { weekday: "short" })
     const hoverClass = "hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -46,7 +43,7 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteD
 
     return (
         <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden">
-            {/* The label on the left and every control on the right, the last ones on a second row below md. */}
+            {/* The label on the left and every control on the right, the mode switch on a second row below md. */}
             <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 ps-3 pe-2 py-2 border-b border-neutral-200 dark:border-neutral-800">
                 <h2 className="me-auto text-sm font-medium text-gray-900 dark:text-gray-100">
                     {periodLabel(mode, date, i18n.language)}
@@ -79,20 +76,7 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteD
                         <ChevronRight size={18} className="rtl:rotate-180" />
                     </button>
                 </div>
-                <div className="w-full md:w-auto flex items-center justify-end gap-2">
-                    <button
-                        type="button"
-                        onClick={() => onShowNoteDatesChange(!showNoteDates)}
-                        aria-pressed={showNoteDates}
-                        aria-label={t("noteViews.noteDates")}
-                        title={t("noteViews.noteDatesHint")}
-                        className={cn(
-                            "p-1.5 rounded-md transition-colors",
-                            showNoteDates ? activeClass : cn("text-muted-foreground", hoverClass),
-                        )}
-                    >
-                        <FileText size={16} />
-                    </button>
+                <div className="w-full md:w-auto flex items-center justify-end">
                     <div role="group" aria-label={t("noteViews.switchView")} className="inline-flex rounded-md border border-neutral-200 dark:border-neutral-700 p-0.5 gap-0.5">
                         {MODES.map((m) => (
                             <button

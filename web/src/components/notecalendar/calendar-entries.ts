@@ -8,8 +8,8 @@ export interface CalendarEntry {
     byNoteDate?: boolean
 }
 
-/** The notes' calendar blocks and, optionally, creation dates by day (YYYY-MM-DD). */
-export function entriesByDay(notes: SearchNote[], showNoteDates: boolean, untitled: string) {
+/** The notes' calendar blocks and creation dates by day (YYYY-MM-DD). */
+export function entriesByDay(notes: SearchNote[], untitled: string) {
     const map = new Map<string, CalendarEntry[]>()
     const add = (day: string, entry: CalendarEntry) => {
         const list = map.get(day)
@@ -20,11 +20,9 @@ export function entriesByDay(notes: SearchNote[], showNoteDates: boolean, untitl
         for (const ev of note.events ?? []) add(ev.date, { note, title: ev.title || note.title || untitled })
     }
     // After the events, and not on a day the note already has one.
-    if (showNoteDates) {
-        for (const note of notes) {
-            const day = createdDay(note)
-            if (!note.events?.some((e) => e.date === day)) add(day, { note, title: note.title || untitled, byNoteDate: true })
-        }
+    for (const note of notes) {
+        const day = createdDay(note)
+        if (!note.events?.some((e) => e.date === day)) add(day, { note, title: note.title || untitled, byNoteDate: true })
     }
     return map
 }
