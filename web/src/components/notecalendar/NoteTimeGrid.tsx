@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import { dayKey } from "./calendar-grid"
-import { dotClass, type CalendarEntry } from "./calendar-entries"
+import { eventClass, noteDotClass, type CalendarEntry } from "./calendar-entries"
 
 const HOUR_HEIGHT = 48
 /** How many minutes a dot covers, with a little room around it. */
@@ -49,7 +49,7 @@ function layOut(entries: CalendarEntry[]) {
 
 /**
  * A week or a day by the hour, like the calendar view object's. Calendar blocks
- * have no time, so their dots sit in the all-day row; notes' sit at the time they were created.
+ * have no time, so their titles sit in the all-day row; notes are dots at the time they were created.
  */
 const NoteTimeGrid = ({ days, byDay, selectedDay, onSelectDay }: NoteTimeGridProps) => {
     const { t, i18n } = useTranslation()
@@ -114,9 +114,9 @@ const NoteTimeGrid = ({ days, byDay, selectedDay, onSelectDay }: NoteTimeGridPro
                         <div
                             key={key}
                             onClick={pick(key)}
-                            className={cn("min-h-6 p-1 flex flex-wrap content-center items-center gap-1 border-s", single ? "ps-2" : "justify-center", line, dayClass(key))}
+                            className={cn("min-h-6 p-0.5 flex flex-col gap-0.5 border-s", line, dayClass(key))}
                         >
-                            {allDay.map((e, i) => <span key={`${e.note.id}-${i}`} title={e.title} className={dotClass(e)} />)}
+                            {allDay.map((e, i) => <span key={`${e.note.id}-${i}`} title={e.title} className={eventClass}>{e.title}</span>)}
                         </div>
                     ))}
                 </div>
@@ -142,7 +142,7 @@ const NoteTimeGrid = ({ days, byDay, selectedDay, onSelectDay }: NoteTimeGridPro
                             <span
                                 key={entry.note.id}
                                 title={`${timeFmt.format(at)} ${entry.title}`}
-                                className={cn(dotClass(entry), "absolute")}
+                                className={cn(noteDotClass, "absolute")}
                                 style={{
                                     top: (start / 60) * HOUR_HEIGHT + 2,
                                     // Side by side from the start of a day, around the middle of a week's
