@@ -127,10 +127,6 @@ const WorkspaceNotes = () => {
 
     const notes = data?.pages.flatMap((p) => p.notes) || []
     useScrollRestore(scrollRef, view === "list" && notes.length > 0)
-    const pending = data?.pages[0]?.pending ?? 0
-    // Keyword, tag and block filters match the index, which may lag behind edits.
-    const usesIndex = !!debouncedQuery || tags.length > 0 || !!params.types || !!params.eventFrom ||
-        !!params.eventTo || !!params.tasks || !!params.minRating
 
     const loadMoreRef = useCallback((node: HTMLDivElement | null) => {
         if (observerRef.current) observerRef.current.disconnect()
@@ -278,7 +274,6 @@ const WorkspaceNotes = () => {
                 </div>
             }
             chips={chips}
-            notice={usesIndex && pending > 0 && t("common.indexingNotice", { count: pending })}
         >
             {isLoading ? (
                 <NoteListSkeleton />

@@ -90,7 +90,6 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
     const isLoading = results.some((r) => r.isLoading)
     const isFetching = results.some((r) => r.isFetching)
     const capped = results.some((r) => (r.data?.notes.length ?? 0) >= VIEW_PAGE_SIZE)
-    const pending = Math.max(...results.map((r) => r.data?.pending ?? 0))
 
     const eventNotes = events.data?.notes
     const createdNotes = created.data?.notes
@@ -112,54 +111,49 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
         : periodLabel(mode, date, i18n.language)
 
     return (
-        <>
-            {pending > 0 && (
-                <div className="mb-2 text-xs text-muted-foreground">{t("common.indexingNotice", { count: pending })}</div>
-            )}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
-                <NoteCalendar
-                    mode={mode}
-                    onModeChange={changeMode}
-                    date={date}
-                    onDateChange={changeDate}
-                    notes={notes}
-                    selectedDay={selectedDay}
-                    onSelectDay={setSelectedDay}
-                    loading={isFetching}
-                />
-                {/* Beside the calendar the list is as tall as it and scrolls on its own;
-                    absolute, so a long list doesn't stretch the row. */}
-                <section className="-mx-4 lg:mx-0 lg:relative">
-                    <div className="lg:absolute lg:inset-0 lg:-mx-4 lg:flex lg:flex-col">
-                        <div className="shrink-0 px-4 pb-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
-                            <span className="font-medium">{listTitle}</span>
-                            {selectedDay && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSelectedDay(null)}
-                                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                                >
-                                    {t(mode === "week" ? "noteViews.showWholeWeek" : "noteViews.showWholeMonth")}
-                                </button>
-                            )}
-                        </div>
-                        {capped && (
-                            <div className="shrink-0 px-4 pb-2 text-xs text-muted-foreground">{t("noteViews.capped", { count: VIEW_PAGE_SIZE })}</div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <NoteCalendar
+                mode={mode}
+                onModeChange={changeMode}
+                date={date}
+                onDateChange={changeDate}
+                notes={notes}
+                selectedDay={selectedDay}
+                onSelectDay={setSelectedDay}
+                loading={isFetching}
+            />
+            {/* Beside the calendar the list is as tall as it and scrolls on its own;
+                absolute, so a long list doesn't stretch the row. */}
+            <section className="-mx-4 lg:mx-0 lg:relative">
+                <div className="lg:absolute lg:inset-0 lg:-mx-4 lg:flex lg:flex-col">
+                    <div className="shrink-0 px-4 pb-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                        <span className="font-medium">{listTitle}</span>
+                        {selectedDay && (
+                            <button
+                                type="button"
+                                onClick={() => setSelectedDay(null)}
+                                className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                            >
+                                {t(mode === "week" ? "noteViews.showWholeWeek" : "noteViews.showWholeMonth")}
+                            </button>
                         )}
-                        {/* Keyed so another period or day starts from the top. */}
-                        <div key={selectedDay ?? `${mode}-${range.eventFrom}`} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
-                            {isLoading ? (
-                                <NoteListSkeleton count={3} />
-                            ) : listed.length === 0 ? (
-                                <div className="text-center text-muted-foreground py-10 text-sm">{t("noteViews.noNotes")}</div>
-                            ) : (
-                                <NoteList notes={listed} getLinkTo={getLinkTo} {...listProps} />
-                            )}
-                        </div>
                     </div>
-                </section>
-            </div>
-        </>
+                    {capped && (
+                        <div className="shrink-0 px-4 pb-2 text-xs text-muted-foreground">{t("noteViews.capped", { count: VIEW_PAGE_SIZE })}</div>
+                    )}
+                    {/* Keyed so another period or day starts from the top. */}
+                    <div key={selectedDay ?? `${mode}-${range.eventFrom}`} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+                        {isLoading ? (
+                            <NoteListSkeleton count={3} />
+                        ) : listed.length === 0 ? (
+                            <div className="text-center text-muted-foreground py-10 text-sm">{t("noteViews.noNotes")}</div>
+                        ) : (
+                            <NoteList notes={listed} getLinkTo={getLinkTo} {...listProps} />
+                        )}
+                    </div>
+                </div>
+            </section>
+        </div>
     )
 }
 

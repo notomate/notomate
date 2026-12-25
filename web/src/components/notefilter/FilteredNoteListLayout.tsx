@@ -23,8 +23,6 @@ interface FilteredNoteListLayoutProps {
     tags?: ReactNode
     /** Shows the block content filters, for pages backed by the search index. */
     contentFilters?: boolean
-    /** Shown above the list, e.g. a notice that results may be incomplete. */
-    notice?: ReactNode
     /** Shown under the search bar while the panel is closed (e.g. a clicked-creator chip). */
     chips?: ReactNode
     /** Shown above the search bar, scrolling with the list (e.g. a page heading). */
@@ -41,7 +39,7 @@ interface FilteredNoteListLayoutProps {
  */
 export function FilteredNoteListLayout({
     scrollRef, query, onQueryChange, placeholder, filters, onFiltersChange, onReset,
-    activeCount, canReset, creator, tags, contentFilters, chips, notice, header, actions, children,
+    activeCount, canReset, creator, tags, contentFilters, chips, header, actions, children,
 }: FilteredNoteListLayoutProps) {
     const { t } = useTranslation()
     const [open, setOpen] = useState(false)
@@ -85,7 +83,6 @@ export function FilteredNoteListLayout({
                             <NoteFilterButton activeCount={activeCount} pressed={open} onClick={() => setOpen((o) => !o)} />
                         </div>
                         {chips && !showColumn && <div className="px-2 pt-2 flex flex-wrap items-center gap-1.5">{chips}</div>}
-                        {notice && <div className="px-3 pt-2 text-xs text-muted-foreground">{notice}</div>}
                     </div>
                     {children}
                 </div>

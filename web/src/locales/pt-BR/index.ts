@@ -614,7 +614,6 @@ export default {
     tagFilter: "Filtrar por tag",
     addTag: "Tag",
     removeTag: "Remover a tag {{tag}}",
-    indexingNotice: "{{count}} notas ainda estão sendo indexadas; os resultados podem estar incompletos.",
     filterByCreator: "Ver notas deste criador",
     author: "Autor",
     public: "Público",

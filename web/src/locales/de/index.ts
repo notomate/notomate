@@ -614,7 +614,6 @@ export default {
     tagFilter: "Nach Tag filtern",
     addTag: "Tag",
     removeTag: "Tag {{tag}} entfernen",
-    indexingNotice: "{{count}} Notizen werden noch indiziert; die Ergebnisse sind möglicherweise unvollständig.",
     filterByCreator: "Notizen dieses Erstellers anzeigen",
     author: "Autor",
     public: "Öffentlich",

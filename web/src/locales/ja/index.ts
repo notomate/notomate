@@ -608,7 +608,6 @@ export default {
     tagFilter: "タグで絞り込む",
     addTag: "タグ",
     removeTag: "タグ {{tag}} を外す",
-    indexingNotice: "{{count}} 件のノートをインデックス作成中です。結果が不完全な場合があります。",
     filterByCreator: "この作成者のノートを表示",
     author: "著者",
     public: "公開",

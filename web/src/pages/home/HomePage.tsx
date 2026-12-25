@@ -166,7 +166,6 @@ const HomePage = () => {
     }
 
     const searchNotes = results.data?.pages.flatMap((p) => p.notes) ?? []
-    const pending = results.data?.pages[0]?.pending ?? 0
     const pinned = home.data?.pinned ?? []
     // Pinned notes first, then the recently edited ones that are not pinned.
     const pinnedIds = new Set(pinned.map((n) => n.id))
@@ -220,7 +219,6 @@ const HomePage = () => {
 
     const searchResults = (
         <Section icon={Layers} title={t("pages.home.searchResults")}>
-            {pending > 0 && <p className="px-4 text-xs text-muted-foreground">{t("common.indexingNotice", { count: pending })}</p>}
             {results.isLoading ? (
                 <NoteListSkeleton />
             ) : results.isError && !results.data ? (

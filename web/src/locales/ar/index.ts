@@ -626,7 +626,6 @@ export default {
     tagFilter: "تصفية حسب الوسم",
     addTag: "وسم",
     removeTag: "إزالة الوسم {{tag}}",
-    indexingNotice: "لا تزال فهرسة بعض الملاحظات جارية ({{count}})؛ قد تكون النتائج غير مكتملة.",
     filterByCreator: "عرض ملاحظات هذا المنشئ",
     author: "المؤلف",
     public: "عام",

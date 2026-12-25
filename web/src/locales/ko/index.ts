@@ -608,7 +608,6 @@ export default {
     tagFilter: "태그로 필터링",
     addTag: "태그",
     removeTag: "{{tag}} 태그 제거",
-    indexingNotice: "노트 {{count}}개가 아직 색인 중이므로 결과가 완전하지 않을 수 있습니다.",
     filterByCreator: "이 작성자의 노트 보기",
     author: "저자",
     public: "공개",

@@ -609,7 +609,6 @@ export default {
     tagFilter: "依標籤篩選",
     addTag: "標籤",
     removeTag: "移除標籤 {{tag}}",
-    indexingNotice: "還有 {{count}} 篇筆記正在建立索引，結果可能不完整。",
     filterByCreator: "查看此建立者的筆記",
     author: "作者",
     public: "公開",

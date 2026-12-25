@@ -608,7 +608,6 @@ export default {
     tagFilter: "Фильтр по тегу",
     addTag: "Тег",
     removeTag: "Убрать тег {{tag}}",
-    indexingNotice: "Заметок в очереди на индексацию: {{count}}. Результаты могут быть неполными.",
     filterByCreator: "Показать заметки этого создателя",
     author: "Автор",
     public: "Публичная",

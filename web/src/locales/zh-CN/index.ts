@@ -609,7 +609,6 @@ export default {
     tagFilter: "按标签筛选",
     addTag: "标签",
     removeTag: "移除标签 {{tag}}",
-    indexingNotice: "还有 {{count}} 篇笔记正在建立索引，结果可能不完整。",
     filterByCreator: "查看此创建者的笔记",
     author: "作者",
     public: "公开",
