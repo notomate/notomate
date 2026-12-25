@@ -297,10 +297,6 @@ li > p {
 .react-flow__controls-button:where(.dark, .dark *){
   background: #222!important;
 }
-/* react-photo-view portals to <body> with z-index 2000; bring it into the app scale */
-.PhotoView-Portal {
-  z-index: theme('zIndex.lightbox') !important;
-}
 
 /* Text colors from the note editor's color menu; values mirror packages/editor/src/styles/tokens.css */
 .note-renderer {

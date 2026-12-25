@@ -619,6 +619,9 @@ export default {
     create: "생성",
     creating: "생성 중...",
     close: "닫기",
+    previous: "이전",
+    next: "다음",
+    mediaViewer: "미디어 뷰어",
     back: "뒤로",
     relatedViews: "관련 보기",
     all: "전체",
@@ -1295,7 +1298,8 @@ export default {
         "filter": {
             "all": "전체",
             "image": "이미지",
-            "video": "동영상"
+            "video": "동영상",
+            "audio": "오디오"
         }
     }
   },

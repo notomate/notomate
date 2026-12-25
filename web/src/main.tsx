@@ -1,7 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './index.css'
-import 'react-photo-view/dist/react-photo-view.css';
 import 'leaflet/dist/leaflet.css';
 import { i18nReady } from './i18n'
 import './lib/axios'

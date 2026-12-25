@@ -625,6 +625,9 @@ export default {
     create: "Crear",
     creating: "Creando...",
     close: "Cerrar",
+    previous: "Anterior",
+    next: "Siguiente",
+    mediaViewer: "Visor multimedia",
     back: "Atrás",
     relatedViews: "Vistas Relacionadas",
     all: "Todos",
@@ -1301,7 +1304,8 @@ export default {
         "filter": {
             "all": "Todo",
             "image": "Imagen",
-            "video": "Video"
+            "video": "Video",
+            "audio": "Audio"
         }
     }
   },

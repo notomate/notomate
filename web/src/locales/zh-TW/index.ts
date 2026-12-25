@@ -620,6 +620,9 @@ export default {
     create: "建立",
     creating: "建立中...",
     close: "關閉",
+    previous: "上一個",
+    next: "下一個",
+    mediaViewer: "媒體檢視器",
     back: "返回",
     relatedViews: "相關視圖",
     all: "全部",
@@ -1296,7 +1299,8 @@ export default {
         "filter": {
             "all": "全部",
             "image": "圖片",
-            "video": "影片"
+            "video": "影片",
+            "audio": "音訊"
         }
     }
   },

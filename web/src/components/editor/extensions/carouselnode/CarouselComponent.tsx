@@ -1,12 +1,12 @@
 import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
-import { Plus, X, Images } from "lucide-react"
+import { Plus, X, Images, Music } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import CarouselMediaPickerDialog from "./CarouselMediaPickerDialog"
 import { CarouselItem } from "./types"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
 import ProgressiveImage from "@/components/image/ProgressiveImage"
-import { computeCarouselLayout } from "@/components/renderer/carouselLayout"
+import { computeCarouselLayout, itemRatios } from "@/components/renderer/carouselLayout"
 
 const CarouselComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttributes, selected, editor, getPos }) => {
     const { t } = useTranslation()
@@ -68,7 +68,7 @@ const CarouselComponent: React.FC<NodeViewProps> = ({ node, extension, updateAtt
         )
     }
 
-    const layout = computeCarouselLayout(items.length, Object.fromEntries(items.map((item, i) => [i, ratios[item.src]])))
+    const layout = computeCarouselLayout(items.length, itemRatios(items, ratios))
     const remaining = items.length - layout.visible
     // Expanding lists every item (so hidden ones can still be removed) in a wrapping grid.
     const showExpanded = isEditable && isExpanded && remaining > 0
@@ -84,6 +84,12 @@ const CarouselComponent: React.FC<NodeViewProps> = ({ node, extension, updateAtt
                 draggable={false}
                 onLoad={(w, h) => setRatio(item.src, w, h)}
             />
+        ) : item.type === 'audio' ? (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-2 text-gray-700 dark:text-gray-300">
+                <Music size={24} className="shrink-0" />
+                <span dir="auto" className="max-w-full truncate text-sm">{item.name}</span>
+                <audio src={item.src} className="h-9 w-full max-w-sm shrink-0" controls preload="metadata" />
+            </div>
         ) : (
             <video
                 src={item.src}

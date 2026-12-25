@@ -52,7 +52,7 @@ export default {
         modal: '101',
         'modal-nested-backdrop': '110',
         'modal-nested': '111',
-        lightbox: '150',          // image viewer (react-photo-view), above any modal
+        lightbox: '150',          // full-screen media viewer, above any modal
         popover: '200',           // portaled dropdown/select/context menus (above modals)
         tooltip: '250',
         toast: '300',             // toasts & upload panel

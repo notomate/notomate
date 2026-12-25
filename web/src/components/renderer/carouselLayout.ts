@@ -1,3 +1,5 @@
+import { CarouselItem } from '@/components/editor/extensions/carouselnode/types'
+
 export type Orientation = 'landscape' | 'portrait' | 'square'
 
 export interface CarouselLayout {
@@ -19,6 +21,13 @@ export const orientation = (ratio?: number): Orientation => {
     if (ratio < 0.83) return 'portrait'
     return 'square'
 }
+
+/** Audio has no picture to take a ratio from; wide tiles suit its title. */
+const AUDIO_RATIO = 16 / 9
+
+/** Ratios by item index, from the measured ones keyed by src. */
+export const itemRatios = (items: CarouselItem[], measured: Record<string, number>): Record<number, number> =>
+    Object.fromEntries(items.map((item, i) => [i, item.type === 'audio' ? AUDIO_RATIO : measured[item.src]]))
 
 const fr = (n: number) => `minmax(0, ${n}fr)`
 

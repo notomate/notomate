@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useId, useCallback } from 'react'
-import BackClosablePhotoProvider from '@/components/image/BackClosablePhotoProvider'
+import MediaView from '@/components/mediaviewer/MediaView'
+import MediaViewerProvider from '@/components/mediaviewer/MediaViewerProvider'
 import { useTranslation } from 'react-i18next'
 import { FileText, ChevronDown, LoaderCircle, CalendarDays, ExternalLink, Star, Map, MapPin, Navigation, Store } from 'lucide-react'
 import { useParams } from 'react-router-dom'
@@ -30,8 +31,9 @@ import type { PlaceDetails, TravelMode } from '@/api/googleMaps'
 import type { WikipediaArticle } from '@/api/wikipedia'
 import { WikipediaCard } from '@/components/editor/extensions/wikipedianode/WikipediaCard'
 import ProgressiveImage from "@/components/image/ProgressiveImage"
-import ProgressivePhotoView from "@/components/image/ProgressivePhotoView"
-import { computeCarouselLayout } from './carouselLayout'
+import { CarouselItem } from '@/components/editor/extensions/carouselnode/types'
+import CarouselTile from './CarouselTile'
+import { computeCarouselLayout, itemRatios } from './carouselLayout'
 
 const InstagramRendererEmbed: React.FC<{ url: string }> = ({ url }) => {
     const containerRef = useRef<HTMLDivElement>(null)
@@ -434,16 +436,16 @@ const TagsRenderer: React.FC<{ tags: string[] }> = ({ tags }) => {
     )
 }
 
-const CarouselNodeRenderer: React.FC<{ items: Array<{ src: string; name: string; type: 'image' | 'video' }> }> = ({ items }) => {
-    const [ratios, setRatios] = useState<Record<number, number>>({})
+const CarouselNodeRenderer: React.FC<{ items: CarouselItem[] }> = ({ items }) => {
+    const [ratios, setRatios] = useState<Record<string, number>>({})
 
     if (!items.length) return null
 
-    const layout = computeCarouselLayout(items.length, ratios)
+    const layout = computeCarouselLayout(items.length, itemRatios(items, ratios))
     const remaining = items.length - layout.visible
-    const setRatio = (idx: number, width: number, height: number) => {
+    const setRatio = (src: string, width: number, height: number) => {
         if (!width || !height) return
-        setRatios(prev => (prev[idx] === width / height ? prev : { ...prev, [idx]: width / height }))
+        setRatios(prev => (prev[src] === width / height ? prev : { ...prev, [src]: width / height }))
     }
 
     return (
@@ -465,26 +467,13 @@ const CarouselNodeRenderer: React.FC<{ items: Array<{ src: string; name: string;
                             className="relative min-w-0 min-h-0 overflow-hidden bg-gray-100 dark:bg-neutral-800"
                             style={{ gridArea: layout.areas[idx] }}
                         >
-                            {item.type === 'image' ? (
-                                <ProgressivePhotoView src={item.src}>
-                                    <ProgressiveImage
-                                        cover
-                                        variantWidth={idx === 0 ? 1280 : 640}
-                                        src={item.src}
-                                        alt={item.name}
-                                        className="w-full h-full cursor-zoom-in"
-                                        onLoad={(w, h) => setRatio(idx, w, h)}
-                                    />
-                                </ProgressivePhotoView>
-                            ) : (
-                                <video
-                                    src={item.src}
-                                    className="w-full h-full object-cover"
-                                    controls
-                                    preload="metadata"
-                                    onLoadedMetadata={e => setRatio(idx, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+                            <MediaView item={item}>
+                                <CarouselTile
+                                    item={item}
+                                    variantWidth={idx === 0 ? 1280 : 640}
+                                    onSize={(w, h) => setRatio(item.src, w, h)}
                                 />
-                            )}
+                            </MediaView>
                             {isOverlay && (
                                 <div className="absolute inset-0 bg-black/50 flex items-center justify-center pointer-events-none">
                                     <span className="text-white text-2xl font-semibold">+{remaining}</span>
@@ -494,13 +483,12 @@ const CarouselNodeRenderer: React.FC<{ items: Array<{ src: string; name: string;
                     )
                 })}
             </div>
-            {items.slice(layout.visible).map((item, idx) =>
-                item.type === 'image' ? (
-                    <ProgressivePhotoView key={`hidden-${idx}`} src={item.src}>
-                        <span style={{ display: 'none' }} />
-                    </ProgressivePhotoView>
-                ) : null
-            )}
+            {/* Not shown here, but still paged through in the viewer. */}
+            {items.slice(layout.visible).map((item, idx) => (
+                <MediaView key={`hidden-${idx}`} item={item}>
+                    <span hidden />
+                </MediaView>
+            ))}
         </>
     )
 }
@@ -710,7 +698,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                     return <div key={key} className="h-40 w-full rounded bg-gray-100 animate-pulse dark:bg-neutral-800" />
                 }
                 return <div className="" key={key}>
-                    <ProgressivePhotoView src={node.attrs.src} width={node.attrs.width} height={node.attrs.height}>
+                    <MediaView item={{ type: 'image', src: node.attrs.src, name: node.attrs.alt || node.attrs.name, width: node.attrs.width, height: node.attrs.height }}>
                         <ProgressiveImage
                             src={node.attrs?.src}
                             width={node.attrs?.width}
@@ -719,7 +707,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                             alt={node.attrs?.alt || ''}
                             className="rounded cursor-zoom-in"
                         />
-                    </ProgressivePhotoView>
+                    </MediaView>
                 </div>
             case 'attachment':
                 return <a key={key} href={node.attrs?.src} className="text-blue-600">{node.attrs?.name}</a>
@@ -804,7 +792,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                     <audio className="w-full max-w-full" src={node.attrs?.src} controls preload="metadata" />
                 </div>
             case 'carouselNode': {
-                const items: Array<{ src: string; name: string; type: 'image' | 'video' }> = node.attrs?.items || []
+                const items: CarouselItem[] = node.attrs?.items || []
                 if (!items.length) return null
                 return <CarouselNodeRenderer key={key} items={items} />
             }
@@ -876,11 +864,11 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
     const nodesToRender = trimTrailingEmptyParagraphs(json.content || [])
 
     return (
-        <BackClosablePhotoProvider>
+        <MediaViewerProvider>
             <div className='note-renderer prose prose-sm sm:prose-base lg:prose-lg xl:prose-2xl max-w-full overflow-x-auto text-neutral-800 dark:text-muted-foreground'>
                 {nodesToRender.map((node, idx) => renderNode(node, idx))}
             </div>
-        </BackClosablePhotoProvider>
+        </MediaViewerProvider>
     )
 }
 

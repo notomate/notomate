@@ -1,9 +1,9 @@
 import { CSSProperties, ReactNode, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
-import { PhotoView } from "react-photo-view"
 import { ChevronDown, ChevronRight, Clock, ExternalLink, Globe, Loader2, MapPin, Phone, Star, X } from "lucide-react"
-import BackClosablePhotoProvider from "@/components/image/BackClosablePhotoProvider"
+import MediaView from "@/components/mediaviewer/MediaView"
+import MediaViewerProvider from "@/components/mediaviewer/MediaViewerProvider"
 import { PlaceDetails, PlacePhoto, getGooglePhotoUrl, getGooglePlace, googleMapsErrorMessage } from "@/api/googleMaps"
 
 export const RatingStars = ({ rating, count }: { rating?: number; count?: number }) => {
@@ -35,18 +35,19 @@ const PlacePhotoView = ({ photo, place, workspaceId, size, className, style }: {
   style?: CSSProperties
 }) => {
   const author = photo.authorAttributions?.[0]
+  const name = author?.displayName ? `© ${author.displayName}` : place.displayName?.text
   return (
-    <PhotoView src={getGooglePhotoUrl(workspaceId, photo.name, 1600)}>
+    <MediaView item={{ type: "image", src: getGooglePhotoUrl(workspaceId, photo.name, 1600), name }}>
       <img
         src={getGooglePhotoUrl(workspaceId, photo.name, size)}
-        alt={author?.displayName ? `© ${author.displayName}` : place.displayName?.text}
+        alt={name}
         title={author?.displayName ? `© ${author.displayName}` : undefined}
         loading="lazy"
         onError={e => { e.currentTarget.style.display = "none" }}
         className={`rounded object-cover cursor-zoom-in bg-gray-100 dark:bg-neutral-800 ${className}`}
         style={style}
       />
-    </PhotoView>
+    </MediaView>
   )
 }
 
@@ -88,7 +89,7 @@ export const PlaceDetailView = ({ place, workspaceId, compact, openHours = false
   const [mainPhoto, ...otherPhotos] = (workspaceId && place.photos) || []
 
   return (
-    <BackClosablePhotoProvider>
+    <MediaViewerProvider>
       <div className="flex flex-col gap-2 min-w-0">
         <div className="flex items-start gap-3 md:flex-col md:items-stretch md:gap-2">
           {mainPhoto && workspaceId && (
@@ -153,7 +154,7 @@ export const PlaceDetailView = ({ place, workspaceId, compact, openHours = false
         )}
         <div className="text-[10px] text-muted-foreground">{t("googleMaps.attribution")}</div>
       </div>
-    </BackClosablePhotoProvider>
+    </MediaViewerProvider>
   )
 }
 

@@ -619,6 +619,9 @@ export default {
     create: "作成",
     creating: "作成中...",
     close: "閉じる",
+    previous: "前へ",
+    next: "次へ",
+    mediaViewer: "メディアビューア",
     back: "戻る",
     relatedViews: "関連ビュー",
     all: "すべて",
@@ -1295,7 +1298,8 @@ export default {
         "filter": {
             "all": "すべて",
             "image": "画像",
-            "video": "動画"
+            "video": "動画",
+            "audio": "音声"
         }
     }
   },

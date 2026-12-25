@@ -637,6 +637,9 @@ export default {
     create: "إنشاء",
     creating: "جاري الإنشاء...",
     close: "إغلاق",
+    previous: "السابق",
+    next: "التالي",
+    mediaViewer: "عارض الوسائط",
     back: "رجوع",
     relatedViews: "العروض ذات الصلة",
     all: "الكل",
@@ -1313,7 +1316,8 @@ export default {
         "filter": {
             "all": "الكل",
             "image": "صورة",
-            "video": "فيديو"
+            "video": "فيديو",
+            "audio": "صوت"
         }
     }
   },

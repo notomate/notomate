@@ -619,6 +619,9 @@ export default {
     create: "Создать",
     creating: "Создание...",
     close: "Закрыть",
+    previous: "Назад",
+    next: "Далее",
+    mediaViewer: "Просмотр медиа",
     back: "Назад",
     relatedViews: "Связанные представления",
     all: "Все",
@@ -1295,7 +1298,8 @@ export default {
         "filter": {
             "all": "Все",
             "image": "Изображение",
-            "video": "Видео"
+            "video": "Видео",
+            "audio": "Аудио"
         }
     }
   },

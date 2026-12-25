@@ -1,6 +1,6 @@
 import { FC, useState, useEffect, useRef } from "react"
 import * as Dialog from "@radix-ui/react-dialog"
-import { Search, Loader2, Image as ImageIcon, Video as VideoIcon, Check, Upload, X } from "lucide-react"
+import { Search, Loader2, Image as ImageIcon, Video as VideoIcon, Music, Check, Upload, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { FileInfo } from "@/api/file"
 import { PendingUploads } from "@/components/upload/PendingUploads"
@@ -18,14 +18,19 @@ interface CarouselMediaPickerDialogProps {
     onUpload?: (file: File, onProgress?: (p: number) => void) => Promise<{ src: string; name: string }>
 }
 
-const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg'])
-const VIDEO_EXTS = new Set(['.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv'])
+type MediaType = CarouselItem['type']
 
-const getMediaType = (filename: string): 'image' | 'video' | null => {
+// .ogg counts as audio, its usual content; .ogv is the video one.
+const MEDIA_EXTS: Record<MediaType, string[]> = {
+    image: ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg'],
+    video: ['.mp4', '.webm', '.ogv', '.mov', '.avi', '.mkv'],
+    audio: ['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac', '.wma'],
+}
+const MEDIA_TYPES = Object.keys(MEDIA_EXTS) as MediaType[]
+
+const getMediaType = (filename: string): MediaType | null => {
     const ext = '.' + (filename.split('.').pop()?.toLowerCase() ?? '')
-    if (IMAGE_EXTS.has(ext)) return 'image'
-    if (VIDEO_EXTS.has(ext)) return 'video'
-    return null
+    return MEDIA_TYPES.find(type => MEDIA_EXTS[type].includes(ext)) ?? null
 }
 
 const isMediaFile = (file: FileInfo) => getMediaType(file.name) !== null
@@ -39,7 +44,7 @@ const CarouselMediaPickerDialog: FC<CarouselMediaPickerDialogProps> = ({
     // Keyed by file id; keeps the FileInfo so picks survive a search or filter
     // change that drops them from the current list.
     const [selected, setSelected] = useState<Map<string, FileInfo>>(new Map())
-    const [filter, setFilter] = useState<'all' | 'image' | 'video'>('all')
+    const [filter, setFilter] = useState<'all' | MediaType>('all')
     const inputRef = useRef<HTMLInputElement>(null)
 
     useEffect(() => {
@@ -47,10 +52,7 @@ const CarouselMediaPickerDialog: FC<CarouselMediaPickerDialogProps> = ({
         return () => clearTimeout(timer)
     }, [searchQuery])
 
-    const exts =
-        filter === 'image' ? '.jpg,.jpeg,.png,.gif,.webp,.svg'
-        : filter === 'video' ? '.mp4,.webm,.ogg,.mov,.avi,.mkv'
-        : '.jpg,.jpeg,.png,.gif,.webp,.svg,.mp4,.webm,.ogg,.mov,.avi,.mkv'
+    const exts = (filter === 'all' ? MEDIA_TYPES : [filter]).flatMap(type => MEDIA_EXTS[type]).join(',')
     const { files, isLoading, isLoadingMore, refresh, scrollRef, sentinelRef } = usePagedFiles({
         open, workspaceId, listFiles, query: debouncedQuery, ext: exts, include: isMediaFile,
     })
@@ -73,7 +75,7 @@ const CarouselMediaPickerDialog: FC<CarouselMediaPickerDialogProps> = ({
             .map(f => ({
                 src: `/api/v1/workspaces/${workspaceId}/files/${f.name}`,
                 name: f.original_name,
-                type: getMediaType(f.name) as 'image' | 'video',
+                type: getMediaType(f.name) as MediaType,
             }))
         onAdd(items)
         onOpenChange(false)
@@ -109,7 +111,7 @@ const CarouselMediaPickerDialog: FC<CarouselMediaPickerDialogProps> = ({
 
                     <div className="flex shrink-0 flex-wrap gap-2 mb-4">
                         <div className="flex w-full shrink-0 rounded-lg border dark:border-neutral-600 overflow-hidden text-sm sm:w-auto">
-                            {(['all', 'image', 'video'] as const).map(f => (
+                            {(['all', ...MEDIA_TYPES] as const).map(f => (
                                 <button
                                     key={f}
                                     type="button"
@@ -169,6 +171,11 @@ const CarouselMediaPickerDialog: FC<CarouselMediaPickerDialogProps> = ({
                                                     alt={file.original_name}
                                                     className="w-full aspect-square"
                                                 />
+                                            ) : type === 'audio' ? (
+                                                <div className="w-full aspect-square bg-gray-100 dark:bg-neutral-700 flex flex-col items-center justify-center gap-2 p-2 text-gray-700 dark:text-gray-300">
+                                                    <Music size={24} className="shrink-0" />
+                                                    <span dir="auto" className="line-clamp-2 max-w-full break-all text-xs">{file.original_name}</span>
+                                                </div>
                                             ) : (
                                                 <div className="w-full aspect-square bg-gray-100 dark:bg-neutral-700 flex items-center justify-center relative overflow-hidden">
                                                     <video
@@ -230,7 +237,7 @@ const CarouselMediaPickerDialog: FC<CarouselMediaPickerDialogProps> = ({
                         ref={inputRef}
                         type="file"
                         multiple
-                        accept="image/*,video/*"
+                        accept="image/*,video/*,audio/*"
                         className="hidden"
                         aria-label="upload media"
                         onChange={handleUpload}
