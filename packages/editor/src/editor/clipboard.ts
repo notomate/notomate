@@ -7,6 +7,14 @@ import { htmlToText, sanitizeInline, textToHtml } from './inline/sanitize';
 import { parseLine } from './markdownShortcuts';
 
 export const MIME = 'application/x-notion-clone';
+/**
+ * The copied blocks, carried in the HTML itself. An attribute rather than a comment: browsers
+ * strip comments when a page writes HTML with navigator.clipboard (the block menu's Copy).
+ */
+const BLOCKS_ATTR = 'data-notomate-blocks';
+/** Marks text copied from inside one block, so its line breaks stay in one block when pasted. */
+const INLINE_ATTR = 'data-notomate-inline';
+/** How earlier versions carried the blocks. */
 const MARK = /<!--notion-clone:([A-Za-z0-9+/=]+)-->/;
 
 const encode = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
@@ -47,12 +55,27 @@ function toHtml(frag: Fragment): string {
 export function writeFragment(data: DataTransfer, frag: Fragment) {
   const json = JSON.stringify(frag);
   data.setData('text/plain', toMarkdown(frag));
-  data.setData('text/html', `<!--notion-clone:${encode(json)}-->${toHtml(frag)}`);
+  data.setData('text/html', `<div ${BLOCKS_ATTR}="${encode(json)}">${toHtml(frag)}</div>`);
   try {
     data.setData(MIME, json);
   } catch {
     /* custom types unsupported */
   }
+}
+
+/** Put text from inside one block on the clipboard (`html` is the block's inline HTML). */
+export function writeInline(data: DataTransfer, html: string) {
+  const clean = sanitizeInline(html).replace(/\n/g, '<br>');
+  data.setData('text/plain', htmlToText(clean));
+  data.setData('text/html', `<span ${INLINE_ATTR}="">${clean}</span>`);
+}
+
+/** Inline HTML copied from inside one block of this editor, if present. */
+export function readInline(data: DataTransfer): string | null {
+  const html = data.getData('text/html');
+  if (!html.includes(INLINE_ATTR)) return null;
+  const el = new DOMParser().parseFromString(html, 'text/html').querySelector(`[${INLINE_ATTR}]`);
+  return el && sanitizeInline(el.innerHTML);
 }
 
 function isFragment(v: unknown): v is Fragment {
@@ -63,7 +86,14 @@ function isFragment(v: unknown): v is Fragment {
 /** Blocks copied from this editor, if present. */
 export function readFragment(data: DataTransfer): Fragment | null {
   try {
-    const raw = data.getData(MIME) || (data.getData('text/html').match(MARK)?.[1] ? decode(data.getData('text/html').match(MARK)![1]) : '');
+    let raw = data.getData(MIME);
+    if (!raw) {
+      const html = data.getData('text/html');
+      const encoded = html.includes(BLOCKS_ATTR)
+        ? new DOMParser().parseFromString(html, 'text/html').querySelector(`[${BLOCKS_ATTR}]`)?.getAttribute(BLOCKS_ATTR)
+        : html.match(MARK)?.[1];
+      raw = encoded ? decode(encoded) : '';
+    }
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return isFragment(parsed) ? parsed : null;
@@ -134,13 +164,15 @@ export function fragmentFromHtml(html: string): Fragment | null {
       // Text inside a list item belongs to that item, unless it is a non-text block of its own.
       if (specForElement(el)?.content !== 'none') return;
     }
+    // Likewise the paragraphs of a quote.
+    if (el.parentElement?.closest('blockquote') && specForElement(el)?.content !== 'none') return;
     const spec = specForElement(el);
     const type = spec?.type ?? 'paragraph';
     const content = contentOf(type);
     if (content === 'none') atoms.push(el);
-    const source = el.tagName === 'LI' ? itemText(el) : el;
+    const source = el.tagName === 'LI' ? itemText(el) : el.tagName === 'BLOCKQUOTE' ? quoteText(el) : el;
     const inner =
-      content === 'none' ? '' : content === 'plain' ? textToHtml(source.textContent ?? '') : sanitizeInline(source.innerHTML);
+      content === 'none' ? '' : content === 'plain' ? textToHtml((source.textContent ?? '').replace(/\n$/, '')) : sanitizeInline(source.innerHTML);
     if (content !== 'none' && !inner.trim()) return;
     const b = createBlock(type, inner, { ...getSpec(type)?.props, ...spec?.parseHtml?.props?.(el) });
     blocks[b.id] = b;
@@ -164,5 +196,14 @@ function itemText(li: Element): Element {
   copy.querySelectorAll('ul, ol').forEach((n) => n.remove());
   // A loose list wraps item text in <p>; unwrap so it stays inline.
   copy.querySelectorAll('p').forEach((p) => p.replaceWith(...Array.from(p.childNodes), document.createElement('br')));
+  return copy;
+}
+
+/** A quote without the source line breaks between its paragraphs, which would show as empty lines. */
+function quoteText(quote: Element): Element {
+  const copy = quote.cloneNode(true) as Element;
+  Array.from(copy.childNodes).forEach((n) => {
+    if (n.nodeType === Node.TEXT_NODE && !n.textContent!.trim()) n.remove();
+  });
   return copy;
 }

@@ -4,7 +4,7 @@ import {
   createBlock,
   fragmentFromHtml,
   insertFragment,
-  sanitizeInline,
+  readInline,
   textToHtml,
   useEditor,
   type Block,
@@ -13,11 +13,22 @@ import {
   type InlineTriggerItem,
 } from '@notomate/editor'
 import type { WorkspaceMember } from '@/api/workspace'
-import { embedFromLink, isLink, type LinkEmbed } from './embedLinks'
+import { embedFromLink, type LinkEmbed } from './embedLinks'
 
 // ---------------------------------------------------------------- paste
 
 const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: true }).enable('table')
+
+// Blocks show newlines as they are, so markdown-it's "<br>\n" would be two line breaks.
+md.inline.ruler.before('html_inline', 'br', (state, silent) => {
+  // Markdown from elsewhere writes line breaks (in table cells, say) as a <br> tag.
+  const tag = /^<br\s*\/?>/i.exec(state.src.slice(state.pos))
+  if (!tag) return false
+  if (!silent) state.push('hardbreak', 'br', 0)
+  state.pos += tag[0].length
+  return true
+})
+md.renderer.rules.softbreak = md.renderer.rules.hardbreak = () => '<br>'
 
 const looksLikeMarkdown = (text: string): boolean =>
   [
@@ -124,23 +135,6 @@ function pasteEmbed(blockId: string, link: string, embed: LinkEmbed | Promise<Li
 const hasSelectedText = (blockId: string) =>
   useEditor.getState().focusedId === blockId && window.getSelection()?.isCollapsed === false
 
-/** Marks a link copied out of a note's text, so pasting it back does not turn it into an embed. */
-const NOTE_TEXT = '<!--notomate-text-->'
-
-function markCopiedLink(e: ClipboardEvent) {
-  const sel = window.getSelection()
-  if (e.defaultPrevented || !e.clipboardData || !sel?.rangeCount) return
-  if (!(e.target as Element | null)?.closest?.('.note-editor [data-editable-id]')) return
-  const text = sel.toString()
-  if (!isLink(text.trim())) return
-  const holder = document.createElement('div')
-  holder.append(sel.getRangeAt(0).cloneContents())
-  e.preventDefault()
-  e.clipboardData.setData('text/plain', text)
-  e.clipboardData.setData('text/html', NOTE_TEXT + sanitizeInline(holder.innerHTML))
-  if (e.type === 'cut') document.execCommand('delete')
-}
-
 /**
  * Notomate paste handling:
  * 1. image files: inserted at once and uploaded, showing a local preview meanwhile;
@@ -151,14 +145,6 @@ function markCopiedLink(e: ClipboardEvent) {
 export function pastePlugin(startImageUpload: (file: File) => string): EditorPlugin {
   return {
     name: 'notomate-paste',
-    setup() {
-      document.addEventListener('copy', markCopiedLink)
-      document.addEventListener('cut', markCopiedLink)
-      return () => {
-        document.removeEventListener('copy', markCopiedLink)
-        document.removeEventListener('cut', markCopiedLink)
-      }
-    },
     onPaste(data, { blockId, plain }) {
       if (plain) return false
 
@@ -170,7 +156,8 @@ export function pastePlugin(startImageUpload: (file: File) => string): EditorPlu
 
       const link = data.getData('text/plain').trim()
       const html = data.getData('text/html')
-      const embed = html.includes(NOTE_TEXT) || hasSelectedText(blockId) ? null : embedFromLink(link)
+      // A link copied out of a note's text stays text.
+      const embed = readInline(data) !== null || hasSelectedText(blockId) ? null : embedFromLink(link)
       if (embed) {
         pasteEmbed(blockId, link, embed)
         return true

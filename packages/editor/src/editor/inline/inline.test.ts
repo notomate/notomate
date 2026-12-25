@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { deleteTextRange, splitHtmlAt } from './splitHtml';
 import { htmlToText, sanitizeInline } from './sanitize';
 import { matchShortcut } from '../markdownShortcuts';
-import { fragmentFromText } from '../clipboard';
+import { fragmentFromHtml, fragmentFromText, readFragment, readInline, writeFragment, writeInline } from '../clipboard';
+import { createBlock } from '../model/tree';
 import { setBlocks } from '../blocks/registry';
 import { allBlocks } from '../blocks/builtins';
 
@@ -67,5 +68,48 @@ describe('fragmentFromText', () => {
     expect(one.children).toHaveLength(1);
     expect(f.blocks[one.children[0]].html).toBe('nested');
     expect(f.blocks[f.rootIds[2]].props.checked).toBe(true);
+  });
+});
+
+/** jsdom has no DataTransfer. */
+function transfer(types: Record<string, string> = {}) {
+  const data = new Map(Object.entries(types));
+  return {
+    getData: (t: string) => data.get(t) ?? '',
+    setData: (t: string, v: string) => void data.set(t, v),
+  } as unknown as DataTransfer;
+}
+
+describe('copy and paste back', () => {
+  it('restores blocks from the HTML alone, line breaks and empty blocks included', () => {
+    const a = createBlock('paragraph', 'one<br>two');
+    const b = createBlock('paragraph', '');
+    const c = createBlock('quote', '引用<br><br>end');
+    const frag = { blocks: { [a.id]: a, [b.id]: b, [c.id]: c }, rootIds: [a.id, b.id, c.id] };
+    const copied = transfer();
+    writeFragment(copied, frag);
+    expect(copied.getData('text/plain')).not.toContain('<br');
+    expect(readFragment(transfer({ 'text/html': copied.getData('text/html') }))).toEqual(frag);
+  });
+
+  it('keeps line breaks of text copied inside one block', () => {
+    const copied = transfer();
+    writeInline(copied, 'a<br><b>b</b>\nc');
+    expect(copied.getData('text/plain')).toBe('a\nb\nc');
+    expect(readInline(copied)).toBe('a<br><b>b</b><br>c');
+    expect(readInline(transfer({ 'text/html': '<p>a<br>b</p>' }))).toBeNull();
+  });
+
+  it('keeps the lines Chrome wraps in <div>', () => {
+    expect(sanitizeInline('a<div>b</div><div><br></div><div>c</div>')).toBe('a<br>b<br><br>c');
+    expect(sanitizeInline('<p>a</p><p>b</p>')).toBe('a<br>b');
+  });
+
+  it('reads a quote once and a code block without its closing newline', () => {
+    const f = fragmentFromHtml('<blockquote>\n<p>q<br>r</p>\n</blockquote>\n<pre><code>x\ny\n</code></pre>')!;
+    expect(f.rootIds.map((id) => [f.blocks[id].type, f.blocks[id].html])).toEqual([
+      ['quote', 'q<br>r'],
+      ['code', 'x<br>y'],
+    ]);
   });
 });

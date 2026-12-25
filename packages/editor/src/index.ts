@@ -31,7 +31,7 @@ export {
   type Fragment,
 } from './editor/ops';
 export { selectBlocks } from './editor/model/store';
-export { fragmentFromHtml, fragmentFromText } from './editor/clipboard';
+export { fragmentFromHtml, fragmentFromText, readInline } from './editor/clipboard';
 export { sanitizeInline, textToHtml, htmlToText } from './editor/inline/sanitize';
 export type { InlineSpan } from './editor/inline/spans';
 export type { InlineTrigger, InlineTriggerItem } from './editor/triggers';

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useEditor } from '../model/store';
 import type { Block } from '../model/types';
 import type { Fragment } from '../ops';
-import { writeFragment } from '../clipboard';
+import { writeFragment, writeInline } from '../clipboard';
 import { blockIdOfRow, rowsIn } from '../input/pointer';
 import { textOffsetOf } from '../inline/caret';
 import { splitHtmlAt } from '../inline/splitHtml';
@@ -39,9 +39,27 @@ export function fragmentOfRange(range: Range, root: ParentNode = document): Frag
   return { blocks, rootIds: ids.filter((id) => blocks[id] && !nested.has(id)) };
 }
 
+/** Inline HTML of a selection inside one block's text, with the marks around it. Null elsewhere. */
+export function inlineOfRange(range: Range): string | null {
+  const common = range.commonAncestorContainer;
+  const start = common instanceof Element ? common : common.parentElement;
+  const editable = start?.closest('[data-editable-id]');
+  if (!editable) return null;
+  let content: Node = range.cloneContents();
+  for (let el = start!; el !== editable; el = el.parentElement!) {
+    const wrap = el.cloneNode(false);
+    wrap.appendChild(content);
+    content = wrap;
+  }
+  const box = document.createElement('div');
+  box.appendChild(content);
+  return box.innerHTML;
+}
+
 /**
  * Copying a native text selection that spans blocks (touch: long-press, then drag the
  * handles across lines) puts the blocks on the clipboard, like a block selection does.
+ * Text copied or cut inside one block is marked as such, so pasting keeps its line breaks.
  */
 export function useCrossBlockCopy() {
   useEffect(() => {
@@ -53,11 +71,24 @@ export function useCrossBlockCopy() {
       const host = (common instanceof Element ? common : common.parentElement)?.closest('.ne-root');
       if (!host) return;
       const frag = fragmentOfRange(range, host);
-      if (!frag) return;
+      if (frag) {
+        // Cutting across blocks is left to the browser.
+        if (e.type === 'cut') return;
+        e.preventDefault();
+        writeFragment(e.clipboardData, frag);
+        return;
+      }
+      const html = inlineOfRange(range);
+      if (html === null) return;
       e.preventDefault();
-      writeFragment(e.clipboardData, frag);
+      writeInline(e.clipboardData, html);
+      if (e.type === 'cut') document.execCommand('delete');
     };
     document.addEventListener('copy', onCopy);
-    return () => document.removeEventListener('copy', onCopy);
+    document.addEventListener('cut', onCopy);
+    return () => {
+      document.removeEventListener('copy', onCopy);
+      document.removeEventListener('cut', onCopy);
+    };
   }, []);
 }

@@ -25,6 +25,15 @@ function escapeAttr(s: string) {
   return escapeText(s).replace(/"/g, '&quot;');
 }
 
+const BLOCK_TAG = /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE|TR)$/;
+
+/** Text right before a block-level element, as in Chrome's `a<div>b</div>`: the block starts a new line. */
+function followsText(el: Element): boolean {
+  const prev = el.previousSibling;
+  if (!prev || !prev.textContent?.trim()) return false;
+  return prev.nodeType === Node.TEXT_NODE || (prev.nodeType === Node.ELEMENT_NODE && !BLOCK_TAG.test((prev as Element).tagName));
+}
+
 function walk(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return escapeText(node.textContent ?? '');
   if (node.nodeType !== Node.ELEMENT_NODE) return '';
@@ -59,7 +68,12 @@ function walk(node: Node): string {
     if (style.fontStyle === 'italic') out = `<i>${out}</i>`;
   }
   // Block-level elements collapse to line breaks inside a single block.
-  if (/^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE|TR)$/.test(el.tagName) && el.nextSibling) out += '<br>';
+  if (BLOCK_TAG.test(el.tagName)) {
+    // A break at the end of a block only holds its last line open.
+    out = out.replace(/<br>$/, '');
+    if (followsText(el)) out = '<br>' + out;
+    if (el.nextSibling) out += '<br>';
+  }
   return out;
 }
 

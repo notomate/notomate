@@ -13,7 +13,7 @@ export interface LinkEmbed {
 }
 
 /** Whether the text is a web link and nothing else. */
-export const isLink = (text: string) => /^https?:\/\/\S+$/i.test(text)
+const isLink = (text: string) => /^https?:\/\/\S+$/i.test(text)
 
 /** The edition and title of a Wikipedia article link, or null. */
 function wikipediaArticle({ hostname, pathname }: URL): { lang: string; title: string } | null {

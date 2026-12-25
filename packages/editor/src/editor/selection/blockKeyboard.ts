@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ClipboardEvent } from 'react';
 import { clearSelection, commit, requestFocus, selectBlocks, useEditor } from '../model/store';
-import { isAncestor, moveBlocks, rangeBetween, siblingsOf, topLevel, visibleOrder } from '../model/tree';
+import { createBlock, isAncestor, moveBlocks, rangeBetween, siblingsOf, topLevel, visibleOrder } from '../model/tree';
 import { isTextBlock } from '../model/types';
 import { getSpec } from '../blocks/registry';
 import {
@@ -11,8 +11,9 @@ import {
   insertBlockAfter,
   insertFragment,
   outdentBlocks,
+  type Fragment,
 } from '../ops';
-import { fragmentFromText, readFragment, writeFragment } from '../clipboard';
+import { fragmentFromText, readFragment, readInline, writeFragment } from '../clipboard';
 import { runTransfer } from '../plugins';
 
 const state = () => useEditor.getState();
@@ -134,12 +135,18 @@ export function onSinkCopy(e: ClipboardEvent, cut = false) {
   if (cut) deleteBlocks(ids);
 }
 
+function fragmentOfHtml(html: string): Fragment {
+  const b = createBlock('paragraph', html);
+  return { blocks: { [b.id]: b }, rootIds: [b.id] };
+}
+
 export function onSinkPaste(e: ClipboardEvent) {
   const ids = topLevel(state().doc, state().selection.ids);
   if (!ids.length) return;
   e.preventDefault();
   const own = readFragment(e.clipboardData);
   if (!own && runTransfer('onPaste', e.clipboardData, { blockId: ids[ids.length - 1], plain: false })) return;
-  const frag = own ?? fragmentFromText(e.clipboardData.getData('text/plain'));
+  const inline = own ? null : readInline(e.clipboardData);
+  const frag = own ?? (inline ? fragmentOfHtml(inline) : fragmentFromText(e.clipboardData.getData('text/plain')));
   if (frag.rootIds.length) insertFragment(ids[ids.length - 1], frag, { select: true });
 }

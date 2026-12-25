@@ -3,12 +3,12 @@ import { clearSelection, commit, setFocusedId, useEditor } from '../model/store'
 import { createBlock, w } from '../model/tree';
 import { onTextKeyDown } from '../keyboard/textKeys';
 import { focusEditableAt, getSelectionOffsets, selectRange } from '../inline/caret';
-import { normalizeEmpty, sanitizeInline } from '../inline/sanitize';
+import { normalizeEmpty, sanitizeInline, textToHtml } from '../inline/sanitize';
 import { deleteTextRange } from '../inline/splitHtml';
 import { matchShortcut } from '../markdownShortcuts';
 import { filterCommands } from '../commands';
 import { insertFragment, insertBlockAfter, setHtml } from '../ops';
-import { fragmentFromHtml, fragmentFromText, readFragment } from '../clipboard';
+import { fragmentFromHtml, fragmentFromText, readFragment, readInline } from '../clipboard';
 import { contentOf, getSpec, hasBlock } from '../blocks/registry';
 import { closeTrigger, updateTrigger } from '../triggers';
 import { runTransfer, type TransferContext } from '../plugins';
@@ -117,12 +117,19 @@ function handlePaste(e: ClipboardEvent<HTMLElement>, id: string, plain: boolean)
   const text = cd.getData('text/plain');
   e.preventDefault();
   if (plain) {
-    document.execCommand('insertText', false, text);
+    // insertText would wrap each line in a <div>.
+    if (/[\r\n]/.test(text)) document.execCommand('insertHTML', false, textToHtml(text.replace(/\r\n?/g, '\n')));
+    else document.execCommand('insertText', false, text);
     return;
   }
   const sel = window.getSelection();
   if (sel && !sel.isCollapsed && /^https?:\/\/\S+$/.test(text.trim())) {
     document.execCommand('createLink', false, text.trim());
+    return;
+  }
+  const inline = readInline(cd);
+  if (inline !== null) {
+    document.execCommand('insertHTML', false, inline);
     return;
   }
   const html = cd.getData('text/html');
