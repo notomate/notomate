@@ -251,7 +251,8 @@ const HomePage = () => {
                             <div className="px-4">
                                 <NoteCalendarView
                                     queryKey={["home-calendar", query, tags, date, blockKinds]}
-                                    fetchNotes={(range) => searchHome({ query, tags, filters: { ...filters, ...range }, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                                    // A picked creation day in the filters wins over the visible range.
+                                    fetchNotes={(range) => searchHome({ query, tags, filters: { ...range, ...filters }, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                                     getLinkTo={noteLink}
                                 />
                             </div>

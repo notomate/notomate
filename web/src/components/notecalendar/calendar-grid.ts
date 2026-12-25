@@ -2,6 +2,9 @@
 export const dayKey = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
+/** The local day a note was created, the date its card shows. */
+export const createdDay = (note: { created_at?: string }) => dayKey(new Date(note.created_at ?? ""))
+
 /** The six weeks (Sunday first) shown for the month that contains `month`. */
 export function monthGrid(month: Date): Date[] {
     const first = new Date(month.getFullYear(), month.getMonth(), 1)

@@ -1,14 +1,17 @@
 import { useMemo } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, FileText } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import type { SearchNote } from "@/api/search"
-import { dayKey, monthGrid } from "./calendar-grid"
+import { cn } from "@/lib/utils"
+import { createdDay, dayKey, monthGrid } from "./calendar-grid"
 
 const MAX_PER_DAY = 3
 
 export interface CalendarEntry {
     note: SearchNote
     title: string
+    /** On its note's creation date rather than a calendar block's. */
+    byNoteDate?: boolean
 }
 
 interface NoteCalendarProps {
@@ -16,13 +19,16 @@ interface NoteCalendarProps {
     month: Date
     onMonthChange: (month: Date) => void
     notes: SearchNote[]
+    /** Also puts each note on the day it was created. */
+    showNoteDates: boolean
+    onShowNoteDatesChange: (show: boolean) => void
     selectedDay: string | null
     onSelectDay: (day: string | null) => void
     loading?: boolean
 }
 
-/** Month grid of the notes' calendar blocks; clicking a day narrows the note list to it. */
-const NoteCalendar = ({ month, onMonthChange, notes, selectedDay, onSelectDay, loading }: NoteCalendarProps) => {
+/** Month grid of the notes' calendar blocks and, optionally, creation dates; clicking a day narrows the note list to it. */
+const NoteCalendar = ({ month, onMonthChange, notes, showNoteDates, onShowNoteDatesChange, selectedDay, onSelectDay, loading }: NoteCalendarProps) => {
     const { t, i18n } = useTranslation()
     const days = useMemo(() => monthGrid(month), [month])
     const today = dayKey(new Date())
@@ -36,8 +42,18 @@ const NoteCalendar = ({ month, onMonthChange, notes, selectedDay, onSelectDay, l
                 map.set(ev.date, list)
             }
         }
+        // After the events, and not on a day the note already has one.
+        if (showNoteDates) {
+            for (const note of notes) {
+                const day = createdDay(note)
+                if (note.events?.some((e) => e.date === day)) continue
+                const list = map.get(day) ?? []
+                list.push({ note, title: note.title || t("editor.titlePlaceholder"), byNoteDate: true })
+                map.set(day, list)
+            }
+        }
         return map
-    }, [notes, t])
+    }, [notes, showNoteDates, t])
 
     const monthLabel = new Intl.DateTimeFormat(i18n.language, { year: "numeric", month: "long" }).format(month)
     const weekdayFmt = new Intl.DateTimeFormat(i18n.language, { weekday: "short" })
@@ -59,6 +75,21 @@ const NoteCalendar = ({ month, onMonthChange, notes, selectedDay, onSelectDay, l
                     {monthLabel}
                     {loading && <span className="ml-2 inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse align-middle" />}
                 </h2>
+                <button
+                    type="button"
+                    onClick={() => onShowNoteDatesChange(!showNoteDates)}
+                    aria-pressed={showNoteDates}
+                    title={t("noteViews.noteDatesHint")}
+                    className={cn(
+                        "min-w-0 inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors",
+                        showNoteDates
+                            ? "bg-neutral-200 dark:bg-neutral-700 text-gray-900 dark:text-gray-100"
+                            : "text-gray-700 dark:text-gray-200 hover:bg-neutral-100 dark:hover:bg-neutral-800",
+                    )}
+                >
+                    <FileText size={14} className="shrink-0" />
+                    <span className="truncate">{t("noteViews.noteDates")}</span>
+                </button>
                 <button
                     type="button"
                     onClick={() => { onMonthChange(new Date()); onSelectDay(null) }}
@@ -103,7 +134,12 @@ const NoteCalendar = ({ month, onMonthChange, notes, selectedDay, onSelectDay, l
                             {entries.slice(0, MAX_PER_DAY).map((e, j) => (
                                 <span
                                     key={`${e.note.id}-${j}`}
-                                    className="truncate rounded px-1 text-[11px] leading-4 bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200"
+                                    className={cn(
+                                        "truncate rounded px-1 text-[11px] leading-4",
+                                        e.byNoteDate
+                                            ? "bg-neutral-200/70 text-gray-700 dark:bg-neutral-700 dark:text-gray-200"
+                                            : "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200",
+                                    )}
                                 >
                                     {e.title}
                                 </span>

@@ -1,57 +1,102 @@
 import { ComponentProps, useMemo, useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import type { NoteData } from "@/api/note"
+import type { NoteData, NoteListFilterParams } from "@/api/note"
 import type { SearchNotesResult } from "@/api/search"
 import NoteCalendar from "@/components/notecalendar/NoteCalendar"
-import { dayKey, monthGrid } from "@/components/notecalendar/calendar-grid"
+import { createdDay, dayKey, monthGrid } from "@/components/notecalendar/calendar-grid"
 import NoteList from "@/components/notecard/NoteList"
 import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
 import { VIEW_PAGE_SIZE } from "./note-views"
 
-export interface EventRange {
-    eventFrom: string
-    eventTo: string
-}
+/** Remembers whether notes are also shown on their creation dates. */
+const NOTE_DATES_KEY = "notomate:calendar-note-dates"
+
+/** The visible days, as a filter on the notes' calendar blocks or on their creation dates. */
+export type CalendarRange = Pick<NoteListFilterParams, "eventFrom" | "eventTo" | "dateField" | "from" | "to">
 
 interface NoteCalendarViewProps {
     /** Identifies the search; the visible range is appended. */
     queryKey: unknown[]
-    fetchNotes: (range: EventRange) => Promise<SearchNotesResult>
+    fetchNotes: (range: CalendarRange) => Promise<SearchNotesResult>
     enabled?: boolean
     getLinkTo: (note: NoteData) => string
     /** Passed to the note list beside the calendar. */
     listProps?: Omit<ComponentProps<typeof NoteList>, "notes" | "getLinkTo">
 }
 
-/** Notes on a month grid by their calendar blocks, with the month's or a picked day's notes beside it. */
+const readShowNoteDates = () => {
+    try {
+        return localStorage.getItem(NOTE_DATES_KEY) === "true"
+    } catch {
+        return false
+    }
+}
+
+/** Notes on a month grid by their calendar blocks and, if switched on, creation dates, with the month's or a picked day's notes beside it. */
 const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, listProps }: NoteCalendarViewProps) => {
     const { t, i18n } = useTranslation()
     const [month, setMonth] = useState(() => new Date())
     const [selectedDay, setSelectedDay] = useState<string | null>(null)
 
     // The six weeks on screen, so the leading and trailing days show their notes too.
-    const range = useMemo(() => {
+    const { range, createdRange } = useMemo(() => {
         const days = monthGrid(month)
-        return { eventFrom: dayKey(days[0]), eventTo: dayKey(days[days.length - 1]) }
+        const last = days[days.length - 1]
+        const end = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)
+        return {
+            range: { eventFrom: dayKey(days[0]), eventTo: dayKey(last) },
+            createdRange: { dateField: "created", from: days[0].toISOString(), to: end.toISOString() },
+        }
     }, [month])
 
-    const { data, isLoading, isFetching } = useQuery({
+    const [showNoteDates, setShowNoteDates] = useState(readShowNoteDates)
+    const changeShowNoteDates = (show: boolean) => {
+        setShowNoteDates(show)
+        try {
+            localStorage.setItem(NOTE_DATES_KEY, String(show))
+        } catch {
+            // Storage is unavailable; the choice lasts until the view closes.
+        }
+    }
+
+    const events = useQuery({
         queryKey: [...queryKey, range],
         queryFn: () => fetchNotes(range),
         enabled,
         placeholderData: keepPreviousData,
         refetchOnWindowFocus: false,
     })
-    const notes = useMemo(() => data?.notes ?? [], [data])
-    const pending = data?.pending ?? 0
+    // A second search, as the API requires every filter to match.
+    const created = useQuery({
+        queryKey: [...queryKey, createdRange],
+        queryFn: () => fetchNotes(createdRange),
+        enabled: enabled && showNoteDates,
+        placeholderData: keepPreviousData,
+        refetchOnWindowFocus: false,
+    })
+    const results = showNoteDates ? [events, created] : [events]
+    const isLoading = results.some((r) => r.isLoading)
+    const isFetching = results.some((r) => r.isFetching)
+    const capped = results.some((r) => (r.data?.notes.length ?? 0) >= VIEW_PAGE_SIZE)
+    const pending = Math.max(...results.map((r) => r.data?.pending ?? 0))
+
+    const eventNotes = events.data?.notes
+    const createdNotes = showNoteDates ? created.data?.notes : undefined
+    const notes = useMemo(() => {
+        if (!createdNotes) return eventNotes ?? []
+        const byId = new Map([...(eventNotes ?? []), ...createdNotes].map((n) => [n.id, n]))
+        // Newest first, the order each search returns.
+        return [...byId.values()].sort((a, b) => Date.parse(b.created_at ?? "") - Date.parse(a.created_at ?? ""))
+    }, [eventNotes, createdNotes])
 
     // With a day picked, only its notes; otherwise every note dated in the month itself.
     const listed = useMemo(() => {
-        if (selectedDay) return notes.filter((n) => n.events?.some((e) => e.date === selectedDay))
-        const prefix = dayKey(month).slice(0, 7)
-        return notes.filter((n) => n.events?.some((e) => e.date.startsWith(prefix)))
-    }, [notes, selectedDay, month])
+        // A whole day, or a month's YYYY-MM.
+        const prefix = selectedDay ?? dayKey(month).slice(0, 7)
+        return notes.filter((n) => n.events?.some((e) => e.date.startsWith(prefix))
+            || (showNoteDates && createdDay(n).startsWith(prefix)))
+    }, [notes, showNoteDates, selectedDay, month])
 
     const listTitle = selectedDay
         ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "full" }).format(new Date(`${selectedDay}T00:00`))
@@ -67,6 +112,8 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
                     month={month}
                     onMonthChange={(m) => { setMonth(m); setSelectedDay(null) }}
                     notes={notes}
+                    showNoteDates={showNoteDates}
+                    onShowNoteDatesChange={changeShowNoteDates}
                     selectedDay={selectedDay}
                     onSelectDay={setSelectedDay}
                     loading={isFetching}
@@ -87,7 +134,7 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
                                 </button>
                             )}
                         </div>
-                        {notes.length >= VIEW_PAGE_SIZE && (
+                        {capped && (
                             <div className="shrink-0 px-4 pb-2 text-xs text-muted-foreground">{t("noteViews.capped", { count: VIEW_PAGE_SIZE })}</div>
                         )}
                         {/* Keyed so another day or month starts from the top. */}
@@ -95,7 +142,7 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
                             {isLoading ? (
                                 <NoteListSkeleton count={3} />
                             ) : listed.length === 0 ? (
-                                <div className="text-center text-muted-foreground py-10 text-sm">{t("noteViews.noEvents")}</div>
+                                <div className="text-center text-muted-foreground py-10 text-sm">{t(showNoteDates ? "noteViews.noNotes" : "noteViews.noEvents")}</div>
                             ) : (
                                 <NoteList notes={listed} getLinkTo={getLinkTo} {...listProps} />
                             )}
