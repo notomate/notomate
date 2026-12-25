@@ -1,7 +1,8 @@
 import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
-import { Edit3 } from "lucide-react"
+import { Edit3, LoaderCircle } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
+import { isShareLink, resolveShareLink } from "@/api/shareLink"
 
 const TiktokIcon = () => (
   <svg height="18" width="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="fill-current">
@@ -32,7 +33,10 @@ const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes,
   const isTouchDevice = window.matchMedia("(pointer: coarse)").matches
   const [isEditing, setIsEditing] = useState(!url)
   const [inputValue, setInputValue] = useState(url ?? '')
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<'invalid' | 'unresolved' | null>(null)
+  const [resolving, setResolving] = useState(false)
+  // Bumped to drop the answer of a lookup the user cancelled or edited away.
+  const lookupRef = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -73,14 +77,38 @@ const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes,
     }
   }, [url])
 
-  const handleSubmit = () => {
-    const trimmed = inputValue.trim()
-    if (!isValidTiktokUrl(trimmed)) {
-      setError(true)
+  useEffect(() => () => { lookupRef.current++ }, [])
+
+  const cancelLookup = () => {
+    lookupRef.current++
+    setResolving(false)
+    setError(null)
+  }
+
+  const handleSubmit = async () => {
+    if (resolving) return
+    let postUrl = inputValue.trim()
+    setError(null)
+    if (isShareLink('tiktok', postUrl)) {
+      const lookup = ++lookupRef.current
+      setResolving(true)
+      try {
+        postUrl = await resolveShareLink(postUrl)
+      } catch {
+        if (lookup === lookupRef.current) {
+          setResolving(false)
+          setError('unresolved')
+        }
+        return
+      }
+      if (lookup !== lookupRef.current) return
+      setResolving(false)
+    }
+    if (!isValidTiktokUrl(postUrl)) {
+      setError('invalid')
       return
     }
-    setError(false)
-    updateAttributes({ url: trimmed })
+    updateAttributes({ url: postUrl })
     setIsEditing(false)
   }
 
@@ -89,7 +117,7 @@ const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes,
     if (e.key === 'Escape' && url) {
       setInputValue(url)
       setIsEditing(false)
-      setError(false)
+      cancelLookup()
     }
   }
 
@@ -116,26 +144,27 @@ const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes,
               className={`flex-1 px-3 py-2 text-sm rounded border ${error ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-neutral-600'} bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500`}
               placeholder="Paste TikTok video URL..."
               value={inputValue}
-              onChange={e => { setInputValue(e.target.value); setError(false) }}
+              onChange={e => { setInputValue(e.target.value); cancelLookup() }}
               onKeyDown={handleKeyDown}
             />
             <button
               className="px-3 py-2 text-sm rounded bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50"
               onClick={handleSubmit}
-              disabled={!inputValue.trim()}
+              disabled={!inputValue.trim() || resolving}
             >
-              Embed
+              {resolving ? <LoaderCircle size={16} className="animate-spin" aria-label="Resolving link" /> : 'Embed'}
             </button>
             {url && (
               <button
                 className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-gray-300 transition-colors"
-                onClick={() => { setInputValue(url); setIsEditing(false); setError(false) }}
+                onClick={() => { setInputValue(url); setIsEditing(false); cancelLookup() }}
               >
                 Cancel
               </button>
             )}
           </div>
-          {error && <p className="text-xs text-red-500">Invalid TikTok URL (e.g. https://www.tiktok.com/@username/video/1234567890)</p>}
+          {error === 'invalid' && <p className="text-xs text-red-500">Invalid TikTok URL (e.g. https://www.tiktok.com/@username/video/1234567890)</p>}
+          {error === 'unresolved' && <p className="text-xs text-red-500">Couldn't open this share link. Try again, or paste the full URL from your browser.</p>}
         </div>
       </NodeViewWrapper>
     )

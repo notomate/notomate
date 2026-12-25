@@ -7,6 +7,7 @@ import (
 	"github.com/notomate/notomate/internal/googlemaps"
 	"github.com/notomate/notomate/internal/imagevariant"
 	"github.com/notomate/notomate/internal/model"
+	"github.com/notomate/notomate/internal/sharelink"
 	"github.com/notomate/notomate/internal/storage"
 )
 
@@ -17,6 +18,7 @@ type Handler struct {
 	googleMaps     *googlemaps.Service
 	actionMarket   *actionmarket.Service
 	images         *imagevariant.Service
+	shareLinks     *sharelink.Resolver
 }
 
 // WorkflowEngine is the part of the workflow trigger engine handlers need:
@@ -40,6 +42,7 @@ func NewHandler(r db.DB, s storage.Storage) *Handler {
 		googleMaps:   googlemaps.NewService(r, s, googlemaps.NewClient(), encryptionKey),
 		actionMarket: actionmarket.NewService(r, github.NewClient(), encryptionKey),
 		images:       imagevariant.NewService(s, r),
+		shareLinks:   sharelink.NewResolver(),
 	}
 }
 

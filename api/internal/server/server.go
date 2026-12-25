@@ -44,6 +44,7 @@ func New(db db.DB, storage storage.Storage, engine *workflow.Engine) (*echo.Echo
 	route.RegisterAdmin(api, *handler, *auth)
 	route.RegisterUser(api, *handler, *auth)
 	route.RegisterHome(api, *handler, *auth)
+	route.RegisterShareLink(api, *handler, *auth)
 	route.RegisterWorkspace(api, *handler, *auth, *workspace)
 	route.RegisterWorkflow(api, *handler, *auth, *workspace)
 	route.RegisterMessaging(api, *handler, *auth, *workspace)
