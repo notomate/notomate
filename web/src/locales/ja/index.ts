@@ -586,7 +586,6 @@ export default {
     today: "今日",
     prevMonth: "前の月",
     nextMonth: "次の月",
-    more: "他 {{count}} 件",
     showWholeMonth: "月全体を表示",
     showWholeWeek: "週全体を表示",
     prevDay: "前の日",

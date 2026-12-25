@@ -590,7 +590,6 @@ export default {
     today: "Today",
     prevMonth: "Previous month",
     nextMonth: "Next month",
-    more: "+{{count}} more",
     showWholeMonth: "Show the whole month",
     showWholeWeek: "Show the whole week",
     prevDay: "Previous day",

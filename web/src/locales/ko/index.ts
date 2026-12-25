@@ -586,7 +586,6 @@ export default {
     today: "오늘",
     prevMonth: "이전 달",
     nextMonth: "다음 달",
-    more: "+{{count}}개 더",
     showWholeMonth: "한 달 전체 보기",
     showWholeWeek: "한 주 전체 보기",
     prevDay: "이전 날",

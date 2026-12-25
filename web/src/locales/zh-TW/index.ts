@@ -587,7 +587,6 @@ export default {
     today: "今天",
     prevMonth: "上個月",
     nextMonth: "下個月",
-    more: "還有 {{count}} 則",
     showWholeMonth: "顯示整個月",
     showWholeWeek: "顯示整週",
     prevDay: "前一天",

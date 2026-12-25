@@ -604,7 +604,6 @@ export default {
     today: "اليوم",
     prevMonth: "الشهر السابق",
     nextMonth: "الشهر التالي",
-    more: "+{{count}} أخرى",
     showWholeMonth: "عرض الشهر كاملاً",
     showWholeWeek: "عرض الأسبوع كاملاً",
     prevDay: "اليوم السابق",

@@ -5,10 +5,11 @@ import type { NoteData } from "@/api/note"
 import type { SearchNote } from "@/api/search"
 import { cn } from "@/lib/utils"
 import NoteTimeGrid from "./NoteTimeGrid"
-import { entriesByDay, entryClass } from "./calendar-entries"
+import { dotClass, entriesByDay } from "./calendar-entries"
 import { dayKey, periodLabel, shiftDate, visibleDays, type CalendarMode } from "./calendar-grid"
 
-const MAX_PER_DAY = 3
+/** The most dots a day of the month shows; with more entries the last one becomes a count. */
+const MAX_DOTS = 4
 
 const MODES: CalendarMode[] = ["month", "week", "day"]
 const PREV_LABEL = { month: "noteViews.prevMonth", week: "views.previousWeek", day: "noteViews.prevDay" }
@@ -129,25 +130,29 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteD
                             const entries = byDay.get(key) ?? []
                             const inMonth = d.getMonth() === date.getMonth()
                             const selected = key === selectedDay
+                            const dots = entries.length > MAX_DOTS ? MAX_DOTS - 1 : entries.length
                             return (
                                 <button
                                     key={key}
                                     type="button"
                                     onClick={() => onSelectDay(selected ? null : key)}
                                     aria-pressed={selected}
-                                    className={`min-h-[4.5rem] lg:min-h-[6.5rem] p-1 flex flex-col items-stretch gap-0.5 text-left border-neutral-100 dark:border-neutral-800 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${selected ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"}`}
+                                    title={entries.map((e) => e.title).join("\n") || undefined}
+                                    className={`min-h-12 lg:min-h-[6.5rem] p-1 lg:pt-2 flex flex-col items-center gap-1 lg:gap-2 border-neutral-100 dark:border-neutral-800 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${selected ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"}`}
                                 >
                                     <span
-                                        className={`self-start text-xs leading-5 w-5 text-center rounded-full tabular-nums ${key === today ? "bg-blue-600 text-white" : inMonth ? "text-gray-800 dark:text-gray-200" : "text-gray-400 dark:text-gray-600"}`}
+                                        className={`text-xs leading-5 w-5 text-center rounded-full tabular-nums ${key === today ? "bg-blue-600 text-white" : inMonth ? "text-gray-800 dark:text-gray-200" : "text-gray-400 dark:text-gray-600"}`}
                                     >
                                         {d.getDate()}
                                     </span>
-                                    {entries.slice(0, MAX_PER_DAY).map((e, j) => (
-                                        <span key={`${e.note.id}-${j}`} className={entryClass(e)}>{e.title}</span>
-                                    ))}
-                                    {entries.length > MAX_PER_DAY && (
-                                        <span className="px-1 text-[11px] leading-4 text-muted-foreground">
-                                            {t("noteViews.more", { count: entries.length - MAX_PER_DAY })}
+                                    {entries.length > 0 && (
+                                        <span className="h-2.5 flex items-center justify-center gap-0.5 lg:gap-1">
+                                            {entries.slice(0, dots).map((e, j) => (
+                                                <span key={`${e.note.id}-${j}`} className={dotClass(e)} />
+                                            ))}
+                                            {entries.length > dots && (
+                                                <span className="text-[10px] leading-none text-muted-foreground tabular-nums">+{entries.length - dots}</span>
+                                            )}
                                         </span>
                                     )}
                                 </button>
