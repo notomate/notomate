@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { createNote, NoteData } from "@/api/note"
+import { deletesBlankNotes } from "@/lib/discard-blank-note"
 import { toast } from "@/stores/toast"
 
 /** Creates a note in `workspaceId`, or in the workspace in the URL when it is omitted. */
@@ -13,7 +14,7 @@ export default function useCreateNote(workspaceId?: string) {
     const { t } = useTranslation()
 
     const createNoteMutation = useMutation({
-        mutationFn: (data: NoteData) => createNote(currentWorkspaceId!, data),
+        mutationFn: (data: NoteData) => createNote(currentWorkspaceId!, { ...data, reuse_blank: deletesBlankNotes() }),
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ['notes', currentWorkspaceId] })
             navigate(`/workspaces/${currentWorkspaceId}/notes/${data.id}?mode=edit`)

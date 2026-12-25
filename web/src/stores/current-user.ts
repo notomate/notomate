@@ -1,14 +1,16 @@
 import { create } from "zustand";
 import { me } from "@/api/auth";
-import { User } from "@/api/user";
+import { updatePreferences, type User, type UserPreferences } from "@/api/user";
 
 interface CurrentUserStore {
   user: User | null;
   fetchUser: () => Promise<User | null>;
+  /** Changes some of the user's preferences; the server stores them as a whole. */
+  savePreferences: (patch: UserPreferences) => Promise<void>;
   resetCurrentUser: () => void;
 }
 
-export const useCurrentUserStore = create<CurrentUserStore>((set) => ({
+export const useCurrentUserStore = create<CurrentUserStore>((set, get) => ({
   user: null,
   fetchUser: async () => {
     try {
@@ -25,6 +27,13 @@ export const useCurrentUserStore = create<CurrentUserStore>((set) => ({
       set({ user: null });
       return null;
     }
+  },
+  savePreferences: async (patch) => {
+    const { user } = get();
+    if (!user) return;
+    const next = { ...user, preferences: { ...user.preferences, ...patch } };
+    set({ user: next });
+    await updatePreferences(next);
   },
   resetCurrentUser: () => {
     set({

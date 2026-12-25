@@ -328,6 +328,9 @@ export default {
       invalidRequest: "This connection request is not valid. Go back to the application and try again.",
     },
     preferences: {
+      title: "Preferences",
+      deleteBlankNotes: "Delete blank notes when leaving",
+      deleteBlankNotesDescription: "A private note with no title and no content is deleted when you leave it. Shared, pinned, nested and commented notes are kept.",
       keyScope: "Access",
       scopeMcpRead: "MCP read-only",
       scopeMcpWrite: "MCP read and write",

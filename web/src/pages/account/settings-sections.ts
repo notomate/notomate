@@ -20,7 +20,7 @@ export const useSettingsSections = (): SettingsSection[] => {
 
     return [
         { value: "account", label: t("menu.user"), icon: UserIcon },
-        { value: "preferences", label: `${t("pages.preferences.language")} & ${t("pages.preferences.theme")}`, icon: Palette },
+        { value: "preferences", label: t("pages.preferences.title"), icon: Palette },
         { value: "apiKeys", label: t("pages.preferences.apiKeys"), icon: KeyRound },
         { value: "mcp", label: "MCP", icon: Plug },
         ...(isOwner

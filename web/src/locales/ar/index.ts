@@ -342,6 +342,9 @@ export default {
       invalidRequest: "طلب الاتصال هذا غير صالح. ارجع إلى التطبيق وحاول مرة أخرى.",
     },
     preferences: {
+      title: "التفضيلات",
+      deleteBlankNotes: "حذف الملاحظات الفارغة عند مغادرتها",
+      deleteBlankNotesDescription: "تُحذف الملاحظة الخاصة التي ليس لها عنوان ولا محتوى عند مغادرتها. لا تُحذف الملاحظات المشتركة أو المثبتة أو الفرعية أو التي عليها تعليقات.",
       keyScope: "الوصول",
       scopeMcpRead: "MCP للقراءة فقط",
       scopeMcpWrite: "MCP قراءة وكتابة",

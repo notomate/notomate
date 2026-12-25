@@ -1,6 +1,5 @@
 import { Github, Languages, Moon, Sun } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { updatePreferences } from "@/api/user"
 import { useTheme, type Theme } from "@/providers/Theme"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { toast } from "@/stores/toast"
@@ -17,13 +16,12 @@ const appVersion = import.meta.env.VITE_APP_VERSION || "0.0.0"
 const PreferenceControls = () => {
     const { t, i18n } = useTranslation()
     const { theme, setTheme, primaryColor } = useTheme()!
-    const { user } = useCurrentUserStore()
+    const { savePreferences } = useCurrentUserStore()
     const languages = (i18n.options.supportedLngs || []).filter((l) => l !== "cimode")
 
     const save = async (lang: string, nextTheme: Theme) => {
-        if (!user) return
         try {
-            await updatePreferences({ ...user, preferences: { lang, theme: nextTheme, primaryColor } })
+            await savePreferences({ lang, theme: nextTheme, primaryColor })
         } catch {
             toast.error(t("messages.settingsUpdateFailed"))
         }

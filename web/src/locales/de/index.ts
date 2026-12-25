@@ -330,6 +330,9 @@ export default {
       invalidRequest: "Diese Verbindungsanfrage ist ungültig. Gehe zurück zur Anwendung und versuche es erneut.",
     },
     preferences: {
+      title: "Einstellungen",
+      deleteBlankNotes: "Leere Notizen beim Verlassen löschen",
+      deleteBlankNotesDescription: "Eine private Notiz ohne Titel und Inhalt wird gelöscht, wenn du sie verlässt. Geteilte, angeheftete, untergeordnete und kommentierte Notizen bleiben erhalten.",
       keyScope: "Zugriff",
       scopeMcpRead: "MCP nur lesen",
       scopeMcpWrite: "MCP lesen und schreiben",

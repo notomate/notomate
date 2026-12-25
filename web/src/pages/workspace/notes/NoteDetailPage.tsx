@@ -11,6 +11,7 @@ import useDelayedFlag from "@/hooks/use-delayed-flag"
 import LoadError from "@/components/loaderror/LoadError"
 import NoteDetailView from "@/components/notedetail/NoteDetailView"
 import { useNoteCollab } from "@/hooks/use-note-collab"
+import { discardBlankNote } from "@/lib/discard-blank-note"
 import NoteDetailMenu from "@/components/notedetailmenu/NoteDetailMenu"
 import OfflineIndicator from "@/components/notedetail/OfflineIndicator"
 import CommentSidebar from "@/components/commentsidebar/CommentSidebar"
@@ -38,7 +39,8 @@ const NoteDetailPage = () => {
     } = useNoteCollab({
         noteId: noteId || '',
         workspaceId: currentWorkspaceId || '',
-        enabled: !!noteId && !!currentWorkspaceId
+        enabled: !!noteId && !!currentWorkspaceId,
+        onLeaveBlank: (workspaceId, id) => { void discardBlankNote(queryClient, workspaceId, id) },
     })
 
     // Always fetch note metadata from REST API

@@ -324,6 +324,9 @@ export default {
       invalidRequest: "유효하지 않은 연결 요청입니다. 애플리케이션으로 돌아가 다시 시도하세요.",
     },
     preferences: {
+      title: "환경설정",
+      deleteBlankNotes: "빈 노트를 나갈 때 삭제",
+      deleteBlankNotesDescription: "제목과 내용이 없는 비공개 노트는 나갈 때 삭제됩니다. 공유, 고정, 하위 노트와 댓글이 있는 노트는 유지됩니다.",
       keyScope: "권한",
       scopeMcpRead: "MCP 읽기 전용",
       scopeMcpWrite: "MCP 읽기 및 쓰기",

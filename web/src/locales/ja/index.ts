@@ -324,6 +324,9 @@ export default {
       invalidRequest: "この連携リクエストは無効です。アプリに戻ってやり直してください。",
     },
     preferences: {
+      title: "環境設定",
+      deleteBlankNotes: "空のノートを離れるときに削除",
+      deleteBlankNotesDescription: "タイトルも内容もない非公開ノートは、離れると削除されます。共有ノート、ピン留めしたノート、サブノート、コメント付きのノートは残ります。",
       keyScope: "アクセス権",
       scopeMcpRead: "MCP 読み取り専用",
       scopeMcpWrite: "MCP 読み書き",

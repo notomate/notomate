@@ -325,6 +325,9 @@ export default {
       invalidRequest: "這個連結要求無效，請回到應用程式重試。",
     },
     preferences: {
+      title: "偏好設定",
+      deleteBlankNotes: "離開時刪除空白筆記",
+      deleteBlankNotesDescription: "沒有標題和內容的私人筆記，會在您離開時刪除。共用、釘選、有留言的筆記和子筆記不會刪除。",
       keyScope: "權限",
       scopeMcpRead: "MCP 唯讀",
       scopeMcpWrite: "MCP 讀寫",

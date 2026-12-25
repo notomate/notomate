@@ -4,6 +4,8 @@ export interface UserPreferences {
     lang?: string;
     theme?: 'light' | 'dark';
     primaryColor?: string;
+    /** Delete a blank note when leaving it. On unless set to false. */
+    deleteBlankNotes?: boolean;
 }
 
 export interface User {

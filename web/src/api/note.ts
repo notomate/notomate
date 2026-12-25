@@ -59,7 +59,7 @@ export const getNote = async (workspaceId: string, noteId: string) => {
   return response.data;
 };
 
-export const createNote = async (workspaceId: string, data: NoteData) => {
+export const createNote = async (workspaceId: string, data: NoteData & { reuse_blank?: boolean }) => {
   const response = await axios.post(`/api/v1/workspaces/${workspaceId}/notes`, data);
   return response.data;
 };
@@ -72,6 +72,11 @@ export const updateNote = async (workspaceId: string, data: NoteData) => {
 export const deleteNote = async (workspaceId: string, id: string) => {
   const response = await axios.delete(`/api/v1/workspaces/${workspaceId}/notes/${id}`);
   return response.data;
+};
+
+/** Deletes the note only if the server also finds it blank; answers 409 otherwise. */
+export const deleteBlankNote = async (workspaceId: string, id: string) => {
+  await axios.delete(`/api/v1/workspaces/${workspaceId}/notes/${id}`, { params: { if_blank: true } });
 };
 
 export const updateNoteVisibility = async (workspaceId: string, id: string, visibility: Visibility) => {

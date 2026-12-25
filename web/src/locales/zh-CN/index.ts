@@ -325,6 +325,9 @@ export default {
       invalidRequest: "此连接请求无效，请返回应用重试。",
     },
     preferences: {
+      title: "偏好设置",
+      deleteBlankNotes: "离开时删除空白笔记",
+      deleteBlankNotesDescription: "没有标题和内容的私人笔记，会在您离开时删除。共享、置顶、有评论的笔记和子笔记不会删除。",
       keyScope: "权限",
       scopeMcpRead: "MCP 只读",
       scopeMcpWrite: "MCP 读写",

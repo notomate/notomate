@@ -22,6 +22,9 @@ type CreateNoteRequest struct {
 	Title      string `json:"title"`
 	Content    string `json:"content"`
 	ParentID   string `json:"parent_id"`
+	// ReuseBlank returns a blank note the user left behind, if there is one,
+	// instead of adding another.
+	ReuseBlank bool `json:"reuse_blank"`
 }
 
 type UpdateNoteRequest struct {
@@ -404,6 +407,21 @@ func (h Handler) CreateNote(c echo.Context) error {
 		content = tiptapJSON
 	}
 
+	if req.ReuseBlank && req.ParentID == "" && req.Visibility == "private" && isBlank(req.Title, content) {
+		blank, err := h.reusableBlankNote(workspaceId, user.ID)
+		if err != nil {
+			log.Printf("find blank note to reuse: %v", err)
+		} else if blank != nil {
+			// It is a new note to the user, so it is dated and sorted as one.
+			blank.CreatedAt = time.Now().UTC().Format(time.RFC3339)
+			blank.UpdatedAt = blank.CreatedAt
+			if err := h.db.UpdateNote(*blank); err != nil {
+				return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+			}
+			return c.JSON(http.StatusOK, *blank)
+		}
+	}
+
 	n.WorkspaceID = workspaceId
 	n.ID = util.NewId()
 	n.ParentID = req.ParentID
@@ -445,6 +463,17 @@ func (h Handler) DeleteNote(c echo.Context) error {
 
 	if existingNote.CreatedBy != user.ID {
 		return echo.NewHTTPError(http.StatusForbidden, "you do not have permission to delete this Note")
+	}
+
+	// The web app asks for this when someone leaves a note they see as blank.
+	if c.QueryParam("if_blank") == "true" {
+		ok, err := h.isDisposable(existingNote, user.ID)
+		if err != nil {
+			return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+		}
+		if !ok {
+			return echo.NewHTTPError(http.StatusConflict, "the note is not blank")
+		}
 	}
 
 	if err := h.db.DeleteNote(Note); err != nil {

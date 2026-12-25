@@ -330,6 +330,9 @@ export default {
       invalidRequest: "Cette demande de connexion n'est pas valide. Revenez à l'application et réessayez.",
     },
     preferences: {
+      title: "Préférences",
+      deleteBlankNotes: "Supprimer les notes vides en les quittant",
+      deleteBlankNotesDescription: "Une note privée sans titre ni contenu est supprimée lorsque vous la quittez. Les notes partagées, épinglées, imbriquées ou commentées sont conservées.",
       keyScope: "Accès",
       scopeMcpRead: "MCP lecture seule",
       scopeMcpWrite: "MCP lecture et écriture",

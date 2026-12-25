@@ -18,7 +18,7 @@ func (s MySQLDB) UpdateNote(n model.Note) error {
 	n.SearchIndexedAt = nil
 	_, err := gorm.G[model.Note](s.getDB()).
 		Where("id = ?", n.ID).
-		Select("title", "content", "visibility", "parent_id", "pinned", "updated_at", "updated_by", "search_indexed_at").
+		Select("title", "content", "visibility", "parent_id", "pinned", "created_at", "updated_at", "updated_by", "search_indexed_at").
 		Updates(context.Background(), n)
 	return err
 }

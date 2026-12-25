@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { Check, Moon, Sun } from "lucide-react"
-import { updatePreferences, type User } from "@/api/user"
+import type { User } from "@/api/user"
 import SettingsCard from "@/components/settings/SettingsCard"
 import SettingsRow from "@/components/settings/SettingsRow"
 import { SelectField } from "@/components/ui/select-field"
 import { LANGUAGE_NATIVE_NAMES } from "@/lib/languages"
 import { cn } from "@/lib/utils"
 import { DEFAULT_PRIMARY_COLOR, useTheme, type Theme } from "@/providers/Theme"
+import { useCurrentUserStore } from "@/stores/current-user"
 import { toast } from "@/stores/toast"
 
 const PRESET_COLORS = [
@@ -28,6 +29,8 @@ const SAVE_DELAY_MS = 400
 const PreferencesSection = ({ user }: { user: User }) => {
     const { t, i18n } = useTranslation()
     const { theme, setTheme, primaryColor, setPrimaryColor } = useTheme()!
+    const savePreferences = useCurrentUserStore((s) => s.savePreferences)
+    const deleteBlankNotes = user.preferences?.deleteBlankNotes !== false
     const pendingRef = useRef<{ timer: number; save: () => void } | null>(null)
 
     // What is on screen, for a delayed save: the sidebar can change these too.
@@ -41,7 +44,7 @@ const PreferencesSection = ({ user }: { user: User }) => {
         if (pendingRef.current) clearTimeout(pendingRef.current.timer)
         const save = () => {
             pendingRef.current = null
-            updatePreferences({ ...user, preferences: { lang: i18n.language, ...currentRef.current } })
+            savePreferences({ lang: i18n.language, ...currentRef.current })
                 .catch(() => toast.error(t("messages.settingsUpdateFailed")))
         }
         pendingRef.current = { save, timer: window.setTimeout(save, SAVE_DELAY_MS) }
@@ -69,6 +72,16 @@ const PreferencesSection = ({ user }: { user: User }) => {
         scheduleSave()
     }
 
+    const toggleDeleteBlankNotes = () => {
+        savePreferences({ deleteBlankNotes: !deleteBlankNotes }).catch(() => {
+            // The switch must show what the server will do.
+            useCurrentUserStore.setState((s) => s.user
+                ? { user: { ...s.user, preferences: { ...s.user.preferences, deleteBlankNotes } } }
+                : s)
+            toast.error(t("messages.settingsUpdateFailed"))
+        })
+    }
+
     const languages = (i18n.options.supportedLngs || []).filter((lng) => lng !== "cimode")
     const themes = [
         { value: "light" as const, label: t("pages.preferences.themeLight"), icon: Sun },
@@ -77,79 +90,100 @@ const PreferencesSection = ({ user }: { user: User }) => {
     const selectedColor = primaryColor.toLowerCase()
 
     return (
-        <SettingsCard title={`${t("pages.preferences.language")} & ${t("pages.preferences.theme")}`}>
-            <div className="divide-y divide-neutral-200 dark:divide-neutral-700">
-                <SettingsRow label={t("pages.preferences.language")}>
-                    <SelectField
-                        value={i18n.language}
-                        onChange={changeLanguage}
-                        aria-label={t("pages.preferences.language")}
-                        className="h-10 rounded-xl text-sm sm:max-w-xs"
-                        options={languages.map((lng) => ({ value: lng, label: LANGUAGE_NATIVE_NAMES[lng] ?? lng }))}
-                    />
-                </SettingsRow>
+        <>
+            <SettingsCard title={`${t("pages.preferences.language")} & ${t("pages.preferences.theme")}`}>
+                <div className="divide-y divide-neutral-200 dark:divide-neutral-700">
+                    <SettingsRow label={t("pages.preferences.language")}>
+                        <SelectField
+                            value={i18n.language}
+                            onChange={changeLanguage}
+                            aria-label={t("pages.preferences.language")}
+                            className="h-10 rounded-xl text-sm sm:max-w-xs"
+                            options={languages.map((lng) => ({ value: lng, label: LANGUAGE_NATIVE_NAMES[lng] ?? lng }))}
+                        />
+                    </SettingsRow>
 
-                <SettingsRow label={t("pages.preferences.theme")}>
-                    <div
-                        role="group"
-                        aria-label={t("pages.preferences.theme")}
-                        className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 sm:max-w-xs"
-                    >
-                        {themes.map(({ value, label, icon: Icon }) => (
-                            <button
-                                key={value}
-                                type="button"
-                                aria-pressed={theme === value}
-                                onClick={() => changeTheme(value)}
-                                className={cn(
-                                    "h-9 flex items-center justify-center gap-2 rounded-lg text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary/50",
-                                    theme === value
-                                        ? "bg-white dark:bg-neutral-700 font-medium text-heading shadow-sm"
-                                        : "text-muted-foreground hover:text-heading",
-                                )}
-                            >
-                                <Icon size={16} />
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </SettingsRow>
-
-                <SettingsRow label={t("pages.preferences.primaryColor")}>
-                    <div className="flex flex-col gap-4">
-                        <div className="flex flex-wrap gap-3">
-                            {PRESET_COLORS.map((color) => (
+                    <SettingsRow label={t("pages.preferences.theme")}>
+                        <div
+                            role="group"
+                            aria-label={t("pages.preferences.theme")}
+                            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 sm:max-w-xs"
+                        >
+                            {themes.map(({ value, label, icon: Icon }) => (
                                 <button
-                                    key={color.value}
+                                    key={value}
                                     type="button"
-                                    onClick={() => changeColor(color.value)}
-                                    aria-pressed={selectedColor === color.value}
-                                    aria-label={color.name}
-                                    title={color.name}
+                                    aria-pressed={theme === value}
+                                    onClick={() => changeTheme(value)}
                                     className={cn(
-                                        "w-8 h-8 rounded-full grid place-items-center ring-offset-2 ring-offset-white dark:ring-offset-neutral-800 transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-neutral-400",
-                                        selectedColor === color.value && "ring-2 ring-neutral-500 dark:ring-neutral-300",
+                                        "h-9 flex items-center justify-center gap-2 rounded-lg text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary/50",
+                                        theme === value
+                                            ? "bg-white dark:bg-neutral-700 font-medium text-heading shadow-sm"
+                                            : "text-muted-foreground hover:text-heading",
                                     )}
-                                    style={{ backgroundColor: color.value }}
                                 >
-                                    {selectedColor === color.value && <Check className="text-white" size={16} />}
+                                    <Icon size={16} />
+                                    {label}
                                 </button>
                             ))}
                         </div>
-                        <label className="w-fit flex items-center gap-3 text-sm text-muted-foreground cursor-pointer">
-                            {t("pages.preferences.customColor")}
-                            <input
-                                type="color"
-                                value={primaryColor}
-                                onChange={(e) => changeColor(e.target.value)}
-                                className="w-12 h-8 rounded border border-neutral-200 dark:border-neutral-700 bg-transparent cursor-pointer"
-                            />
-                            <span className="font-mono">{primaryColor.toUpperCase()}</span>
-                        </label>
-                    </div>
-                </SettingsRow>
-            </div>
-        </SettingsCard>
+                    </SettingsRow>
+
+                    <SettingsRow label={t("pages.preferences.primaryColor")}>
+                        <div className="flex flex-col gap-4">
+                            <div className="flex flex-wrap gap-3">
+                                {PRESET_COLORS.map((color) => (
+                                    <button
+                                        key={color.value}
+                                        type="button"
+                                        onClick={() => changeColor(color.value)}
+                                        aria-pressed={selectedColor === color.value}
+                                        aria-label={color.name}
+                                        title={color.name}
+                                        className={cn(
+                                            "w-8 h-8 rounded-full grid place-items-center ring-offset-2 ring-offset-white dark:ring-offset-neutral-800 transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-neutral-400",
+                                            selectedColor === color.value && "ring-2 ring-neutral-500 dark:ring-neutral-300",
+                                        )}
+                                        style={{ backgroundColor: color.value }}
+                                    >
+                                        {selectedColor === color.value && <Check className="text-white" size={16} />}
+                                    </button>
+                                ))}
+                            </div>
+                            <label className="w-fit flex items-center gap-3 text-sm text-muted-foreground cursor-pointer">
+                                {t("pages.preferences.customColor")}
+                                <input
+                                    type="color"
+                                    value={primaryColor}
+                                    onChange={(e) => changeColor(e.target.value)}
+                                    className="w-12 h-8 rounded border border-neutral-200 dark:border-neutral-700 bg-transparent cursor-pointer"
+                                />
+                                <span className="font-mono">{primaryColor.toUpperCase()}</span>
+                            </label>
+                        </div>
+                    </SettingsRow>
+                </div>
+            </SettingsCard>
+            <SettingsCard
+                title={t("pages.preferences.deleteBlankNotes")}
+                description={t("pages.preferences.deleteBlankNotesDescription")}
+                action={
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={deleteBlankNotes}
+                        aria-label={t("pages.preferences.deleteBlankNotes")}
+                        onClick={toggleDeleteBlankNotes}
+                        className={cn(
+                            "w-9 h-5 rounded-full p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-primary/50",
+                            deleteBlankNotes ? "bg-primary" : "bg-gray-300 dark:bg-neutral-600",
+                        )}
+                    >
+                        <span className={cn("block w-4 h-4 rounded-full bg-white transition-transform", deleteBlankNotes && "translate-x-4 rtl:-translate-x-4")} />
+                    </button>
+                }
+            />
+        </>
     )
 }
 
