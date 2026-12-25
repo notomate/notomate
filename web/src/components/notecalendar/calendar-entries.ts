@@ -31,4 +31,4 @@ export function entriesByDay(notes: SearchNote[], untitled: string) {
 export const eventClass = "block shrink-0 truncate rounded px-1 text-start text-[11px] leading-4 bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200"
 
 /** A note on its creation date, shown as a dot. */
-export const noteDotClass = "shrink-0 w-1.5 h-1.5 lg:w-2 lg:h-2 rounded-full bg-neutral-400 dark:bg-neutral-500"
+export const noteDotClass = "shrink-0 w-1.5 h-1.5 lg:w-2 lg:h-2 rounded-full bg-neutral-400 dark:bg-neutral-300"
