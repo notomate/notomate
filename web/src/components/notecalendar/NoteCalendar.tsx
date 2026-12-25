@@ -85,14 +85,14 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteD
                         type="button"
                         onClick={() => onShowNoteDatesChange(!showNoteDates)}
                         aria-pressed={showNoteDates}
+                        aria-label={t("noteViews.noteDates")}
                         title={t("noteViews.noteDatesHint")}
                         className={cn(
-                            "inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors",
-                            showNoteDates ? activeClass : cn("text-gray-700 dark:text-gray-200", hoverClass),
+                            "p-1.5 rounded-md transition-colors",
+                            showNoteDates ? activeClass : cn("text-muted-foreground", hoverClass),
                         )}
                     >
-                        <FileText size={14} className="shrink-0" />
-                        {t("noteViews.noteDates")}
+                        <FileText size={16} />
                     </button>
                     <div role="group" aria-label={t("noteViews.switchView")} className="inline-flex rounded-md border border-neutral-200 dark:border-neutral-700 p-0.5 gap-0.5">
                         {MODES.map((m) => (
