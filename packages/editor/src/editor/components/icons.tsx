@@ -62,7 +62,6 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M8.5 9v5M11.5 9v5" />
     </>
   ),
-  plus: <path d="M10 4v12M4 10h12" />,
   select: (
     <>
       <rect x="3" y="3" width="14" height="14" rx="3" strokeDasharray="3 2.2" />

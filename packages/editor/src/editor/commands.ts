@@ -53,18 +53,24 @@ export function filterCommands(query: string): Command[] {
   return commands().filter((c) => c.label.toLowerCase().includes(q) || c.keywords.includes(q));
 }
 
-/** Run a slash command: strip "/query" then convert the block or insert a new one below. */
+/** Run a slash command: strip "/query", then insert the block. */
 export function applySlash(cmd: Command) {
   const st = useEditor.getState();
   const slash = st.slash;
   if (!slash) return;
   const b = st.doc.blocks[slash.blockId];
   if (!b) return;
-  const html = deleteTextRange(b.html, slash.from, slash.from + 1 + slash.query.length);
+  useEditor.setState({ slash: null });
+  insertCommand(cmd, b.id, deleteTextRange(b.html, slash.from, slash.from + 1 + slash.query.length));
+}
+
+/** Add a menu entry's block at `blockId`: an empty block becomes it, otherwise it goes below. */
+export function insertCommand(cmd: Command, blockId: string, html = useEditor.getState().doc.blocks[blockId]?.html) {
+  const b = useEditor.getState().doc.blocks[blockId];
+  if (!b) return;
   const empty = !htmlToText(html).trim();
   const target = createBlock(cmd.type, '', cmd.props);
   const textual = isTextBlock(target);
-  useEditor.setState({ slash: null });
   if (empty) {
     // Notion keeps typing in a fresh paragraph below a divider.
     const below = getSpec(cmd.type)?.trailingParagraph ? createBlock() : null;

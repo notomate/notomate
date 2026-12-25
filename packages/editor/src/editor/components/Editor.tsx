@@ -37,7 +37,9 @@ function useFocusRequests() {
     else setCaret(el, at);
     const r = el.getBoundingClientRect();
     const vh = window.visualViewport?.height ?? window.innerHeight;
-    if (r.top < 0 || r.bottom > vh - 48) el.scrollIntoView({ block: 'nearest' });
+    // Touch: the toolbar's two rows cover the bottom (see scroll-margin on .coarse .editable).
+    const covered = useEditor.getState().touchText ? 96 : 48;
+    if (r.top < 0 || r.bottom > vh - covered) el.scrollIntoView({ block: 'nearest' });
   }, [req]);
 }
 

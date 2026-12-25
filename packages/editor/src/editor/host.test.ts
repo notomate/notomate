@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { Editor } from './components/Editor';
 import { getSpec, setBlocks, type BlockSpec } from './blocks/registry';
 import { allBlocks, image, paragraph } from './blocks/builtins';
-import { commands } from './commands';
+import { commands, insertCommand } from './commands';
 import { applyRemote, setDocument, undo, useEditor } from './model/store';
 import { createBlock } from './model/tree';
 import { repairOrphans } from './model/repair';
@@ -128,6 +128,23 @@ describe('slash menu groups and visibility (A4)', () => {
     expect(commands().map((c) => `${c.group}:${c.type}`)).toEqual([':paragraph', ':h9', 'Media:video', 'Media:audio']);
     maps = true;
     expect(commands().map((c) => c.type)).toContain('map');
+  });
+});
+
+describe('inserting from the mobile toolbar', () => {
+  const command = (type: string) => commands().find((c) => c.type === type)!;
+
+  it('turns an empty block into the picked type and adds below one with text', () => {
+    setBlocks([paragraph, ...allBlocks]);
+    setDocument(docOf([block('a', ''), block('b', 'text /x')], ['a', 'b']));
+    insertCommand(command('todo'), 'a');
+    insertCommand(command('quote'), 'b');
+    const { doc } = useEditor.getState();
+    expect(doc.rootIds.map((id) => [doc.blocks[id].type, doc.blocks[id].html])).toEqual([
+      ['todo', ''],
+      ['paragraph', 'text /x'],
+      ['quote', ''],
+    ]);
   });
 });
 

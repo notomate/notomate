@@ -1025,6 +1025,8 @@ body.ne-is-dragging * {
 .ne-root.coarse .editable {
   -webkit-user-select: text;
   user-select: text;
+  /* Scrolled into view above the two-row toolbar. */
+  scroll-margin-bottom: 96px;
 }
 
 .ne-root .mobile-toolbar {
@@ -1032,12 +1034,50 @@ body.ne-is-dragging * {
   left: 0;
   right: 0;
   z-index: 90;
+  border-top: 1px solid var(--border);
+  background: var(--toolbar-bg);
+}
+
+.ne-root .mobile-toolbar .tool-row {
   display: flex;
   align-items: center;
   height: 44px;
   padding: 0 4px;
-  border-top: 1px solid var(--border);
-  background: var(--toolbar-bg);
+}
+
+.ne-root .mobile-toolbar .block-strip {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.ne-root .mobile-toolbar .block-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.ne-root .mobile-toolbar .block-strip button {
+  gap: 6px;
+  width: auto;
+  padding: 0 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.ne-root .mobile-toolbar .block-strip .glyph {
+  font-weight: 600;
+}
+
+.ne-root .mobile-toolbar .strip-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border);
 }
 
 .ne-root .mobile-toolbar button {
@@ -1081,7 +1121,7 @@ body.ne-is-dragging * {
 }
 
 .ne-root.coarse .page-column {
-  padding-bottom: 56px;
+  padding-bottom: 96px;
 }
 
 @media (max-width: 900px) {
