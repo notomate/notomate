@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "react-router-dom"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { useEffect, useRef, useState } from "react"
-import { CloudOff, MessageCircle } from "lucide-react"
+import { MessageCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { isAxiosError } from "axios"
 import { getNote, NoteData } from "@/api/note"
@@ -12,6 +12,7 @@ import LoadError from "@/components/loaderror/LoadError"
 import NoteDetailView from "@/components/notedetail/NoteDetailView"
 import { useNoteCollab } from "@/hooks/use-note-collab"
 import NoteDetailMenu from "@/components/notedetailmenu/NoteDetailMenu"
+import OfflineIndicator from "@/components/notedetail/OfflineIndicator"
 import CommentSidebar from "@/components/commentsidebar/CommentSidebar"
 import VersionHistorySidebar from "@/components/noteversions/VersionHistorySidebar"
 
@@ -51,7 +52,7 @@ const NoteDetailPage = () => {
     })
     useDocumentTitle(note ? (isReady ? wsTitle : note.title) || t("notes.untitled") : undefined)
 
-    // Brief drops reconnect on their own, so don't flash the notice for them.
+    // Brief drops reconnect on their own, so don't flash the icon for them.
     const isOffline = useDelayedFlag(isReady && !isConnected, 2000)
     const cannotConnect = useDelayedFlag(!!note && !isReady && !isConnected, 8000)
 
@@ -122,6 +123,7 @@ const NoteDetailPage = () => {
                 note={note}
                 menu={note ? (
                     <div className="flex items-center gap-1">
+                        <OfflineIndicator offline={isOffline} />
                         <button
                             className={`p-2 rounded ${showComments ? 'text-primary' : 'text-muted-foreground'} hover:bg-gray-100 dark:hover:bg-neutral-800`}
                             onClick={() => togglePanel('comments')}
@@ -134,12 +136,6 @@ const NoteDetailPage = () => {
                         <NoteDetailMenu note={note} onShowHistory={() => setPanel('history')} />
                     </div>
                 ) : undefined}
-                notice={isOffline && (
-                    <div role="status" className="flex items-center gap-2 mx-3 mt-2 px-3 py-2 rounded-md text-sm bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
-                        <CloudOff size={16} className="shrink-0" />
-                        {t("messages.noteOffline")}
-                    </div>
-                )}
                 wsTitle={wsTitle}
                 wsReady={isReady}
                 onTitleChange={sendUpdateTitle}
