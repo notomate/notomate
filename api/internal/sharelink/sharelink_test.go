@@ -15,14 +15,17 @@ func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f
 
 func TestResolve(t *testing.T) {
 	redirects := map[string]string{
-		"https://www.threads.com/share/abc": "https://www.threads.com/@ann/post/DhX_-5?xmt=track&slof=1",
-		"https://threads.net/share/abc":     "https://www.threads.com/share/abc",
-		"https://vt.tiktok.com/ZS1/":        "https://www.tiktok.com/@ann.tv/video/772?_r=1&_t=track",
-		"https://www.tiktok.com/t/ZS1/":     "/@ann.tv/video/772?_r=1",
-		"https://vt.tiktok.com/gone/":       "https://www.tiktok.com/",
-		"https://vt.tiktok.com/evil/":       "http://169.254.169.254/@a/video/1",
-		"https://vt.tiktok.com/crosssite/":  "https://www.threads.com/@ann/post/1",
-		"https://vt.tiktok.com/loop/":       "https://vt.tiktok.com/loop/",
+		"https://www.threads.com/share/abc":        "https://www.threads.com/@ann/post/DhX_-5?xmt=track&slof=1",
+		"https://threads.net/share/abc":            "https://www.threads.com/share/abc",
+		"https://vt.tiktok.com/ZS1/":               "https://www.tiktok.com/@ann.tv/video/772?_r=1&_t=track",
+		"https://www.tiktok.com/t/ZS1/":            "/@ann.tv/video/772?_r=1",
+		"https://vt.tiktok.com/gone/":              "https://www.tiktok.com/",
+		"https://vt.tiktok.com/evil/":              "http://169.254.169.254/@a/video/1",
+		"https://vt.tiktok.com/crosssite/":         "https://www.threads.com/@ann/post/1",
+		"https://vt.tiktok.com/loop/":              "https://vt.tiktok.com/loop/",
+		"https://www.instagram.com/share/BAK":      "https://www.instagram.com/reel/DC6_-b/?igsh=track",
+		"https://instagram.com/share/p/BAK/":       "https://www.instagram.com/p/DDw/?igsh=track",
+		"https://www.instagram.com/share/reel/out": "https://www.instagram.com/accounts/login/",
 	}
 	var requests []string
 	r := NewResolver()
@@ -55,6 +58,10 @@ func TestResolve(t *testing.T) {
 		{"https://vt.tiktok.com/evil/", "", ErrNotFound, 1},
 		{"https://vt.tiktok.com/crosssite/", "", ErrNotFound, 1},
 		{"https://vt.tiktok.com/loop/", "", ErrNotFound, maxRedirects + 1},
+		{"https://www.instagram.com/share/BAK", "https://www.instagram.com/reel/DC6_-b", nil, 1},
+		{"https://instagram.com/share/p/BAK/", "https://www.instagram.com/p/DDw", nil, 1},
+		{"https://www.instagram.com/share/reel/gone", "", ErrNotFound, 1},
+		{"https://www.instagram.com/share/reel/out", "", ErrNotFound, 2},
 		{"https://example.com/share/abc", "", ErrUnsupported, 0},
 		{"https://vt.tiktok.com.example.com/ZS1/", "", ErrUnsupported, 0},
 		{"https://vt.tiktok.com:8080/ZS1/", "", ErrUnsupported, 0},

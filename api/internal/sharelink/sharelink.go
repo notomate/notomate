@@ -1,5 +1,5 @@
-// Package sharelink turns the short links the Threads and TikTok apps copy
-// into the full post URLs the embed blocks need. Browsers cannot do this
+// Package sharelink turns the short links the Threads, TikTok and Instagram
+// apps copy into the full post URLs the embed blocks need. Browsers cannot do this
 // themselves: the redirects carry no CORS headers.
 package sharelink
 
@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	// ErrUnsupported means the URL is not a Threads or TikTok link.
-	ErrUnsupported = errors.New("not a Threads or TikTok link")
+	// ErrUnsupported means the URL is not a Threads, TikTok or Instagram link.
+	ErrUnsupported = errors.New("not a Threads, TikTok or Instagram link")
 	// ErrNotFound means the link does not lead to a post, e.g. because the
 	// post was deleted.
 	ErrNotFound = errors.New("the link does not lead to a post")
@@ -43,6 +43,12 @@ var sites = []site{
 			"vt.tiktok.com": true, "vm.tiktok.com": true,
 		},
 		post: regexp.MustCompile(`^/@[^/]*/video/\d+`),
+	},
+	{
+		hosts: map[string]bool{
+			"instagram.com": true, "www.instagram.com": true,
+		},
+		post: regexp.MustCompile(`^/(?:p|reels?|tv)/[A-Za-z0-9_-]+`),
 	},
 }
 
@@ -101,8 +107,9 @@ func siteOf(u *url.URL) *site {
 // next requests u and returns where it redirects to.
 func (r *Resolver) next(ctx context.Context, u *url.URL) (*url.URL, error) {
 	target := url.URL{Scheme: "https", Host: u.Host, Path: u.Path, RawPath: u.RawPath, RawQuery: u.RawQuery}
-	// The default Go User-Agent is deliberate: Threads answers browsers with
-	// a page that redirects in JavaScript instead of a Location header.
+	// The default Go User-Agent is deliberate: Threads and Instagram answer
+	// browsers with a page that redirects in JavaScript instead of a Location
+	// header.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
 		return nil, err

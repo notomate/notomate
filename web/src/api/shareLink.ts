@@ -1,10 +1,11 @@
 import axios from 'axios';
 
-/** Whether the URL is a short link copied from the Threads or TikTok app, which only redirects to the post. */
-export const isShareLink = (site: 'threads' | 'tiktok', url: string): boolean => {
+/** Whether the URL is a short link copied from the Threads, TikTok or Instagram app, which only redirects to the post. */
+export const isShareLink = (site: 'threads' | 'tiktok' | 'instagram', url: string): boolean => {
   try {
     const { protocol, hostname, pathname } = new URL(url);
     if (!/^https?:$/.test(protocol)) return false;
+    if (site === 'instagram') return /^(www\.)?instagram\.com$/.test(hostname) && /^\/share\/./.test(pathname);
     return site === 'threads'
       ? /^(www\.)?threads\.(com|net)$/.test(hostname) && /^\/(share|t)\/./.test(pathname)
       : /^v[tm]\.tiktok\.com$/.test(hostname)

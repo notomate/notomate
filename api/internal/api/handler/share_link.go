@@ -12,7 +12,7 @@ type ResolveShareLinkResponse struct {
 	URL string `json:"url"`
 }
 
-// ResolveShareLink returns the post URL behind a Threads or TikTok share link.
+// ResolveShareLink returns the post URL behind a Threads, TikTok or Instagram share link.
 func (h Handler) ResolveShareLink(c echo.Context) error {
 	url, err := h.shareLinks.Resolve(c.Request().Context(), c.QueryParam("url"))
 	switch {
