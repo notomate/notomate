@@ -108,6 +108,7 @@ const ThreadsEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
   // the bfcache (back/forward navigation), where the cross-origin Threads
   // iframe is blanked but React effects don't re-run.
   useEffect(() => {
+    if (isEditing) return
     let dispose = renderEmbed()
     const handlePageShow = (e: PageTransitionEvent) => {
       if (e.persisted) {
@@ -122,7 +123,7 @@ const ThreadsEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
       dispose?.()
       if (container) container.innerHTML = ''
     }
-  }, [renderEmbed])
+  }, [renderEmbed, isEditing])
 
   useEffect(() => () => { lookupRef.current++ }, [])
 
@@ -178,7 +179,8 @@ const ThreadsEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
 
   if (isEditing || !url) {
     return (
-      <NodeViewWrapper className="threads-embed-node select-none border dark:border-neutral-700 rounded p-3 bg-gray-100 dark:bg-neutral-800">
+      // Keyed: reusing the embed's elements would leave the site's own markup in the form.
+      <NodeViewWrapper key="form" className="threads-embed-node select-none border dark:border-neutral-700 rounded p-3 bg-gray-100 dark:bg-neutral-800">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-muted-foreground">
             <ThreadsIcon />
