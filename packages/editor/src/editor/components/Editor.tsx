@@ -37,7 +37,7 @@ function useFocusRequests() {
     else setCaret(el, at);
     const r = el.getBoundingClientRect();
     const vh = window.visualViewport?.height ?? window.innerHeight;
-    // Touch: the toolbar's two rows cover the bottom (see scroll-margin on .coarse .editable).
+    // Touch: the toolbar covers the bottom, two rows of it while picking a block (see scroll-margin on .coarse .editable).
     const covered = useEditor.getState().touchText ? 96 : 48;
     if (r.top < 0 || r.bottom > vh - covered) el.scrollIntoView({ block: 'nearest' });
   }, [req]);
@@ -286,7 +286,7 @@ export function Editor({
       <div ref={boxRef} className="marquee" aria-hidden="true" />
       {getPlugins().map((p) => p.Overlay && <p.Overlay key={p.name} />)}
       <SelectionSink />
-      <SlashMenu />
+      {!coarse && <SlashMenu />}
       <TriggerMenu />
       <FormatToolbar />
       <BlockMenu />

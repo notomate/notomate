@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { Editor } from './components/Editor';
 import { getSpec, setBlocks, type BlockSpec } from './blocks/registry';
 import { allBlocks, image, paragraph } from './blocks/builtins';
-import { commands, insertCommand } from './commands';
+import { commands } from './commands';
 import { applyRemote, setDocument, undo, useEditor } from './model/store';
 import { createBlock } from './model/tree';
 import { repairOrphans } from './model/repair';
@@ -18,6 +18,9 @@ import { runTransfer, setPlugins } from './plugins';
 import type { Block, Doc } from './model/types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom has no layout.
+Range.prototype.getClientRects ??= () => [] as never;
+Range.prototype.getBoundingClientRect ??= () => new DOMRect();
 window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
 
 const block = (id: string, html = id, extra: Partial<Block> = {}): Block => ({
@@ -131,20 +134,23 @@ describe('slash menu groups and visibility (A4)', () => {
   });
 });
 
-describe('inserting from the mobile toolbar', () => {
-  const command = (type: string) => commands().find((c) => c.type === type)!;
+describe('mobile toolbar', () => {
+  it('shows the block row only while "/" is open, filters it, and inserts on tap', () => {
+    const fine = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...fine(q), matches: q.includes('coarse') })) as never;
+    cleanup.push(() => (window.matchMedia = fine));
+    const el = mount({ blocks: allBlocks, defaultDoc: docOf([block('a', '/quo')], ['a']) });
+    act(() => useEditor.setState({ focusedId: 'a' }));
+    expect(el.querySelector('.mobile-toolbar')).not.toBeNull();
+    expect(el.querySelector('.block-strip')).toBeNull();
 
-  it('turns an empty block into the picked type and adds below one with text', () => {
-    setBlocks([paragraph, ...allBlocks]);
-    setDocument(docOf([block('a', ''), block('b', 'text /x')], ['a', 'b']));
-    insertCommand(command('todo'), 'a');
-    insertCommand(command('quote'), 'b');
-    const { doc } = useEditor.getState();
-    expect(doc.rootIds.map((id) => [doc.blocks[id].type, doc.blocks[id].html])).toEqual([
-      ['todo', ''],
-      ['paragraph', 'text /x'],
-      ['quote', ''],
-    ]);
+    act(() => useEditor.setState({ slash: { blockId: 'a', from: 0, query: 'quo', index: 0 } }));
+    expect(el.querySelector('.slash-menu')).toBeNull();
+    const options = el.querySelectorAll<HTMLElement>('.block-strip [role=option]');
+    expect([...options].map((o) => o.textContent)).toEqual(['Quote']);
+    act(() => options[0].click());
+    expect(useEditor.getState().doc.blocks.a).toMatchObject({ type: 'quote', html: '' });
+    expect(el.querySelector('.block-strip')).toBeNull();
   });
 });
 

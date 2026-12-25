@@ -1025,7 +1025,7 @@ body.ne-is-dragging * {
 .ne-root.coarse .editable {
   -webkit-user-select: text;
   user-select: text;
-  /* Scrolled into view above the two-row toolbar. */
+  /* Scrolled into view above the toolbar and its row of block types. */
   scroll-margin-bottom: 96px;
 }
 
@@ -1072,6 +1072,12 @@ body.ne-is-dragging * {
   font-weight: 600;
 }
 
+.ne-root .mobile-toolbar .strip-empty {
+  padding: 0 10px;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
 .ne-root .mobile-toolbar .strip-divider {
   flex: none;
   width: 1px;
@@ -1091,6 +1097,12 @@ body.ne-is-dragging * {
   border: 0;
   background: none;
   color: var(--text);
+}
+
+.ne-root .mobile-toolbar .block-strip button.active {
+  height: 34px;
+  border-radius: 6px;
+  background: var(--hover);
 }
 
 .ne-root .mobile-toolbar button:active {
