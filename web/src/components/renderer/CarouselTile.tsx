@@ -23,6 +23,7 @@ const CarouselTile = ({ item, variantWidth, onSize, onClick, ref }: CarouselTile
                 variantWidth={variantWidth}
                 src={item.src}
                 alt={item.name}
+                draggable={false}
                 className="w-full h-full cursor-zoom-in"
                 onLoad={onSize}
             />

@@ -378,6 +378,8 @@ const MediaViewer = ({ items, startIndex, onClose }: MediaViewerProps) => {
             aria-label={current.name || t("common.mediaViewer")}
             tabIndex={-1}
             dir="ltr"
+            // Keeps the note editor's undo keys off while the viewer covers it.
+            data-ne-native=""
             onKeyDown={keepFocusInside}
             onClick={stopPropagation}
             onPointerDown={stopPropagation}

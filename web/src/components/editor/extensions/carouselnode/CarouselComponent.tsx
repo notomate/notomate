@@ -1,15 +1,19 @@
-import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
-import { Plus, X, Images, Music } from "lucide-react"
+import { NodeViewProps, NodeViewWrapper, useNodeBlockId } from "@/components/noteeditor/nodeView"
+import { Plus, X, Images } from "lucide-react"
+import { selectBlocks } from "@notomate/editor"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import CarouselMediaPickerDialog from "./CarouselMediaPickerDialog"
 import { CarouselItem } from "./types"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
-import ProgressiveImage from "@/components/image/ProgressiveImage"
+import MediaView from "@/components/mediaviewer/MediaView"
+import MediaViewerProvider from "@/components/mediaviewer/MediaViewerProvider"
+import CarouselTile from "@/components/renderer/CarouselTile"
 import { computeCarouselLayout, itemRatios } from "@/components/renderer/carouselLayout"
 
 const CarouselComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttributes, selected, editor, getPos }) => {
     const { t } = useTranslation()
+    const blockId = useNodeBlockId()
     const [isPickerOpen, setIsPickerOpen] = useState(false)
     const [isExpanded, setIsExpanded] = useState(false)
     // Keyed by src so known ratios survive removing or appending items.
@@ -73,38 +77,23 @@ const CarouselComponent: React.FC<NodeViewProps> = ({ node, extension, updateAtt
     // Expanding lists every item (so hidden ones can still be removed) in a wrapping grid.
     const showExpanded = isEditable && isExpanded && remaining > 0
 
-    const renderMedia = (item: CarouselItem, variantWidth: number) =>
-        item.type === 'image' ? (
-            <ProgressiveImage
-                cover
+    const renderMedia = (item: CarouselItem, variantWidth: number) => (
+        <MediaView item={item}>
+            <CarouselTile
+                item={item}
                 variantWidth={variantWidth}
-                src={item.src}
-                alt={item.name}
-                className="w-full h-full"
-                draggable={false}
-                onLoad={(w, h) => setRatio(item.src, w, h)}
+                onSize={(w, h) => setRatio(item.src, w, h)}
+                // Selecting the block now would take the focus from the viewer.
+                onClick={(e) => e.stopPropagation()}
             />
-        ) : item.type === 'audio' ? (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-2 text-gray-700 dark:text-gray-300">
-                <Music size={24} className="shrink-0" />
-                <span dir="auto" className="max-w-full truncate text-sm">{item.name}</span>
-                <audio src={item.src} className="h-9 w-full max-w-sm shrink-0" controls preload="metadata" />
-            </div>
-        ) : (
-            <video
-                src={item.src}
-                className="w-full h-full object-cover"
-                controls
-                preload="metadata"
-                onLoadedMetadata={e => setRatio(item.src, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-            />
-        )
+        </MediaView>
+    )
 
     const renderRemoveButton = (index: number) => (
         <button
             type="button"
             onClick={(e) => { e.stopPropagation(); handleRemoveItem(index) }}
-            className="absolute top-1.5 right-1.5 p-1 bg-black/60 hover:bg-black/80 rounded-full opacity-0 group-hover/item:opacity-100 transition-opacity"
+            className="absolute top-1.5 right-1.5 p-1 bg-black/60 hover:bg-black/80 rounded-full opacity-0 group-hover/item:opacity-100 [@media(pointer:coarse)]:opacity-100 transition-opacity"
             title={t('editor.carousel.remove')}
         >
             <X size={12} className="text-white" />
@@ -118,6 +107,8 @@ const CarouselComponent: React.FC<NodeViewProps> = ({ node, extension, updateAtt
                     <NodeTouchMenu visible={selected} actions={nodeActions} />
                 )}
 
+                {/* Touch devices show the block's menu handle only while it is selected. */}
+                <MediaViewerProvider onClosed={() => { if (blockId) selectBlocks([blockId]) }}>
                 {showExpanded ? (
                     <>
                         <div className="grid grid-cols-3 gap-1 w-full rounded-lg overflow-hidden">
@@ -172,6 +163,12 @@ const CarouselComponent: React.FC<NodeViewProps> = ({ node, extension, updateAtt
                         })}
                     </div>
                 )}
+                {!showExpanded && items.slice(layout.visible).map((item, index) => (
+                    <MediaView key={`hidden-${index}`} item={item}>
+                        <span hidden />
+                    </MediaView>
+                ))}
+                </MediaViewerProvider>
 
                 {isEditable && extension.options?.workspaceId && (
                     <CarouselMediaPickerDialog

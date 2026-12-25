@@ -8,15 +8,22 @@ const toViewerItem = ({ item, element }: MediaEntry): ViewerItem => {
     return { ...item.current!, placeholderSrc: loaded ? img.currentSrc : undefined }
 }
 
+interface MediaViewerProviderProps {
+    children: ReactNode
+    onClosed?: () => void
+}
+
 /**
  * Full-screen viewer for the images, videos and audio wrapped in MediaView
  * below it. Browser back (or the phone's back gesture) closes the viewer
  * instead of leaving the page: opening it adds a history entry for the same
  * URL, and closing it any other way takes that entry back out.
  */
-const MediaViewerProvider = ({ children }: { children: ReactNode }) => {
+const MediaViewerProvider = ({ children, onClosed }: MediaViewerProviderProps) => {
     const entries = useRef(new Set<MediaEntry>())
     const openRef = useRef(false)
+    const onClosedRef = useRef(onClosed)
+    useEffect(() => { onClosedRef.current = onClosed })
     const [view, setView] = useState<{ items: ViewerItem[]; index: number } | null>(null)
 
     useEffect(() => {
@@ -24,6 +31,7 @@ const MediaViewerProvider = ({ children }: { children: ReactNode }) => {
             if (!openRef.current) return
             openRef.current = false
             setView(null)
+            onClosedRef.current?.()
         }
         window.addEventListener("popstate", handlePopState)
         return () => window.removeEventListener("popstate", handlePopState)
@@ -54,6 +62,7 @@ const MediaViewerProvider = ({ children }: { children: ReactNode }) => {
         openRef.current = false
         setView(null)
         history.back()
+        onClosedRef.current?.()
     }, [])
 
     return (
