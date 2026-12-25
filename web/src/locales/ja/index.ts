@@ -1235,6 +1235,17 @@ export default {
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"リンクに変換",
+    "embed":{
+        "editUrl": "URL を編集",
+        "placeholder": "{{site}} のリンクを貼り付け",
+        "submit": "埋め込む",
+        "cancel": "キャンセル",
+        "invalid": "埋め込める {{site}} のリンクではありません。",
+        "example": "例: {{url}}",
+        "unresolved": "この共有リンクを開けませんでした。もう一度試すか、ブラウザから完全な URL を貼り付けてください。",
+        "resolving": "リンクを開いています",
+        "loading": "{{site}} の投稿を読み込み中…"
+    },
     "CalendarNode":"カレンダーイベント",
     "LocationNode":"場所",
     "GoogleMapNode":"Google マップ",

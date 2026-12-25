@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { LoaderCircle } from "lucide-react"
 import { InstagramIcon } from "@/components/noteeditor/icons"
 import { instagramPostUrl } from "./instagramUrl"
@@ -18,6 +19,7 @@ const InstagramPost: React.FC<{ url: string }> = ({ url }) => {
 }
 
 const InstagramFrame: React.FC<{ postUrl: string }> = ({ postUrl }) => {
+  const { t } = useTranslation()
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(0)
 
@@ -41,7 +43,7 @@ const InstagramFrame: React.FC<{ postUrl: string }> = ({ postUrl }) => {
         <div className="flex items-center justify-center gap-2 py-12 rounded border border-black/10 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-muted-foreground">
           <InstagramIcon />
           <LoaderCircle size={16} className="animate-spin" />
-          <span className="text-sm">Loading Instagram post…</span>
+          <span className="text-sm">{t('editor.embed.loading', { site: t('editor.InstagramEmbed') })}</span>
         </div>
       )}
       <iframe

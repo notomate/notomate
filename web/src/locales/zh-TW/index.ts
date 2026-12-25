@@ -1236,6 +1236,17 @@ export default {
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"轉成連結",
+    "embed":{
+        "editUrl": "編輯網址",
+        "placeholder": "貼上 {{site}} 連結",
+        "submit": "嵌入",
+        "cancel": "取消",
+        "invalid": "這不是可嵌入的 {{site}} 連結。",
+        "example": "範例：{{url}}",
+        "unresolved": "無法開啟這個分享連結。請再試一次，或從瀏覽器貼上完整網址。",
+        "resolving": "正在開啟連結",
+        "loading": "正在載入 {{site}} 貼文…"
+    },
     "CalendarNode":"行事曆事件",
     "LocationNode":"位置",
     "GoogleMapNode":"Google 地圖",

@@ -1236,6 +1236,17 @@ export default {
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"转为链接",
+    "embed":{
+        "editUrl": "编辑网址",
+        "placeholder": "粘贴 {{site}} 链接",
+        "submit": "嵌入",
+        "cancel": "取消",
+        "invalid": "这不是可嵌入的 {{site}} 链接。",
+        "example": "示例：{{url}}",
+        "unresolved": "无法打开此分享链接。请重试，或从浏览器粘贴完整网址。",
+        "resolving": "正在打开链接",
+        "loading": "正在加载 {{site}} 帖子…"
+    },
     "CalendarNode":"日历事件",
     "LocationNode":"位置",
     "GoogleMapNode":"Google 地图",

@@ -1235,6 +1235,17 @@ export default {
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"링크로 전환",
+    "embed":{
+        "editUrl": "URL 편집",
+        "placeholder": "{{site}} 링크 붙여넣기",
+        "submit": "임베드",
+        "cancel": "취소",
+        "invalid": "임베드할 수 있는 {{site}} 링크가 아닙니다.",
+        "example": "예: {{url}}",
+        "unresolved": "이 공유 링크를 열 수 없습니다. 다시 시도하거나 브라우저에서 전체 URL을 붙여넣으세요.",
+        "resolving": "링크 여는 중",
+        "loading": "{{site}} 게시물 불러오는 중…"
+    },
     "CalendarNode":"캘린더 이벤트",
     "LocationNode":"위치",
     "GoogleMapNode":"Google 지도",

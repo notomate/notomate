@@ -72,6 +72,7 @@ const ThreadsRendererEmbed: React.FC<{ url: string }> = ({ url }) => {
     // DOM id. The Threads SDK stores the blockquote id on its iframe and removes
     // that element by id on every resize message; a shared id makes one instance
     // delete another instance's blockquote before it renders.
+    const { t } = useTranslation()
     const instanceId = useId().replace(/:/g, '')
 
     const renderEmbed = useCallback((): (() => void) | void => {
@@ -159,7 +160,7 @@ const ThreadsRendererEmbed: React.FC<{ url: string }> = ({ url }) => {
             {loading && (
                 <div className="flex items-center justify-center gap-2 py-12 max-w-[650px] rounded-2xl border border-black/10 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-muted-foreground">
                     <LoaderCircle size={16} className="animate-spin" />
-                    <span className="text-sm">Loading Threads post…</span>
+                    <span className="text-sm">{t('editor.embed.loading', { site: t('editor.ThreadsEmbed') })}</span>
                 </div>
             )}
             <div ref={containerRef} className={loading ? 'h-0 overflow-hidden' : ''} />

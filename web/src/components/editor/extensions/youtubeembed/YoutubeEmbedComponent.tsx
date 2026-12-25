@@ -1,10 +1,13 @@
 import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
 import { Youtube, Edit3 } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
+import { useTranslation } from "react-i18next"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
 import { extractYoutubeId } from "./youtubeUrl"
 
 const YoutubeEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos }) => {
+  const { t } = useTranslation()
+  const site = t('editor.YoutubeEmbed')
   const { url } = node.attrs
   const videoId = url ? extractYoutubeId(url) : null
   const isEditable = editor.isEditable
@@ -45,7 +48,7 @@ const YoutubeEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
 
 
   const nodeActions = [
-    { label: 'Edit URL', icon: <Edit3 size={14} />, onClick: () => { setInputValue(url); setIsEditing(true) } },
+    { label: t('editor.embed.editUrl'), icon: <Edit3 size={14} />, onClick: () => { setInputValue(url); setIsEditing(true) } },
   ]
 
   useDragMenu(getPos, () => nodeActions)
@@ -56,14 +59,14 @@ const YoutubeEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-muted-foreground">
             <Youtube size={18} />
-            <span className="text-sm font-medium">YouTube Embed</span>
+            <span className="text-sm font-medium">{site}</span>
           </div>
           <div className="flex gap-2">
             <input
               ref={inputRef}
               type="text"
-              className={`flex-1 px-3 py-2 text-sm rounded border ${error ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-neutral-600'} bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500`}
-              placeholder="Paste YouTube URL..."
+              className={`flex-1 min-w-0 px-3 py-2 text-sm rounded border ${error ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-neutral-600'} bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500`}
+              placeholder={t('editor.embed.placeholder', { site })}
               value={inputValue}
               onChange={e => { setInputValue(e.target.value); setError(false) }}
               onKeyDown={handleKeyDown}
@@ -73,18 +76,18 @@ const YoutubeEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
               onClick={handleSubmit}
               disabled={!inputValue.trim()}
             >
-              Embed
+              {t('editor.embed.submit')}
             </button>
             {url && (
               <button
                 className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-gray-300 transition-colors"
                 onClick={() => { setInputValue(url); setIsEditing(false); setError(false) }}
               >
-                Cancel
+                {t('editor.embed.cancel')}
               </button>
             )}
           </div>
-          {error && <p className="text-xs text-red-500 dark:text-red-400">Invalid YouTube URL</p>}
+          {error && <p className="text-xs text-red-500 dark:text-red-400">{t('editor.embed.invalid', { site })}</p>}
         </div>
       </NodeViewWrapper>
     )

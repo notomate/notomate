@@ -1160,6 +1160,17 @@ export default {
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"Turn into link",
+    "embed":{
+        "editUrl": "Edit URL",
+        "placeholder": "Paste a {{site}} link",
+        "submit": "Embed",
+        "cancel": "Cancel",
+        "invalid": "This is not a {{site}} link that can be embedded.",
+        "example": "Example: {{url}}",
+        "unresolved": "Couldn't open this share link. Try again, or paste the full URL from your browser.",
+        "resolving": "Opening link",
+        "loading": "Loading {{site}} post…"
+    },
     "CalendarNode":"Calendar Event",
     "LocationNode":"Location",
     "GoogleMapNode":"Google Map",

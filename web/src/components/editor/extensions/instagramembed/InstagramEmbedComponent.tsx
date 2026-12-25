@@ -1,6 +1,7 @@
 import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
 import { Edit3, LoaderCircle } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
+import { useTranslation } from "react-i18next"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
 import { InstagramIcon } from "@/components/noteeditor/icons"
 import { isShareLink, resolveShareLink } from "@/api/shareLink"
@@ -8,6 +9,8 @@ import InstagramPost from "./InstagramPost"
 import { instagramPostUrl } from "./instagramUrl"
 
 const InstagramEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos }) => {
+  const { t } = useTranslation()
+  const site = t('editor.InstagramEmbed')
   const { url } = node.attrs
   const isEditable = editor.isEditable
   const isTouchDevice = window.matchMedia("(pointer: coarse)").matches
@@ -73,7 +76,7 @@ const InstagramEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttribut
 
 
   const nodeActions = [
-    { label: 'Edit URL', icon: <Edit3 size={14} />, onClick: () => { setInputValue(url); setIsEditing(true) } },
+    { label: t('editor.embed.editUrl'), icon: <Edit3 size={14} />, onClick: () => { setInputValue(url); setIsEditing(true) } },
   ]
 
   useDragMenu(getPos, () => nodeActions)
@@ -84,14 +87,14 @@ const InstagramEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttribut
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-muted-foreground">
             <InstagramIcon />
-            <span className="text-sm font-medium">Instagram Embed</span>
+            <span className="text-sm font-medium">{site}</span>
           </div>
           <div className="flex gap-2">
             <input
               ref={inputRef}
               type="text"
-              className={`flex-1 px-3 py-2 text-sm rounded border ${error ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-neutral-600'} bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500`}
-              placeholder="Paste Instagram post URL..."
+              className={`flex-1 min-w-0 px-3 py-2 text-sm rounded border ${error ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-neutral-600'} bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500`}
+              placeholder={t('editor.embed.placeholder', { site })}
               value={inputValue}
               onChange={e => { setInputValue(e.target.value); cancelLookup() }}
               onKeyDown={handleKeyDown}
@@ -101,19 +104,19 @@ const InstagramEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttribut
               onClick={handleSubmit}
               disabled={!inputValue.trim() || resolving}
             >
-              {resolving ? <LoaderCircle size={16} className="animate-spin" aria-label="Resolving link" /> : 'Embed'}
+              {resolving ? <LoaderCircle size={16} className="animate-spin" aria-label={t('editor.embed.resolving')} /> : t('editor.embed.submit')}
             </button>
             {url && (
               <button
                 className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-gray-300 transition-colors"
                 onClick={() => { setInputValue(url); setIsEditing(false); cancelLookup() }}
               >
-                Cancel
+                {t('editor.embed.cancel')}
               </button>
             )}
           </div>
-          {error === 'invalid' && <p className="text-xs text-red-500 dark:text-red-400">Invalid Instagram URL (e.g. https://www.instagram.com/p/abc123/ or https://www.instagram.com/reel/abc123/)</p>}
-          {error === 'unresolved' && <p className="text-xs text-red-500 dark:text-red-400">Couldn't open this share link. Try again, or paste the full URL from your browser.</p>}
+          {error === 'invalid' && <p className="text-xs text-red-500 dark:text-red-400">{t('editor.embed.invalid', { site })} {t('editor.embed.example', { url: 'https://www.instagram.com/p/abc123/' })}</p>}
+          {error === 'unresolved' && <p className="text-xs text-red-500 dark:text-red-400">{t('editor.embed.unresolved')}</p>}
         </div>
       </NodeViewWrapper>
     )

@@ -1235,6 +1235,17 @@ export default {
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"Преобразовать в ссылку",
+    "embed":{
+        "editUrl": "Изменить URL",
+        "placeholder": "Вставьте ссылку {{site}}",
+        "submit": "Встроить",
+        "cancel": "Отмена",
+        "invalid": "Эту ссылку {{site}} нельзя встроить.",
+        "example": "Пример: {{url}}",
+        "unresolved": "Не удалось открыть эту ссылку. Повторите попытку или вставьте полный URL из браузера.",
+        "resolving": "Открытие ссылки",
+        "loading": "Загрузка публикации {{site}}…"
+    },
     "CalendarNode":"Событие календаря",
     "LocationNode":"Местоположение",
     "GoogleMapNode":"Карта Google",

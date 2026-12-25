@@ -1253,6 +1253,17 @@ export default {
     "InstagramEmbed":"إنستغرام",
     "TiktokEmbed":"تيك توك",
     "turnIntoLink":"تحويل إلى رابط",
+    "embed":{
+        "editUrl": "تعديل الرابط",
+        "placeholder": "الصق رابط {{site}}",
+        "submit": "تضمين",
+        "cancel": "إلغاء",
+        "invalid": "هذا ليس رابط {{site}} يمكن تضمينه.",
+        "example": "مثال: {{url}}",
+        "unresolved": "تعذّر فتح رابط المشاركة هذا. حاول مرة أخرى، أو الصق الرابط الكامل من المتصفح.",
+        "resolving": "جارٍ فتح الرابط",
+        "loading": "جارٍ تحميل منشور {{site}}…"
+    },
     "CalendarNode":"حدث التقويم",
     "LocationNode":"موقع",
     "GoogleMapNode":"خريطة Google",

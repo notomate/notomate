@@ -1241,6 +1241,17 @@ export default {
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"Transformar em link",
+    "embed":{
+        "editUrl": "Editar URL",
+        "placeholder": "Cole um link do {{site}}",
+        "submit": "Incorporar",
+        "cancel": "Cancelar",
+        "invalid": "Este não é um link do {{site}} que possa ser incorporado.",
+        "example": "Exemplo: {{url}}",
+        "unresolved": "Não foi possível abrir este link de compartilhamento. Tente novamente ou cole a URL completa do navegador.",
+        "resolving": "Abrindo link",
+        "loading": "Carregando publicação do {{site}}…"
+    },
     "CalendarNode":"Evento de Calendário",
     "LocationNode":"Localização",
     "GoogleMapNode":"Mapa do Google",
