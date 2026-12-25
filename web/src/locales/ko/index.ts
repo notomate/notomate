@@ -1234,6 +1234,7 @@ export default {
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
+    "turnIntoLink":"링크로 전환",
     "CalendarNode":"캘린더 이벤트",
     "LocationNode":"위치",
     "GoogleMapNode":"Google 지도",

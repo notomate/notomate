@@ -1240,6 +1240,7 @@ export default {
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
+    "turnIntoLink":"Convertir en enlace",
     "CalendarNode":"Evento de Calendario",
     "LocationNode":"Ubicación",
     "GoogleMapNode":"Mapa de Google",

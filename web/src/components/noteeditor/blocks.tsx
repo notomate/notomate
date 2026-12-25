@@ -6,6 +6,7 @@ import {
   Images,
   Kanban,
   LayoutGrid,
+  Link,
   ListOrdered,
   Map,
   MapPin,
@@ -113,6 +114,12 @@ export function noteBlocks(t: TFunction, { googleMapsEnabled }: NoteBlockOptions
   const advanced = group('advanced')
   const views = group('views')
   const maps = group('googleMaps')
+  const toLink = (link: NonNullable<Parameters<typeof nodeSpec>[2]['toLink']>['link']) => ({
+    label: t('editor.turnIntoLink'),
+    icon: icon(Link),
+    link,
+  })
+  const urlLink = toLink(({ url }) => ({ url }))
   const noMaps = () => !googleMapsEnabled()
 
   const view = (viewType: string, label: string, Icon: typeof Image, keywords: string) => ({
@@ -176,22 +183,27 @@ export function noteBlocks(t: TFunction, { googleMapsEnabled }: NoteBlockOptions
     // Embeds
     nodeSpec('youtubeEmbed', YoutubeEmbedComponent, {
       defaults: { url: null },
+      toLink: urlLink,
       menu: { label: t('editor.YoutubeEmbed'), icon: icon(Youtube), keywords: 'youtube video embed', group: embed },
     }),
     nodeSpec('threadsEmbed', ThreadsEmbedComponent, {
       defaults: { url: null },
+      toLink: urlLink,
       menu: { label: t('editor.ThreadsEmbed'), icon: <ThreadsIcon />, keywords: 'threads meta social embed', group: embed },
     }),
     nodeSpec('instagramEmbed', InstagramEmbedComponent, {
       defaults: { url: null },
+      toLink: urlLink,
       menu: { label: t('editor.InstagramEmbed'), icon: <InstagramIcon />, keywords: 'instagram ig reel social embed', group: embed },
     }),
     nodeSpec('tiktokEmbed', TiktokEmbedComponent, {
       defaults: { url: null },
+      toLink: urlLink,
       menu: { label: t('editor.TiktokEmbed'), icon: <TiktokIcon />, keywords: 'tiktok short video social embed', group: embed },
     }),
     nodeSpec('wikipediaNode', WikipediaNodeComponent, {
       defaults: { lang: '', query: '', article: null, fetchedAt: null },
+      toLink: toLink(({ article }) => ({ url: article?.url, text: article?.title })),
       menu: { label: t('editor.WikipediaNode'), icon: <WikipediaIcon />, keywords: 'wikipedia wiki encyclopedia article', group: embed },
     }),
 

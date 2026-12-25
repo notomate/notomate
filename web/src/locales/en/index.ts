@@ -1159,6 +1159,7 @@ export default {
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
     "TiktokEmbed":"TikTok",
+    "turnIntoLink":"Turn into link",
     "CalendarNode":"Calendar Event",
     "LocationNode":"Location",
     "GoogleMapNode":"Google Map",

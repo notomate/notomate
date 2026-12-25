@@ -392,6 +392,16 @@ describe('insertFragment', () => {
     expect(useEditor.getState().doc.blocks.a.html).toBe('link');
   });
 
+  it('replaces any block when asked, as one undo step', () => {
+    const old = createBlock('image');
+    setDocument(docOf([old, block('b')], [old.id, 'b']));
+    const link = createBlock('paragraph', 'link');
+    const [id] = insertFragment(old.id, { blocks: { [link.id]: link }, rootIds: [link.id] }, { replace: true });
+    expect(useEditor.getState().doc.rootIds).toEqual([id, 'b']);
+    undo();
+    expect(useEditor.getState().doc.rootIds).toEqual([old.id, 'b']);
+  });
+
   it('keeps the rest of the anchor text, and the selection when asked', () => {
     setDocument(docOf([block('a', 'see link')], ['a']));
     const [id] = insertFragment('a', embed(), { anchorHtml: 'see ', keepFocus: true });

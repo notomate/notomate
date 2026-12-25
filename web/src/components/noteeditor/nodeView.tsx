@@ -1,9 +1,14 @@
-import { createContext, useContext, useMemo, type ComponentType, type HTMLAttributes, type MouseEvent } from 'react'
+import { createContext, useContext, useMemo, type ComponentType, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Ellipsis } from 'lucide-react'
 import {
+  createBlock,
   deleteBlocks,
+  insertFragment,
   selectBlocks,
   setProps,
   setPropsQuietly,
+  textToHtml,
   useEditor,
   type Block,
   type BlockAction,
@@ -111,18 +116,70 @@ function actionsOf(block: Block): BlockAction[] {
 
 // ---------------------------------------------------------------- spec factory
 
+/** Block menu entry that turns an embed back into a paragraph with its link. */
+interface ToLink {
+  label: string
+  icon: ReactNode
+  /** The link of a block with these attributes; no entry is shown without a URL. */
+  link: (attrs: Attrs) => { url?: string | null; text?: string }
+}
+
+function toLinkAction(block: Block, { label, icon, link }: ToLink): BlockAction[] {
+  const { url, text } = link(block.props)
+  if (!url || !/^https?:\/\//i.test(url)) return []
+  return [{
+    id: 'to-link',
+    label,
+    icon,
+    onSelect: () => {
+      const href = textToHtml(url).replace(/"/g, '&quot;')
+      const p = createBlock('paragraph', `<a href="${href}">${textToHtml(text || url)}</a>`)
+      insertFragment(block.id, { blocks: { [p.id]: p }, rootIds: [p.id] }, { replace: true })
+    },
+  }]
+}
+
+/**
+ * Opens an embed's block sheet on touch screens. Most embeds are another site's frame,
+ * which takes every tap, so tapping the block cannot select it. A row of its own keeps
+ * the button off the frame's own.
+ */
+function TouchMenuButton({ id }: { id: string }) {
+  const { t } = useTranslation()
+  if (!window.matchMedia('(pointer: coarse)').matches) return null
+  return (
+    <div className="no-marquee flex justify-end">
+      <button
+        type="button"
+        className="px-3 py-1 rounded text-muted-foreground active:bg-gray-200 dark:active:bg-neutral-700"
+        aria-label={t('editor.ui.selectBlock', { defaultValue: 'Select block' })}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          ;(document.activeElement as HTMLElement | null)?.blur?.()
+          selectBlocks([id])
+          useEditor.setState({ blockMenu: { x: r.left, y: r.bottom } })
+        }}
+      >
+        <Ellipsis size={18} />
+      </button>
+    </div>
+  )
+}
+
 interface NodeSpecOptions {
   /** Attributes of a newly inserted node. */
   defaults: Record<string, unknown>
   menu?: BlockMenuEntry | readonly BlockMenuEntry[]
   /** Pasted HTML elements this node is created from. */
   parseHtml?: BlockSpec['parseHtml']
+  /** For embeds: offer going back to the link (and a menu button on touch screens). */
+  toLink?: ToLink
   /** False keeps the block when Backspace / Delete hits a block selection. */
   deletableByKey?: boolean
 }
 
 /** A notomate node as an editor block type. */
-export function nodeSpec(type: string, Component: ComponentType<NodeViewProps>, { defaults, menu, parseHtml, deletableByKey }: NodeSpecOptions): BlockSpec {
+export function nodeSpec(type: string, Component: ComponentType<NodeViewProps>, { defaults, menu, parseHtml, toLink, deletableByKey }: NodeSpecOptions): BlockSpec {
   function NodeBlock({ block }: BlockComponentProps) {
     const options = useContext(NodeOptionsContext)
     const selected = useEditor((s) => s.selection.ids.includes(block.id))
@@ -142,6 +199,7 @@ export function nodeSpec(type: string, Component: ComponentType<NodeViewProps>, 
     return (
       <BlockIdContext.Provider value={block.id}>
         <Component {...props} />
+        {toLink && <TouchMenuButton id={block.id} />}
       </BlockIdContext.Provider>
     )
   }
@@ -153,7 +211,7 @@ export function nodeSpec(type: string, Component: ComponentType<NodeViewProps>, 
     content: 'none' as const,
     turnInto: false,
     props: defaults,
-    actions: actionsOf,
+    actions: toLink ? (block) => [...actionsOf(block), ...toLinkAction(block, toLink)] : actionsOf,
     menu,
     parseHtml,
     deletableByKey,

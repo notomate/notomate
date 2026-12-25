@@ -1252,6 +1252,7 @@ export default {
     "ThreadsEmbed":"ثريدز",
     "InstagramEmbed":"إنستغرام",
     "TiktokEmbed":"تيك توك",
+    "turnIntoLink":"تحويل إلى رابط",
     "CalendarNode":"حدث التقويم",
     "LocationNode":"موقع",
     "GoogleMapNode":"خريطة Google",

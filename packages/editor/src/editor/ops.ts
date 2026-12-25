@@ -280,6 +280,8 @@ export function insertFragment(
   frag: Fragment,
   opts: {
     select?: boolean;
+    /** Put the fragment in place of the `afterId` block, whatever it holds. */
+    replace?: boolean;
     /** New text for the `afterId` block, changed in the same undo step. */
     anchorHtml?: string;
     /** Leave the caret and block selection where they are. */
@@ -292,7 +294,9 @@ export function insertFragment(
   if (!ids.length) return [];
   const target = afterId ? d0.blocks[afterId] : undefined;
   const replace =
-    target?.type === 'paragraph' && !(opts.anchorHtml ?? target.html) && !target.children.length ? target.id : null;
+    target && (opts.replace || (target.type === 'paragraph' && !(opts.anchorHtml ?? target.html) && !target.children.length))
+      ? target.id
+      : null;
   const lastId = ids[ids.length - 1];
   const lastIsText = isTextBlock(into[lastId]);
   commit((d) => {
