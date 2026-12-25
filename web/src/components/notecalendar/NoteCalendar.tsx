@@ -1,7 +1,6 @@
 import { useMemo } from "react"
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import type { NoteData } from "@/api/note"
 import type { SearchNote } from "@/api/search"
 import { cn } from "@/lib/utils"
 import NoteTimeGrid from "./NoteTimeGrid"
@@ -27,7 +26,6 @@ interface NoteCalendarProps {
     onShowNoteDatesChange: (show: boolean) => void
     selectedDay: string | null
     onSelectDay: (day: string | null) => void
-    getLinkTo: (note: NoteData) => string
     loading?: boolean
 }
 
@@ -35,7 +33,7 @@ interface NoteCalendarProps {
  * The notes' calendar blocks and, optionally, creation dates by month, week or
  * day; clicking a day of a month or week narrows the note list to it.
  */
-const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteDates, onShowNoteDatesChange, selectedDay, onSelectDay, getLinkTo, loading }: NoteCalendarProps) => {
+const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteDates, onShowNoteDatesChange, selectedDay, onSelectDay, loading }: NoteCalendarProps) => {
     const { t, i18n } = useTranslation()
     const days = useMemo(() => visibleDays(mode, date), [mode, date])
     const today = dayKey(new Date())
@@ -113,7 +111,6 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, showNoteD
                 <NoteTimeGrid
                     days={days}
                     byDay={byDay}
-                    getLinkTo={getLinkTo}
                     selectedDay={selectedDay}
                     onSelectDay={mode === "week" ? onSelectDay : undefined}
                 />

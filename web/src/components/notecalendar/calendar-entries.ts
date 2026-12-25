@@ -30,13 +30,6 @@ export function entriesByDay(notes: SearchNote[], showNoteDates: boolean, untitl
     return map
 }
 
-export const entryClass = (entry: CalendarEntry) => cn(
-    "truncate rounded px-1 text-[11px] leading-4",
-    entry.byNoteDate
-        ? "bg-neutral-200 text-gray-700 dark:bg-neutral-700 dark:text-gray-200"
-        : "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200",
-)
-
 export const dotClass = (entry: CalendarEntry) => cn(
     "shrink-0 w-1.5 h-1.5 lg:w-2 lg:h-2 rounded-full",
     entry.byNoteDate ? "bg-neutral-400 dark:bg-neutral-500" : "bg-blue-500 dark:bg-blue-400",

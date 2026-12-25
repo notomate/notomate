@@ -135,7 +135,6 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
                     onShowNoteDatesChange={changeShowNoteDates}
                     selectedDay={selectedDay}
                     onSelectDay={setSelectedDay}
-                    getLinkTo={getLinkTo}
                     loading={isFetching}
                 />
                 {/* Beside the calendar the list is as tall as it and scrolls on its own;
