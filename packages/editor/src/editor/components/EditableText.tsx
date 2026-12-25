@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ClipboardEvent, type DragEvent, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, type FormEvent } from 'react';
 import { clearSelection, commit, setFocusedId, useEditor } from '../model/store';
 import { createBlock, w } from '../model/tree';
 import { onTextKeyDown } from '../keyboard/textKeys';
@@ -11,7 +11,7 @@ import { insertFragment, insertBlockAfter, setHtml } from '../ops';
 import { fragmentFromHtml, fragmentFromText, readFragment, readInline } from '../clipboard';
 import { contentOf, getSpec, hasBlock } from '../blocks/registry';
 import { closeTrigger, updateTrigger } from '../triggers';
-import { runTransfer, type TransferContext } from '../plugins';
+import { runTransfer } from '../plugins';
 
 interface Props {
   id: string;
@@ -82,32 +82,16 @@ function readImage(file: File): Promise<string> {
   });
 }
 
-/** Hand a paste / drop to plugins; when one takes it, the browser default is cancelled. */
-function runTransferEvent(
-  kind: 'onPaste' | 'onDrop',
-  e: ClipboardEvent<HTMLElement> | DragEvent<HTMLElement>,
-  ctx: TransferContext,
-): boolean {
-  const data = 'clipboardData' in e ? e.clipboardData : e.dataTransfer;
-  if (!data || !runTransfer(kind, data, ctx)) return false;
-  e.preventDefault();
-  return true;
-}
-
-function handlePaste(e: ClipboardEvent<HTMLElement>, id: string, plain: boolean) {
-  const cd = e.clipboardData;
-  const el = e.currentTarget;
+/** Paste into the block being edited, at the caret (`el` is its focused text). */
+export function pasteInto(el: HTMLElement, id: string, plain: boolean, cd: DataTransfer) {
   const frag = readFragment(cd);
   if (frag && !plain) {
-    e.preventDefault();
     insertFragment(id, frag);
     return;
   }
-  const ctx: TransferContext = { blockId: id, plain };
-  if (runTransferEvent('onPaste', e, ctx)) return;
+  if (runTransfer('onPaste', cd, { blockId: id, plain })) return;
   const image = Array.from(cd.files).find((f) => f.type.startsWith('image/'));
   if (image && !plain && hasBlock('image')) {
-    e.preventDefault();
     void readImage(image).then((src) => {
       const img = createBlock('image', '', { src, width: 100 });
       insertFragment(id, { blocks: { [img.id]: img }, rootIds: [img.id] });
@@ -115,7 +99,6 @@ function handlePaste(e: ClipboardEvent<HTMLElement>, id: string, plain: boolean)
     return;
   }
   const text = cd.getData('text/plain');
-  e.preventDefault();
   if (plain) {
     // insertText would wrap each line in a <div>.
     if (/[\r\n]/.test(text)) document.execCommand('insertHTML', false, textToHtml(text.replace(/\r\n?/g, '\n')));
@@ -186,7 +169,10 @@ export function EditableText({ id, html, className = '', placeholder, alwaysPlac
         handleInput(e.currentTarget, id, (e.nativeEvent as InputEvent).data ?? null)
       }
       onKeyDown={(e) => onTextKeyDown(e, id)}
-      onPaste={(e) => handlePaste(e, id, !!plain)}
+      onPaste={(e) => {
+        e.preventDefault();
+        pasteInto(e.currentTarget, id, !!plain, e.clipboardData);
+      }}
       onFocus={() => {
         clearSelection();
         setFocusedId(id);
@@ -215,7 +201,8 @@ export function EditableText({ id, html, className = '', placeholder, alwaysPlac
       }}
       onDrop={(e) => {
         // Never let the browser insert raw dropped HTML; plugins may upload dropped files.
-        if (!runTransferEvent('onDrop', e, { blockId: id, plain: !!plain })) e.preventDefault();
+        e.preventDefault();
+        runTransfer('onDrop', e.dataTransfer, { blockId: id, plain: !!plain });
       }}
     />
   );

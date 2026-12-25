@@ -1176,6 +1176,8 @@ export default {
       editTools: "編集ツール",
       insertBlock: "ブロックを挿入",
       selectBlock: "ブロックを選択",
+      paste: "貼り付け",
+      pasteBlocked: "クリップボードへのアクセスがブロックされています。ブラウザの設定で許可してください。",
       undo: "元に戻す",
       redo: "やり直す",
       done: "完了",

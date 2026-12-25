@@ -1182,6 +1182,8 @@ export default {
       editTools: "Bearbeitungswerkzeuge",
       insertBlock: "Block einfügen",
       selectBlock: "Block auswählen",
+      paste: "Einfügen",
+      pasteBlocked: "Der Zugriff auf die Zwischenablage ist blockiert. Erlaube ihn in den Browsereinstellungen.",
       undo: "Rückgängig",
       redo: "Wiederholen",
       done: "Fertig",

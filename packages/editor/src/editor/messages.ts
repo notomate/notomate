@@ -56,6 +56,8 @@ export const defaultMessages = {
   editTools: 'Editing tools',
   insertBlock: 'Insert block',
   selectBlock: 'Select block',
+  paste: 'Paste',
+  pasteBlocked: 'Clipboard access is blocked. Allow it in your browser settings.',
   undo: 'Undo',
   redo: 'Redo',
   done: 'Done',

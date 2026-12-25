@@ -1177,6 +1177,8 @@ export default {
       editTools: "编辑工具",
       insertBlock: "插入区块",
       selectBlock: "选择区块",
+      paste: "粘贴",
+      pasteBlocked: "剪贴板访问已被阻止，请在浏览器设置中允许。",
       undo: "撤销",
       redo: "重做",
       done: "完成",

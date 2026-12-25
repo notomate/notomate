@@ -1182,6 +1182,8 @@ export default {
       editTools: "Herramientas de edición",
       insertBlock: "Insertar bloque",
       selectBlock: "Seleccionar bloque",
+      paste: "Pegar",
+      pasteBlocked: "El acceso al portapapeles está bloqueado. Permítelo en los ajustes del navegador.",
       undo: "Deshacer",
       redo: "Rehacer",
       done: "Listo",

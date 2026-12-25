@@ -1182,6 +1182,8 @@ export default {
       editTools: "Ferramentas de edição",
       insertBlock: "Inserir bloco",
       selectBlock: "Selecionar bloco",
+      paste: "Colar",
+      pasteBlocked: "O acesso à área de transferência está bloqueado. Permita-o nas configurações do navegador.",
       undo: "Desfazer",
       redo: "Refazer",
       done: "Concluído",

@@ -1177,6 +1177,8 @@ export default {
       editTools: "編輯工具",
       insertBlock: "插入區塊",
       selectBlock: "選取區塊",
+      paste: "貼上",
+      pasteBlocked: "剪貼簿存取已被封鎖，請在瀏覽器設定中允許。",
       undo: "復原",
       redo: "重做",
       done: "完成",

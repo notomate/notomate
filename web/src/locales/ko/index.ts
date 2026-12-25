@@ -1176,6 +1176,8 @@ export default {
       editTools: "편집 도구",
       insertBlock: "블록 삽입",
       selectBlock: "블록 선택",
+      paste: "붙여넣기",
+      pasteBlocked: "클립보드 접근이 차단되어 있습니다. 브라우저 설정에서 허용하세요.",
       undo: "실행 취소",
       redo: "다시 실행",
       done: "완료",

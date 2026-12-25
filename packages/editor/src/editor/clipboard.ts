@@ -102,6 +102,30 @@ export function readFragment(data: DataTransfer): Fragment | null {
   }
 }
 
+/**
+ * Read the clipboard outside a paste event, in the form a paste event carries it. Must be
+ * called from a tap; the browser may ask first, and rejects when the user says no.
+ */
+export async function readClipboard(): Promise<DataTransfer> {
+  // Chrome otherwise rewrites the HTML, unlike what a normal paste gives. Others ignore this.
+  const read = navigator.clipboard.read as (options?: { unsanitized: string[] }) => Promise<ClipboardItems>;
+  const items = await read.call(navigator.clipboard, { unsanitized: ['text/html'] });
+  const data = new DataTransfer();
+  for (const item of items) {
+    for (const type of item.types) {
+      if (type.startsWith('image/')) {
+        const ext = type.slice('image/'.length).split('+')[0];
+        data.items.add(new File([await item.getType(type)], `image.${ext}`, { type }));
+      } else if (type.startsWith('text/') && !data.getData(type)) {
+        data.setData(type, await (await item.getType(type)).text());
+      }
+    }
+  }
+  // A link shared from another app may come without a text version.
+  if (!data.getData('text/plain')) data.setData('text/plain', data.getData('text/uri-list'));
+  return data;
+}
+
 /** Turn multi-line plain text into blocks, honouring simple Markdown and indentation. */
 export function fragmentFromText(text: string): Fragment {
   const blocks: Record<string, Block> = {};

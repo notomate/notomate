@@ -3,9 +3,12 @@ import { commit, redo, selectBlocks, undo, useEditor, type SlashState } from '..
 import { w } from '../model/tree';
 import { applySlash, filterCommands } from '../commands';
 import { indentBlocks, outdentBlocks } from '../ops';
-import { getSelectionOffsets } from '../inline/caret';
+import { focusEditable, getSelectionOffsets, selectRange } from '../inline/caret';
 import { deleteTextRange } from '../inline/splitHtml';
+import { contentOf } from '../blocks/registry';
+import { readClipboard } from '../clipboard';
 import { msg } from '../messages';
+import { pasteInto } from './EditableText';
 import { Icon, TypeGlyph, type IconName } from './icons';
 import { anchorRect } from './SlashMenu';
 
@@ -61,11 +64,43 @@ function cancelSlash({ blockId, from, query }: SlashState) {
   }, { focus: { id: blockId, at: from } });
 }
 
+/** Browsers offer clipboard reading only on HTTPS and localhost. */
+const canPaste = () => !!navigator.clipboard?.read;
+
+/** Paste at the caret, like the system's own Paste. False when the browser blocks reading. */
+async function pasteFromClipboard(id: string): Promise<boolean> {
+  const before = focusedEditable();
+  const caret = before && getSelectionOffsets(before);
+  let data: DataTransfer;
+  try {
+    data = await readClipboard();
+  } catch (err) {
+    console.warn('[editor] Clipboard not read', err);
+    // Dismissing the browser's prompt also lands here; only a standing block needs a message.
+    const permission = await navigator.permissions
+      ?.query({ name: 'clipboard-read' as PermissionName })
+      .catch(() => null);
+    return permission?.state !== 'denied';
+  }
+  if (!data.types.length) return true;
+  const block = useEditor.getState().doc.blocks[id];
+  const el = document.querySelector<HTMLElement>(`[data-editable-id="${id}"]`);
+  if (!block || !el) return true;
+  if (document.activeElement !== el) {
+    // The browser's prompt took the focus.
+    focusEditable(el);
+    if (caret) selectRange(el, caret.start, caret.end);
+  }
+  pasteInto(el, id, contentOf(block.type) === 'plain', data);
+  return true;
+}
+
 /** Keyboard accessory bar for touch devices, pinned above the on-screen keyboard. */
 export function MobileToolbar() {
   const focusedId = useEditor((s) => s.focusedId);
   const slash = useEditor((s) => s.slash);
   const [bottom, setBottom] = useState(0);
+  const [pasteBlocked, setPasteBlocked] = useState(false);
 
   useEffect(() => {
     const vv = window.visualViewport;
@@ -79,6 +114,8 @@ export function MobileToolbar() {
       vv.removeEventListener('scroll', place);
     };
   }, []);
+
+  useEffect(() => setPasteBlocked(false), [focusedId]);
 
   if (!focusedId) return null;
   const at = () => {
@@ -100,6 +137,11 @@ export function MobileToolbar() {
       aria-label={msg().editTools}
     >
       {slash && <BlockStrip slash={slash} />}
+      {pasteBlocked && !slash && (
+        <div className="paste-blocked" role="status">
+          {msg().pasteBlocked}
+        </div>
+      )}
       <div className="tool-row">
         {btn(msg().insertBlock, 'plus', () => {
           if (slash) return cancelSlash(slash);
@@ -108,6 +150,11 @@ export function MobileToolbar() {
           if (before && !/\s/.test(before)) document.execCommand('insertText', false, ' ');
           document.execCommand('insertText', false, '/');
         })}
+        {canPaste() &&
+          btn(msg().paste, 'paste', () => {
+            setPasteBlocked(false);
+            void pasteFromClipboard(focusedId).then((ok) => setPasteBlocked(!ok));
+          })}
         {btn(msg().indent, 'indent', () => indentBlocks([focusedId], { id: focusedId, at: at() }))}
         {btn(msg().outdent, 'outdent', () => outdentBlocks([focusedId], { id: focusedId, at: at() }))}
         {btn(msg().selectBlock, 'select', () => {

@@ -152,6 +152,45 @@ describe('mobile toolbar', () => {
     expect(useEditor.getState().doc.blocks.a).toMatchObject({ type: 'quote', html: '' });
     expect(el.querySelector('.block-strip')).toBeNull();
   });
+
+  it('pastes the clipboard into the focused block through the paste plugins', async () => {
+    const fine = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...fine(q), matches: q.includes('coarse') })) as never;
+    // jsdom has neither of these.
+    class Transfer {
+      private data = new Map<string, string>();
+      get types() {
+        return [...this.data.keys()];
+      }
+      getData = (type: string) => this.data.get(type) ?? '';
+      setData = (type: string, value: string) => void this.data.set(type, value);
+    }
+    vi.stubGlobal('DataTransfer', Transfer);
+    const item = { types: ['text/plain'], getType: async () => ({ text: async () => 'copied' }) };
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => [item] } });
+    cleanup.push(() => {
+      window.matchMedia = fine;
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'clipboard');
+    });
+    const onPaste = vi.fn((_data: DataTransfer, _ctx: { blockId: string; plain: boolean }) => true);
+    const el = mount({ blocks: allBlocks, plugins: [{ name: 'p', onPaste }], defaultDoc: docOf([block('a')], ['a']) });
+    act(() => useEditor.setState({ focusedId: 'a' }));
+    await act(async () => el.querySelector<HTMLElement>('.mobile-toolbar [aria-label=Paste]')!.click());
+    await vi.waitFor(() => expect(onPaste).toHaveBeenCalledOnce());
+    expect(onPaste.mock.calls[0][0].getData('text/plain')).toBe('copied');
+    expect(onPaste.mock.calls[0][1]).toEqual({ blockId: 'a', plain: false });
+  });
+
+  it('has no paste button where the browser cannot read the clipboard', () => {
+    const fine = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...fine(q), matches: q.includes('coarse') })) as never;
+    cleanup.push(() => (window.matchMedia = fine));
+    const el = mount({ blocks: allBlocks, defaultDoc: docOf([block('a')], ['a']) });
+    act(() => useEditor.setState({ focusedId: 'a' }));
+    expect(el.querySelector('.mobile-toolbar [aria-label=Undo]')).not.toBeNull();
+    expect(el.querySelector('.mobile-toolbar [aria-label=Paste]')).toBeNull();
+  });
 });
 
 describe('inline triggers (A3)', () => {

@@ -1045,6 +1045,13 @@ body.ne-is-dragging * {
   padding: 0 4px;
 }
 
+.ne-root .mobile-toolbar .paste-blocked {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
 .ne-root .mobile-toolbar .block-strip {
   display: flex;
   align-items: center;
@@ -1097,6 +1104,12 @@ body.ne-is-dragging * {
   border: 0;
   background: none;
   color: var(--text);
+}
+
+/* Narrow phones: share the width, so the last button stays on screen. */
+.ne-root .mobile-toolbar .tool-row button {
+  flex: 0 1 44px;
+  min-width: 0;
 }
 
 .ne-root .mobile-toolbar .block-strip button.active {

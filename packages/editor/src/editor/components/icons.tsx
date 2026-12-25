@@ -30,6 +30,13 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M8 10h4M8 13h3" />
     </>
   ),
+  paste: (
+    <>
+      <path d="M7 4H5.5A1.5 1.5 0 0 0 4 5.5v10A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 14.5 4H13" />
+      <rect x="7" y="2.5" width="6" height="3" rx="1" />
+      <path d="M10 8.5v5.5M7.5 11.5 10 14l2.5-2.5" />
+    </>
+  ),
   moveUp: (
     <>
       <path d="M10 16V4" />

@@ -1182,6 +1182,8 @@ export default {
       editTools: "Strumenti di modifica",
       insertBlock: "Inserisci blocco",
       selectBlock: "Seleziona blocco",
+      paste: "Incolla",
+      pasteBlocked: "L'accesso agli appunti è bloccato. Consentilo nelle impostazioni del browser.",
       undo: "Annulla",
       redo: "Ripeti",
       done: "Fatto",

@@ -1182,6 +1182,8 @@ export default {
       editTools: "Outils d'édition",
       insertBlock: "Insérer un bloc",
       selectBlock: "Sélectionner le bloc",
+      paste: "Coller",
+      pasteBlocked: "L'accès au presse-papiers est bloqué. Autorisez-le dans les réglages du navigateur.",
       undo: "Annuler",
       redo: "Rétablir",
       done: "Terminé",

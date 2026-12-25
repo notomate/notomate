@@ -1194,6 +1194,8 @@ export default {
       editTools: "أدوات التحرير",
       insertBlock: "إدراج كتلة",
       selectBlock: "تحديد الكتلة",
+      paste: "لصق",
+      pasteBlocked: "الوصول إلى الحافظة محظور. اسمح به في إعدادات المتصفح.",
       undo: "تراجع",
       redo: "إعادة",
       done: "تم",
