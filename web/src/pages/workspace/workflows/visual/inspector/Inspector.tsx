@@ -44,7 +44,7 @@ export default function Inspector({ serverErrors, onShowLine }: Props) {
             </header>
             <div className="grid grid-cols-4 gap-2 px-4 py-3 border-b dark:border-neutral-700">
                 {stats.map(s => (
-                    <div key={s.label} className={cn("flex flex-col items-center rounded-md py-1.5 bg-neutral-50 dark:bg-neutral-900", s.error && "text-red-500")}>
+                    <div key={s.label} className={cn("flex flex-col items-center rounded-md py-1.5 bg-neutral-50 dark:bg-neutral-900", s.error && "text-red-500 dark:text-red-400")}>
                         <strong className="text-lg leading-tight">{s.value}</strong>
                         <span className="text-[11px] text-muted-foreground">{s.label}</span>
                     </div>
@@ -55,7 +55,7 @@ export default function Inspector({ serverErrors, onShowLine }: Props) {
                 <Section title={t("pages.workflows.visual.serverErrors")}>
                     <ul className="list-none flex flex-col gap-1">
                         {serverErrors.map((e, k) => (
-                            <li key={k} className="text-xs text-red-500">
+                            <li key={k} className="text-xs text-red-500 dark:text-red-400">
                                 {e.line > 0
                                     ? <button type="button" className="text-left hover:underline" onClick={() => onShowLine(e.line)}>L{e.line}: {e.message}</button>
                                     : e.message}
@@ -73,7 +73,7 @@ export default function Inspector({ serverErrors, onShowLine }: Props) {
                         {issues.map((i, k) => (
                             <li key={k}>
                                 <button type="button"
-                                    className={cn("text-left text-xs hover:underline", i.level === "error" ? "text-red-500" : "text-amber-600 dark:text-amber-400")}
+                                    className={cn("text-left text-xs hover:underline", i.level === "error" ? "text-red-500 dark:text-red-400" : "text-amber-600 dark:text-amber-400")}
                                     onClick={() => select(i.jobId ? { kind: "job", id: i.jobId } : { kind: "trigger" })}>
                                     {issueText(i)}
                                 </button>

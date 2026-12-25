@@ -201,7 +201,7 @@ const SourceRow = ({ source, count, canManage, workspaceId }: { source: ActionSo
                         </button>
                         <button type="button" disabled={busy} aria-label={t("actions.delete")}
                             onClick={() => { if (confirm(t("pages.workflows.marketplace.removeConfirm"))) deleteMutation.mutate() }}
-                            className="px-2 py-1 flex items-center text-xs rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50">
+                            className="px-2 py-1 flex items-center text-xs rounded text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50">
                             <Trash2 size={13} />
                         </button>
                     </div>
@@ -212,7 +212,7 @@ const SourceRow = ({ source, count, canManage, workspaceId }: { source: ActionSo
                 {source.last_synced_at && <span>{t("pages.workflows.marketplace.lastSynced", { time: new Date(source.last_synced_at).toLocaleString() })}</span>}
             </div>
             {source.last_error && (
-                <pre className={cn("text-xs whitespace-pre-wrap break-words font-sans", source.status === "error" ? "text-red-500" : "text-amber-600 dark:text-amber-400")}>{source.last_error}</pre>
+                <pre className={cn("text-xs whitespace-pre-wrap break-words font-sans", source.status === "error" ? "text-red-500 dark:text-red-400" : "text-amber-600 dark:text-amber-400")}>{source.last_error}</pre>
             )}
         </li>
     )

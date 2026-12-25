@@ -44,16 +44,29 @@
   --foreground: theme('colors.neutral.200');
   --muted-foreground: theme('colors.neutral.300');
   --heading: theme('colors.neutral.100');
-  --disabled: theme('colors.neutral.600');
-  --placeholder: #ffffff47;
-  --icon: #ffffff8c;
-  --icon-hover-bg: #ffffff0f;
+  --disabled: theme('colors.neutral.500');
+  --placeholder: #ffffff80;
+  --icon: #ffffffa6;
+  --icon-hover-bg: #ffffff1a;
   --primary-foreground: theme('colors.neutral.900');
-  --primary: var(--primary-500);
+  --primary: var(--primary-400);
   --primary-hover: var(--primary-300);
   --primary-active: var(--primary-200);
-  --primary-light: var(--primary-800);
-  --primary-lighter: var(--primary-900);
+  --primary-light: color-mix(in srgb, var(--primary) 22%, theme('colors.neutral.900'));
+  --primary-lighter: color-mix(in srgb, var(--primary) 14%, theme('colors.neutral.900'));
+}
+
+/* Lift only brand colors too dark to read on dark surfaces; bright ones keep their own tone. */
+@supports (color: oklch(from red max(l, 0.7) c h)) {
+  .dark {
+    --primary: oklch(from var(--primary-600) max(l, 0.7) c h);
+  }
+}
+
+/* Native checkboxes, date pickers and selects. Not set on the root: it would give
+   embedded iframes an opaque background. */
+.dark :is(input, select, textarea) {
+  color-scheme: dark;
 }
 
 @layer base {
@@ -326,10 +339,10 @@ li > p {
   --c-orange: rgb(199, 125, 72);
   --c-yellow: rgb(202, 152, 73);
   --c-green: rgb(82, 158, 114);
-  --c-blue: rgb(94, 135, 201);
-  --c-purple: rgb(157, 104, 211);
-  --c-pink: rgb(209, 87, 150);
-  --c-red: rgb(223, 84, 82);
+  --c-blue: rgb(112, 155, 219);
+  --c-purple: rgb(178, 132, 226);
+  --c-pink: rgb(224, 114, 170);
+  --c-red: rgb(235, 110, 106);
   --b-gray: rgb(47, 47, 47);
   --b-brown: rgb(74, 50, 40);
   --b-orange: rgb(92, 59, 35);

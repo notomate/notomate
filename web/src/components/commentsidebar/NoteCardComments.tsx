@@ -166,7 +166,7 @@ const NoteCardComments: FC<NoteCardCommentsProps> = ({ workspaceId, noteId, comm
                     {t("actions.edit")}
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
-                    className="flex items-center gap-2 px-2 py-1.5 text-xs rounded cursor-pointer outline-none text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    className="flex items-center gap-2 px-2 py-1.5 text-xs rounded cursor-pointer outline-none text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                     onSelect={() => handleDelete(comment)}
                   >
                     <Trash2 size={12} />

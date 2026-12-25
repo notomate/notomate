@@ -183,7 +183,7 @@ export const GoogleMapSnapshot = ({ title, markers, workspaceId, embedded, hideL
                         <li key={m.id}>
                           <button
                             type="button"
-                            className="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-neutral-800 border-b last:border-b-0 dark:border-neutral-800"
+                            className="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-neutral-800 border-b last:border-b-0 dark:border-neutral-700"
                             onClick={() => selectMarker(m, true)}
                           >
                             <MarkerIcon label={String(i + 1)} color={m.color} imageUrl={placeThumbnailUrl(workspaceId, m.details)} size={20} imageSize={40} />

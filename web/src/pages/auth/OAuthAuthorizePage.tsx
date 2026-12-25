@@ -94,7 +94,7 @@ const OAuthAuthorize: React.FC = () => {
                             {t('pages.oauth.redirectNotice', { host: info.data.redirect_host, interpolation: { escapeValue: false } })}
                         </p>
 
-                        {decide.isError && <p className="text-sm text-red-500">{t('pages.oauth.invalidRequest')}</p>}
+                        {decide.isError && <p className="text-sm text-red-500 dark:text-red-400">{t('pages.oauth.invalidRequest')}</p>}
 
                         <div className="flex gap-2">
                             <Button className="flex-1" disabled={decide.isPending} onClick={() => decide.mutate(true)}>

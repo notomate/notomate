@@ -36,7 +36,7 @@ export const UploadTaskRow: FC<{ task: UploadTask }> = ({ task }) => {
     <div className="py-2">
       <div className="flex items-center gap-2">
         {task.status === "done" && <CheckCircle2 size={14} className="shrink-0 text-green-500" />}
-        {task.status === "error" && <XCircle size={14} className="shrink-0 text-red-500" />}
+        {task.status === "error" && <XCircle size={14} className="shrink-0 text-red-500 dark:text-red-400" />}
         <span className="flex-1 min-w-0 truncate text-sm" title={task.name}>{task.name}</span>
         {task.status === "uploading" && (
           <button type="button" className={iconButton} onClick={() => pause(task.id)} aria-label={t("uploads.pause")} title={t("uploads.pause")}>
@@ -69,7 +69,7 @@ export const UploadTaskRow: FC<{ task: UploadTask }> = ({ task }) => {
       )}
       <div className="mt-1 flex justify-between text-xs text-muted-foreground tabular-nums">
         <span>{formatBytes(task.bytesUploaded)} / {formatBytes(task.size)}</span>
-        <span className={task.status === "error" ? "text-red-500" : undefined} title={task.error}>{status}</span>
+        <span className={task.status === "error" ? "text-red-500 dark:text-red-400" : undefined} title={task.error}>{status}</span>
       </div>
     </div>
   )

@@ -101,7 +101,7 @@ const WhiteboardToolbar = ({ currentTool, setCurrentTool, shapeTool, objectTool,
                 >
                     {e.icon}
                     {num && (
-                        <span className={`pointer-events-none absolute bottom-[3px] right-[4px] hidden text-[9px] leading-none sm:block ${active ? 'text-primary-foreground/70' : 'text-neutral-400 dark:text-neutral-500'}`}>
+                        <span className={`pointer-events-none absolute bottom-[3px] right-[4px] hidden text-[9px] leading-none sm:block ${active ? 'text-primary-foreground/70' : 'text-neutral-400'}`}>
                             {num}
                         </span>
                     )}

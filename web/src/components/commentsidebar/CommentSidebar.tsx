@@ -255,7 +255,7 @@ const CommentSidebar: FC<CommentSidebarProps> = ({ workspaceId, noteId, open, on
                     {t("actions.edit")}
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
-                    className="flex items-center gap-2 px-2 py-1.5 text-xs rounded cursor-pointer outline-none text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    className="flex items-center gap-2 px-2 py-1.5 text-xs rounded cursor-pointer outline-none text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                     onSelect={() => handleDelete(comment)}
                   >
                     <Trash2 size={12} />
@@ -384,7 +384,7 @@ const CommentSidebar: FC<CommentSidebarProps> = ({ workspaceId, noteId, open, on
             <div
               key={anchor.thread_id}
               ref={el => { threadRefs.current[anchor.thread_id] = el }}
-              className={`p-4 border-b dark:border-neutral-700 transition-colors ${highlightedThreadId === anchor.thread_id ? "bg-primary-lighter dark:bg-primary-light/20" : ""}`}
+              className={`p-4 border-b dark:border-neutral-700 transition-colors ${highlightedThreadId === anchor.thread_id ? "bg-primary-lighter" : ""}`}
             >
               {anchor.quoted_text && (
                 <blockquote className={`text-xs italic border-l-2 pl-2 mb-3 line-clamp-3 ${isOrphaned ? "text-muted-foreground border-gray-300 dark:text-muted-foreground dark:border-neutral-600" : "text-muted-foreground border-primary/40"}`}>

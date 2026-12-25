@@ -10,7 +10,7 @@ interface SelectionHintProps {
     compact?: boolean;
 }
 
-const Sep = () => <span className="text-neutral-300 dark:text-neutral-600">|</span>;
+const Sep = () => <span className="text-neutral-300 dark:text-neutral-500">|</span>;
 
 /** Bottom-right strip: how many objects are selected, how to delete them, group / ungroup. */
 const SelectionHint = ({ count, canGroup, canUngroup, onGroup, onUngroup, compact = false }: SelectionHintProps) => {

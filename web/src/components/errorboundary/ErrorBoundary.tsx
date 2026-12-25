@@ -60,7 +60,7 @@ class ErrorBoundary extends Component<Props, State> {
             <div className="w-screen h-dvh flex flex-col items-center justify-center gap-4 px-6 text-center bg-neutral-50 dark:bg-neutral-950">
                 <p className="text-sm text-muted-foreground">{t("messages.appCrashed")}</p>
                 {/* Shown so a crash on a phone, where the console is out of reach, can be reported. */}
-                <pre className="max-w-full max-h-40 overflow-auto text-xs text-left text-red-500 whitespace-pre-wrap break-all">
+                <pre className="max-w-full max-h-40 overflow-auto text-xs text-left text-red-500 dark:text-red-400 whitespace-pre-wrap break-all">
                     {error.message}
                 </pre>
                 <button

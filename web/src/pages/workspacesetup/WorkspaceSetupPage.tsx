@@ -67,7 +67,7 @@ const WorkspaceSetupPage: React.FC = () => {
                             type="button"
                             onClick={() => signOutMutation.mutate()}
                             disabled={signOutMutation.isPending}
-                            className="group inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 pl-1 pr-3 py-1 text-sm text-neutral-700 dark:text-neutral-300 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors disabled:opacity-50"
+                            className="group inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 pl-1 pr-3 py-1 text-sm text-neutral-700 dark:text-neutral-300 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors disabled:opacity-50"
                         >
                             <Avatar name={user.name ?? user.email} avatarUrl={user.avatar_url} size={24} />
                             <span className="max-w-[12rem] truncate">{user.name ?? user.email}</span>
@@ -88,7 +88,7 @@ const WorkspaceSetupPage: React.FC = () => {
                             <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">Notomate</h1>
                         </div>
 
-                        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-6 sm:p-8 space-y-7">
+                        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-sm p-6 sm:p-8 space-y-7">
                             <div className="space-y-4">
                                 <div className="w-12 h-12 rounded-xl bg-primary-50 text-primary ring-1 ring-primary-200 dark:bg-primary-900 dark:text-primary-300 dark:ring-primary-800 flex items-center justify-center">
                                     <LayoutGrid className="!w-6 !h-6" />

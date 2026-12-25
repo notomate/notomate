@@ -65,7 +65,7 @@ const CreateKeyDialog = ({ userId, onCreated, onClose }: { userId: string; onCre
             {createdKey ? (
                 <div className="space-y-4">
                     <div className="flex gap-2 items-start rounded-xl border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20 p-4 text-sm font-medium text-yellow-800 dark:text-yellow-200">
-                        <AlertTriangle className="shrink-0 text-yellow-600" size={20} />
+                        <AlertTriangle className="shrink-0 text-yellow-600 dark:text-yellow-400" size={20} />
                         {t("pages.preferences.saveKeyWarning")}
                     </div>
                     <div className="space-y-2">

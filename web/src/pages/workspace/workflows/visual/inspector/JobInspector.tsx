@@ -62,7 +62,7 @@ export default function JobInspector({ job }: { job: JobView }) {
                     <button type="button" className={smallButton} onClick={duplicate}>
                         <Copy size={13} />{t("pages.workflows.visual.duplicate")}
                     </button>
-                    <button type="button" className={cn(smallButton, "text-red-500")} onClick={() => apply(doc => m.removeJob(doc, job.id), () => ({ selection: null }))}>
+                    <button type="button" className={cn(smallButton, "text-red-500 dark:text-red-400")} onClick={() => apply(doc => m.removeJob(doc, job.id), () => ({ selection: null }))}>
                         <Trash2 size={13} />{t("actions.delete")}
                     </button>
                 </div>
@@ -71,7 +71,7 @@ export default function JobInspector({ job }: { job: JobView }) {
             {issues.length > 0 && (
                 <ul className="list-none px-4 py-2 flex flex-col gap-1 border-b dark:border-neutral-700">
                     {issues.map((i, k) => (
-                        <li key={k} className={cn("text-xs", i.level === "error" ? "text-red-500" : "text-amber-600 dark:text-amber-400")}>{issueText(i)}</li>
+                        <li key={k} className={cn("text-xs", i.level === "error" ? "text-red-500 dark:text-red-400" : "text-amber-600 dark:text-amber-400")}>{issueText(i)}</li>
                     ))}
                 </ul>
             )}
@@ -180,7 +180,7 @@ function StepsEditor({ job }: { job: JobView }) {
                                 </button>
                                 <button type="button" className={smallButton} aria-label={t("pages.workflows.visual.moveUp")} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp size={13} /></button>
                                 <button type="button" className={smallButton} aria-label={t("pages.workflows.visual.moveDown")} disabled={i === job.steps.length - 1} onClick={() => move(i, i + 1)}><ArrowDown size={13} /></button>
-                                <button type="button" className={cn(smallButton, "text-red-500")} aria-label={t("pages.workflows.visual.removeStep")}
+                                <button type="button" className={cn(smallButton, "text-red-500 dark:text-red-400")} aria-label={t("pages.workflows.visual.removeStep")}
                                     onClick={() => { apply(doc => m.removeStep(doc, job.id, i)); setOpen(null) }}>
                                     <X size={13} />
                                 </button>

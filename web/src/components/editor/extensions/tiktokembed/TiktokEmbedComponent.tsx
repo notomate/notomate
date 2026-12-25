@@ -147,8 +147,8 @@ const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes,
               </button>
             )}
           </div>
-          {error === 'invalid' && <p className="text-xs text-red-500">Invalid TikTok URL (e.g. https://www.tiktok.com/@username/video/1234567890)</p>}
-          {error === 'unresolved' && <p className="text-xs text-red-500">Couldn't open this share link. Try again, or paste the full URL from your browser.</p>}
+          {error === 'invalid' && <p className="text-xs text-red-500 dark:text-red-400">Invalid TikTok URL (e.g. https://www.tiktok.com/@username/video/1234567890)</p>}
+          {error === 'unresolved' && <p className="text-xs text-red-500 dark:text-red-400">Couldn't open this share link. Try again, or paste the full URL from your browser.</p>}
         </div>
       </NodeViewWrapper>
     )

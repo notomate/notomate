@@ -135,7 +135,7 @@ export const PlaceSearchBox = ({ workspaceId, bias, placeholder, autoFocus, onSe
         </div>
         <LocateButton onLocate={handleLocate} onError={setError} />
       </div>
-      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-500 dark:text-red-400">{error}</p>}
       {list}
     </div>
   )

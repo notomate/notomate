@@ -73,7 +73,7 @@ export function UploadPanel() {
       {collapsed ? (
         !settled && <Progress value={overall} className="mx-3 mb-3 w-auto" aria-label={title} />
       ) : (
-        <div className="max-h-48 md:max-h-72 overflow-y-auto border-t border-gray-100 dark:border-neutral-800 px-3 divide-y divide-gray-100 dark:divide-neutral-800">
+        <div className="max-h-48 md:max-h-72 overflow-y-auto border-t border-gray-100 dark:border-neutral-700 px-3 divide-y divide-gray-100 dark:divide-neutral-700">
           {tasks.map((task) => (
             <UploadTaskRow key={task.id} task={task} />
           ))}

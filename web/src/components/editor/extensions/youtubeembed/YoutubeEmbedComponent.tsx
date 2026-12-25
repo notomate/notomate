@@ -84,7 +84,7 @@ const YoutubeEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
               </button>
             )}
           </div>
-          {error && <p className="text-xs text-red-500">Invalid YouTube URL</p>}
+          {error && <p className="text-xs text-red-500 dark:text-red-400">Invalid YouTube URL</p>}
         </div>
       </NodeViewWrapper>
     )

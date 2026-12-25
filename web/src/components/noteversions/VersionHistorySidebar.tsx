@@ -143,7 +143,7 @@ const VersionHistorySidebar: FC<VersionHistorySidebarProps> = ({
             <button
               key={v.id}
               type="button"
-              className={`w-full text-left px-4 py-3 border-b dark:border-neutral-700 flex gap-3 items-start hover:bg-gray-50 dark:hover:bg-neutral-800 ${previewId === v.id ? "bg-primary-lighter dark:bg-primary-light/20" : ""}`}
+              className={`w-full text-left px-4 py-3 border-b dark:border-neutral-700 flex gap-3 items-start hover:bg-gray-50 dark:hover:bg-neutral-800 ${previewId === v.id ? "bg-primary-lighter" : ""}`}
               onClick={() => setPreviewId(v.id)}
             >
               <Avatar name={v.created_by} avatarUrl={v.created_by_avatar_url} size={24} />

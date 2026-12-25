@@ -154,7 +154,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
           {candidates.length > 0 && (
             <ul className="list-none flex flex-col border dark:border-neutral-700 rounded max-h-80 overflow-y-auto">
               {candidates.map(p => (
-                <li key={p.id} className="border-b last:border-b-0 dark:border-neutral-800">
+                <li key={p.id} className="border-b last:border-b-0 dark:border-neutral-700">
                   <label className="flex items-start gap-2 px-3 py-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-800">
                     <input type="checkbox" className="mt-1" checked={checked.has(p.id)} onChange={() => toggle(p.id)} />
                     <span className="min-w-0">
@@ -175,7 +175,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
             </ul>
           )}
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && <p className="text-xs text-red-500 dark:text-red-400">{error}</p>}
 
           <div className="flex items-center justify-end gap-2">
             {places.length > 0 && (
@@ -191,12 +191,12 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
         </div>
       ) : !expanded ? (
         <CompactBody onExpand={() => setExpanded(true)}>
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && <p className="text-xs text-red-500 dark:text-red-400">{error}</p>}
           <MarkersSummary markers={markers} emptyText={t("googleMaps.noPlaces")} />
         </CompactBody>
       ) : (
         <>
-          {error && <p className="px-3 pt-2 text-xs text-red-500">{error}</p>}
+          {error && <p className="px-3 pt-2 text-xs text-red-500 dark:text-red-400">{error}</p>}
           {markers.length === 0
             ? <p className="p-3 text-xs text-muted-foreground">{t("googleMaps.noPlaces")}</p>
             : <GoogleMapSnapshot title={title} markers={markers} workspaceId={workspaceId} embedded hideList defaultOpen />}

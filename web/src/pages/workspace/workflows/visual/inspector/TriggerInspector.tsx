@@ -60,8 +60,8 @@ export default function TriggerInspector() {
                 {unsupported.map(tr => (
                     <div key={tr} className="flex items-center gap-2 px-3 py-2 rounded-md border border-red-300 dark:border-red-800 text-sm">
                         <span className="font-mono">{tr}</span>
-                        <span className="text-xs text-red-500">{t("pages.workflows.visual.unsupportedEvent")}</span>
-                        <button type="button" className="ml-auto text-red-500" aria-label={t("actions.delete")} onClick={() => setTrigger(tr, undefined)}>
+                        <span className="text-xs text-red-500 dark:text-red-400">{t("pages.workflows.visual.unsupportedEvent")}</span>
+                        <button type="button" className="ml-auto text-red-500 dark:text-red-400" aria-label={t("actions.delete")} onClick={() => setTrigger(tr, undefined)}>
                             <Trash2 size={14} />
                         </button>
                     </div>
@@ -175,7 +175,7 @@ function DispatchConfig({ value, onChange }: { value: unknown; onChange: (v: unk
                             <input type="checkbox" checked={!!def.required} onChange={e => update(i, { required: e.target.checked })} />
                             {t("pages.workflows.visual.required")}
                         </label>
-                        <button type="button" className="text-red-500 p-1" aria-label={t("actions.delete")} onClick={() => write(inputs.filter((_, j) => j !== i))}>
+                        <button type="button" className="text-red-500 dark:text-red-400 p-1" aria-label={t("actions.delete")} onClick={() => write(inputs.filter((_, j) => j !== i))}>
                             <X size={14} />
                         </button>
                     </div>

@@ -120,7 +120,7 @@ export const CalendarInlinePreview: React.FC<PreviewProps> = ({ viewId, workspac
                         <div className="flex flex-col items-center min-w-[36px]">
                             {isValid ? (
                                 <>
-                                    <span className="text-xs font-medium text-blue-500 uppercase">{MONTH_NAMES[d.getMonth()]}</span>
+                                    <span className="text-xs font-medium text-blue-500 dark:text-blue-400 uppercase">{MONTH_NAMES[d.getMonth()]}</span>
                                     <span className="text-base font-bold text-gray-700 dark:text-gray-200 leading-none">{String(d.getDate()).padStart(2,'0')}</span>
                                 </>
                             ) : (

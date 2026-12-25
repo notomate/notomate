@@ -160,7 +160,7 @@ const WikipediaNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttribute
           {results && results.length > 0 && (
             <ul className="list-none flex flex-col border dark:border-neutral-700 rounded max-h-80 overflow-y-auto">
               {results.map(r => (
-                <li key={r.key} className="border-b last:border-b-0 dark:border-neutral-800">
+                <li key={r.key} className="border-b last:border-b-0 dark:border-neutral-700">
                   <button
                     type="button"
                     className="w-full flex items-start gap-3 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-neutral-800 disabled:opacity-50"
@@ -184,7 +184,7 @@ const WikipediaNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttribute
           {results?.length === 0 && (
             <p className="text-xs text-muted-foreground">{t("wikipedia.noResults")}</p>
           )}
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && <p className="text-xs text-red-500 dark:text-red-400">{error}</p>}
 
           {(article || busy === "fetch") && (
             <div className="flex items-center justify-end gap-2">
@@ -199,7 +199,7 @@ const WikipediaNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttribute
         </div>
       ) : article ? (
         <>
-          {error && <p className="px-3 pt-2 text-xs text-red-500">{error}</p>}
+          {error && <p className="px-3 pt-2 text-xs text-red-500 dark:text-red-400">{error}</p>}
           <WikipediaCard article={article} />
         </>
       ) : (

@@ -85,7 +85,7 @@ const GoogleMapsSection = ({ workspaceId }: { workspaceId: string }) => {
                     {status?.has_browser_key && (
                         <button
                             type="button"
-                            className="text-xs text-red-500 hover:underline"
+                            className="text-xs text-red-500 dark:text-red-400 hover:underline"
                             onClick={() => saveMutation.mutate(true)}
                         >
                             {t("googleMaps.settings.clearBrowserKey")}

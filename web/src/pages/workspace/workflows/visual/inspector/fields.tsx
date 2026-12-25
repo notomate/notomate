@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 export const inputClass = "w-full px-2.5 py-1.5 text-sm border dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 focus-visible:outline-primary aria-[invalid=true]:border-red-400"
 export const labelClass = "text-xs font-medium text-neutral-600 dark:text-neutral-300"
 export const hintClass = "text-xs text-muted-foreground"
-export const errorClass = "text-xs text-red-500"
+export const errorClass = "text-xs text-red-500 dark:text-red-400"
 
 interface BaseProps {
     label: ReactNode

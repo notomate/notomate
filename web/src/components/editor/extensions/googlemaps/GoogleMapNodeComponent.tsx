@@ -211,7 +211,7 @@ const GoogleMapEditor = ({ env, workspaceId, editable, markers: storedMarkers, c
                   <p className="p-3 text-xs text-muted-foreground">{t("googleMaps.noMarkers")}</p>
                 )}
                 {markers.map((m, i) => (
-                  <div key={m.id} className={`px-3 py-2 border-b dark:border-neutral-800 ${m.id === selectedMarkerId ? "bg-blue-50 dark:bg-blue-950/30" : ""}`}>
+                  <div key={m.id} className={`px-3 py-2 border-b dark:border-neutral-700 ${m.id === selectedMarkerId ? "bg-blue-50 dark:bg-blue-950/30" : ""}`}>
                     <div className="flex items-start gap-2">
                       <button type="button" className="shrink-0 mt-0.5" onClick={() => { setSelectedMarkerId(m.id); panTo(m) }}>
                         <MarkerIcon label={String(i + 1)} color={m.color ?? MARKER_COLORS[0]} imageUrl={placeThumbnailUrl(workspaceId, m.details)} size={20} imageSize={36} />

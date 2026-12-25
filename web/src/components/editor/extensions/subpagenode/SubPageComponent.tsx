@@ -93,7 +93,7 @@ const SubPageComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttr
                             className="p-1 hover:bg-red-50 dark:hover:bg-red-900/30 rounded transition-colors flex-shrink-0"
                             title={t("actions.delete")}
                         >
-                            <Trash2 size={12} className="text-red-500" />
+                            <Trash2 size={12} className="text-red-500 dark:text-red-400" />
                         </button>
                     )}
                 </div>

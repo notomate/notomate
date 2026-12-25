@@ -135,7 +135,7 @@ const RunDetailPage = () => {
                             <button
                                 onClick={() => cancelMutation.mutate()}
                                 disabled={cancelMutation.isPending}
-                                className="ml-auto px-3 py-1.5 flex gap-2 items-center text-sm text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
+                                className="ml-auto px-3 py-1.5 flex gap-2 items-center text-sm text-red-500 dark:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
                             >
                                 <CircleSlash size={15} />
                                 {t("actions.cancel")}

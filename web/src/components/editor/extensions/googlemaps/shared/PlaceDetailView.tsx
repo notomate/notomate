@@ -17,7 +17,7 @@ export const RatingStars = ({ rating, count }: { rating?: number; count?: number
           <Star
             key={i}
             size={11}
-            className={i <= Math.round(rating) ? "text-yellow-500 fill-yellow-500" : "text-gray-300 dark:text-neutral-600"}
+            className={i <= Math.round(rating) ? "text-yellow-500 fill-yellow-500" : "text-gray-300 dark:text-neutral-500"}
           />
         ))}
       </span>
@@ -127,7 +127,7 @@ export const PlaceDetailView = ({ place, workspaceId, compact, openHours = false
                   <button type="button" className="flex items-center gap-1.5 hover:underline" onClick={() => setShowHours(s => !s)} aria-expanded={showHours}>
                     <Clock size={12} className="shrink-0" />
                     {hours.openNow != null && (
-                      <span className={hours.openNow ? "text-green-600" : "text-red-500"}>
+                      <span className={hours.openNow ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}>
                         {hours.openNow ? t("googleMaps.openNow") : t("googleMaps.closedNow")}
                       </span>
                     )}
@@ -142,7 +142,7 @@ export const PlaceDetailView = ({ place, workspaceId, compact, openHours = false
                 </div>
               ) : null}
               {place.googleMapsUri && (
-                <a href={place.googleMapsUri} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-blue-600 hover:underline">
+                <a href={place.googleMapsUri} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline">
                   <ExternalLink size={12} className="shrink-0" />{t("googleMaps.openInGoogleMaps")}
                 </a>
               )}
@@ -188,7 +188,7 @@ export const PlaceDetailPanel = ({ workspaceId, placeId, onClose, actions, onLoa
         </button>
       )}
       {isLoading && <Loader2 size={16} className="animate-spin text-muted-foreground" />}
-      {error && <p className="text-xs text-red-500">{googleMapsErrorMessage(error, t)}</p>}
+      {error && <p className="text-xs text-red-500 dark:text-red-400">{googleMapsErrorMessage(error, t)}</p>}
       {place && (
         <>
           {actions && <div className="flex flex-wrap gap-2 pe-6">{actions(place)}</div>}

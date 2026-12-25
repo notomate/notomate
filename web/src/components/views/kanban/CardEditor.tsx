@@ -67,7 +67,7 @@ const CardEditor = ({ title = "", submitLabel, onSubmit, onClose, saveOnBlur = f
                         onClick={onDelete}
                         title={t("actions.delete")}
                         aria-label={t("actions.delete")}
-                        className="ml-auto p-2 rounded-md text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                        className="ml-auto p-2 rounded-md text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                     >
                         <Trash2 size={16} />
                     </button>

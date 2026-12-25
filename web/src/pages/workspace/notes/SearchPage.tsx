@@ -261,7 +261,7 @@ const WorkspaceNotes = () => {
                             onBlur={() => tagInput && addTag(tagInput)}
                             placeholder={t("common.addTag")}
                             aria-label={t("common.tagFilter")}
-                            className="w-full min-w-0 bg-transparent outline-none placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                            className="w-full min-w-0 bg-transparent outline-none placeholder:text-gray-400 dark:placeholder:text-neutral-400"
                         />
                         <datalist id="search-tag-suggestions">
                             {tagSuggestions

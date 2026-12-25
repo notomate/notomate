@@ -74,12 +74,12 @@ const NoteTimeGrid = ({ days, byDay, selectedDay, onSelectDay }: NoteTimeGridPro
     // The header's button does the same for the keyboard.
     const pick = (key: string) => onSelectDay && (() => onSelectDay(key === selectedDay ? null : key))
     const dayClass = (key: string) => cn(onSelectDay && "cursor-pointer", key === selectedDay && "bg-blue-50 dark:bg-blue-900/30")
-    const line = "border-neutral-100 dark:border-neutral-800"
+    const line = "border-neutral-100 dark:border-neutral-700/60"
 
     return (
         // One scroller for the header and the hours, so their columns stay aligned.
         <div ref={scrollRef} className="isolate h-80 lg:h-[40.5rem] overflow-y-auto">
-            <div className="sticky top-0 z-10 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
+            <div className="sticky top-0 z-10 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700">
                 <div className="grid" style={gridStyle}>
                     <div />
                     {columns.map(({ date, key }) => {

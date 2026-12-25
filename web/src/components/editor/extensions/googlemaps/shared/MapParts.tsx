@@ -233,7 +233,7 @@ export const RouteSummary = ({ route, stopNames, alternatives, onSelect }: Route
           </div>
         )
       })}
-      {route.warnings?.map(w => <p key={w} className="text-amber-600">{w}</p>)}
+      {route.warnings?.map(w => <p key={w} className="text-amber-600 dark:text-amber-400">{w}</p>)}
       <span className="text-[10px] text-muted-foreground">{t("googleMaps.attribution")}</span>
     </div>
   )

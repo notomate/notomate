@@ -35,7 +35,7 @@ const Section = ({ icon: Icon, title, action, children }: { icon: typeof Clock, 
 )
 
 const Card = ({ children }: { children: ReactNode }) => (
-    <div className="mx-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3">
+    <div className="mx-4 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-3">
         {children}
     </div>
 )

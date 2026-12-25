@@ -36,7 +36,7 @@ const PlaceNotes = ({ place, onClose, getLinkTo, listProps }: {
     const { name, address } = place.location
     return (
         <>
-            <div className="shrink-0 flex items-start gap-2 px-4 pt-2 pb-3 lg:pt-4 border-b border-neutral-200 dark:border-neutral-800">
+            <div className="shrink-0 flex items-start gap-2 px-4 pt-2 pb-3 lg:pt-4 border-b border-neutral-200 dark:border-neutral-700">
                 <MapPin size={18} className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
                 <div className="flex-1 min-w-0">
                     <div className="font-medium truncate text-gray-900 dark:text-gray-100">{name || address || t("noteViews.unnamedPlace")}</div>
@@ -111,7 +111,7 @@ const NoteMapView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, controls
                 </div>
             </div>
             {isLg && selected && (
-                <aside className="w-96 shrink-0 h-full flex flex-col border-l border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950">
+                <aside className="w-96 shrink-0 h-full flex flex-col border-l border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950">
                     <PlaceNotes place={selected} onClose={close} getLinkTo={getLinkTo} listProps={listProps} />
                 </aside>
             )}

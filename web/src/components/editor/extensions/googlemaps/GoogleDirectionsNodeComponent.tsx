@@ -160,7 +160,7 @@ const GoogleDirectionsNodeComponent: React.FC<NodeViewProps> = ({ node, updateAt
                     <input type="checkbox" checked={optimize} disabled={travelMode === "TRANSIT" || waypoints.length < 4} onChange={e => update({ optimize: e.target.checked })} />
                     {t("googleMaps.optimizeOrder")}
                   </label>
-                  {transitTooManyStops && <p className="text-xs text-amber-600">{t("googleMaps.transitNoStops")}</p>}
+                  {transitTooManyStops && <p className="text-xs text-amber-600 dark:text-amber-400">{t("googleMaps.transitNoStops")}</p>}
                   <button
                     type="button"
                     className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-neutral-600 hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-50"
@@ -172,7 +172,7 @@ const GoogleDirectionsNodeComponent: React.FC<NodeViewProps> = ({ node, updateAt
                   </button>
                 </>
               )}
-              {error && <p className="text-xs text-red-500">{error}</p>}
+              {error && <p className="text-xs text-red-500 dark:text-red-400">{error}</p>}
             </div>
 
             <div className="flex-1 min-w-0">

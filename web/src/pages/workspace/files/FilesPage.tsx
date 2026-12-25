@@ -245,7 +245,7 @@ const FilesPage = () => {
             />
             <button
                 onClick={() => saveEdit(file.id)}
-                className="shrink-0 p-1 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded"
+                className="shrink-0 p-1 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded"
                 title={t('common.save')}
             >
                 <Check size={16} />
@@ -373,7 +373,7 @@ const FilesPage = () => {
                                             <Tooltip.Trigger asChild>
                                                 <button
                                                     onClick={triggerFileInput}
-                                                    className="p-2.5 rounded-xl dark:border-neutral-60 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    className="p-2.5 rounded-xl dark:border-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed"
                                                     aria-label="upload file"
                                                 >
                                                     <Upload size={18} />

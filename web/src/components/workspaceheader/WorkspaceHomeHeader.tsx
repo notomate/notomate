@@ -9,7 +9,7 @@ import { useWorkspaceStore } from "@/stores/workspace"
 /** Pinned notes fetched for the count; a full page shows as "N+". */
 const PINNED_COUNT_LIMIT = 100
 
-const tileClass = "flex items-center gap-2 px-3 py-2 rounded-lg text-sm border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-gray-700 dark:text-gray-200 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50"
+const tileClass = "flex items-center gap-2 px-3 py-2 rounded-lg text-sm border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-gray-700 dark:text-gray-200 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50"
 const activeTileClass = "flex items-center gap-2 px-3 py-2 rounded-lg text-sm border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 transition-colors hover:bg-blue-100 dark:hover:bg-blue-900/50"
 
 interface WorkspaceHomeHeaderProps {

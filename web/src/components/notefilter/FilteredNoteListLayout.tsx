@@ -67,13 +67,13 @@ export function FilteredNoteListLayout({
                                     value={query}
                                     onChange={(e) => onQueryChange(e.target.value)}
                                     placeholder={placeholder}
-                                    className="w-full ps-9 pe-9 py-2.5 text-sm rounded-lg bg-neutral-50 dark:bg-neutral-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none"
+                                    className="w-full ps-9 pe-9 py-2.5 text-sm rounded-lg bg-neutral-50 dark:bg-neutral-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none"
                                 />
                                 {query && (
                                     <button
                                         onClick={() => onQueryChange("")}
                                         title={t("common.clear")}
-                                        className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-red-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                                        className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                                     >
                                         <Trash2 size={14} />
                                     </button>
@@ -88,7 +88,7 @@ export function FilteredNoteListLayout({
                 </div>
             </div>
             {showColumn && (
-                <aside className="w-72 shrink-0 h-full overflow-y-auto border-l border-neutral-200 dark:border-neutral-800 px-4 pt-4 pb-6">
+                <aside className="w-72 shrink-0 h-full overflow-y-auto border-l border-neutral-200 dark:border-neutral-700 px-4 pt-4 pb-6">
                     <NoteFilterPanel {...panel} onClose={close} />
                 </aside>
             )}

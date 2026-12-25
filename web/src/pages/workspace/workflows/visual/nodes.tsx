@@ -67,7 +67,7 @@ export function JobNode({ data, selected }: NodeProps<JobNodeType>) {
                         {job.if && <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300" title={`if: ${job.if}`}>if</span>}
                     </div>
                 </div>
-                <div className={cn("text-xs font-mono mt-0.5 truncate", job.runsOn || job.uses ? "text-muted-foreground" : "text-red-500")}>
+                <div className={cn("text-xs font-mono mt-0.5 truncate", job.runsOn || job.uses ? "text-muted-foreground" : "text-red-500 dark:text-red-400")}>
                     {job.uses ? `↪ ${job.uses}` : job.runsOn ?? t("pages.workflows.visual.missingRunsOn")}
                 </div>
             </div>

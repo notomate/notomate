@@ -115,7 +115,7 @@ const KanbanColumnPanel = ({ column, cards, isDropTarget, onAddCard, onRenameCar
                             <DropdownMenu.Item className={menuItemClass} onSelect={onEdit}>
                                 <Edit2 size={14} />{t("actions.edit")}
                             </DropdownMenu.Item>
-                            <DropdownMenu.Item className={cn(menuItemClass, "text-red-600")} onSelect={onDelete}>
+                            <DropdownMenu.Item className={cn(menuItemClass, "text-red-600 dark:text-red-400")} onSelect={onDelete}>
                                 <Trash2 size={14} />{t("actions.delete")}
                             </DropdownMenu.Item>
                         </DropdownMenu.Content>

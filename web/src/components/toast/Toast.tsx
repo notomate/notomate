@@ -7,7 +7,7 @@ export function Toast({ toast }: { toast: ToastMessage }) {
 
   const icon =
     toast.type === "success" ? <CheckCircle2 className="text-green-500" /> :
-    toast.type === "error" ? <XCircle className="text-red-500" /> :
+    toast.type === "error" ? <XCircle className="text-red-500 dark:text-red-400" /> :
     <Info className="text-blue-500" />;
 
   const handleClose = () => {

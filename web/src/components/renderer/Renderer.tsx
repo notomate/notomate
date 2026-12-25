@@ -584,7 +584,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
     try {
         json = JSON.parse(content)
     } catch (error) {
-        return <div className='text-red-500'>Error parsing content</div>
+        return <div className='text-red-500 dark:text-red-400'>Error parsing content</div>
     }
 
     /** A list or to-do item's own text (its first paragraph) and its nested blocks. */
@@ -651,19 +651,19 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
             }
             case 'codeBlock':
                 // Mirrors the editor's code block (.code-wrap / .editable.code in @notomate/editor).
-                return <div className='not-prose relative my-1 rounded bg-[rgb(247,246,243)] dark:bg-white/5' key={key}>
-                    <span className='absolute top-1.5 left-3 text-xs text-[rgba(55,53,47,0.65)] dark:text-white/55 select-none'>Code</span>
+                return <div className='not-prose relative my-1 rounded bg-[rgb(247,246,243)] dark:bg-white/[0.07]' key={key}>
+                    <span className='absolute top-1.5 left-3 text-xs text-[rgba(55,53,47,0.65)] dark:text-white/65 select-none'>Code</span>
                     <pre className="m-0 pt-8 px-4 pb-4 font-[SFMono-Regular,Menlo,Consolas,'PT_Mono','Liberation_Mono',Courier,monospace] text-[85%] leading-[1.6] whitespace-pre overflow-x-auto [tab-size:2]">
                         {node.content?.map(d => d.text ?? '').join('') ?? ''}
                     </pre>
                 </div>
             case 'blockquote':
                 return <div className='py-1' key={key}>
-                    <blockquote className="border-l-4 border-gray-300 pl-4 italic text-muted-foreground">{renderContent()}</blockquote>
+                    <blockquote className="border-l-4 border-gray-300 dark:border-neutral-500 pl-4 italic text-muted-foreground">{renderContent()}</blockquote>
                 </div>
             case 'horizontalRule':
                 return <div className='' key={key}>
-                    <hr />
+                    <hr className="dark:border-neutral-600" />
                 </div>
             case 'image':
                 if (!node.attrs?.src) {
@@ -683,7 +683,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                     </MediaView>
                 </div>
             case 'attachment':
-                return <a key={key} href={node.attrs?.src} className="text-blue-600">{node.attrs?.name}</a>
+                return <a key={key} href={node.attrs?.src} className="text-blue-600 dark:text-blue-400">{node.attrs?.name}</a>
             case 'mention':
                 return (
                     <span key={key} className="text-primary bg-primary-lighter dark:bg-primary-light rounded px-1 font-medium">
@@ -796,7 +796,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                                 text = <s className="line-through">{text}</s>
                                 break
                             case 'code':
-                                text = <code className='rounded text-sm bg-gray-300 text-muted-foreground px-1 py-0.5'>{text}</code>
+                                text = <code className='rounded text-sm bg-gray-300 dark:bg-neutral-700 text-muted-foreground px-1 py-0.5'>{text}</code>
                                 break
                             case 'link':
                                 text = (

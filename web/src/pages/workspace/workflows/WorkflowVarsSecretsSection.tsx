@@ -61,7 +61,7 @@ const AddEntryForm = ({
                     onChange={e => setValue(e.target.value)}
                 />
             </div>
-            {error && <div className="text-xs text-red-500">{error}</div>}
+            {error && <div className="text-xs text-red-500 dark:text-red-400">{error}</div>}
             <div className="flex gap-2 justify-end">
                 <Button type="button" variant="ghost" onClick={onCancel}>
                     {t("actions.cancel")}

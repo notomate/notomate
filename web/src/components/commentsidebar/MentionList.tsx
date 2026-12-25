@@ -70,14 +70,14 @@ export const MentionList = forwardRef<MentionListRef, Props>(
 
     if (!items.length) {
       return (
-        <div className="bg-white dark:bg-stone-900 shadow-lg rounded-lg border border-gray-200 p-2 w-64 text-sm text-muted-foreground dark:text-stone-500">
+        <div className="bg-white dark:bg-stone-900 shadow-lg rounded-lg border border-gray-200 dark:border-neutral-700 p-2 w-64 text-sm text-muted-foreground dark:text-stone-400">
           {t('editor.mention.noResults')}
         </div>
       )
     }
 
     return (
-      <div className="bg-white dark:bg-stone-900 shadow-lg rounded-lg border border-gray-200 p-2 w-64">
+      <div className="bg-white dark:bg-stone-900 shadow-lg rounded-lg border border-gray-200 dark:border-neutral-700 p-2 w-64">
         <div className="max-h-72 overflow-y-auto">
           {items.map((item, i) => (
             <button
@@ -92,7 +92,7 @@ export const MentionList = forwardRef<MentionListRef, Props>(
               <Avatar name={item.label} avatarUrl={item.avatarUrl} size={22} />
               <div className="min-w-0 flex flex-col">
                 <span className="truncate leading-tight">{item.label}</span>
-                <span className="truncate leading-tight text-xs text-muted-foreground dark:text-stone-500">{item.email}</span>
+                <span className="truncate leading-tight text-xs text-muted-foreground dark:text-stone-400">{item.email}</span>
               </div>
             </button>
           ))}

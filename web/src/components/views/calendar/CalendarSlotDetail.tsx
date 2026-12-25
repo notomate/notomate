@@ -191,7 +191,7 @@ const CalendarSlotDetail = () => {
                                     {slotData.color && (
                                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                             <div
-                                                className="w-4 h-4 rounded border border-gray-300"
+                                                className="w-4 h-4 rounded border border-gray-300 dark:border-neutral-500"
                                                 style={{ backgroundColor: slotData.color }}
                                             />
                                             <span>{slotData.color}</span>

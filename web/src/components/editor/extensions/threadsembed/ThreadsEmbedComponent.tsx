@@ -207,8 +207,8 @@ const ThreadsEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
               </button>
             )}
           </div>
-          {error === 'invalid' && <p className="text-xs text-red-500">Invalid Threads post URL (e.g. https://www.threads.com/@user/post/abc123)</p>}
-          {error === 'unresolved' && <p className="text-xs text-red-500">Couldn't open this share link. Try again, or paste the full URL from your browser.</p>}
+          {error === 'invalid' && <p className="text-xs text-red-500 dark:text-red-400">Invalid Threads post URL (e.g. https://www.threads.com/@user/post/abc123)</p>}
+          {error === 'unresolved' && <p className="text-xs text-red-500 dark:text-red-400">Couldn't open this share link. Try again, or paste the full URL from your browser.</p>}
         </div>
       </NodeViewWrapper>
     )

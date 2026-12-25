@@ -197,7 +197,7 @@ const WorkflowEditForm = () => {
                                     }}
                                     disabled={!ready || busy}
                                     aria-label={t("actions.delete")}
-                                    className="p-2 sm:px-3 flex gap-2 items-center text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
+                                    className="p-2 sm:px-3 flex gap-2 items-center text-red-500 dark:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
                                 >
                                     <Trash2 size={16} />
                                 </button>

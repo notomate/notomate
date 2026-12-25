@@ -23,13 +23,13 @@ const NoteSearchInput = ({ value, onChange, placeholder, floating, plain, classN
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder ?? t("placeholder.search")}
-                className={`w-full ps-9 pe-9 text-sm rounded-lg text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none ${plain ? "py-2.5 bg-transparent" : `border bg-white dark:bg-neutral-900 ${floating ? "py-2.5 shadow-md border-neutral-200 dark:border-neutral-700" : "py-2 border-neutral-200 dark:border-neutral-800"}`}`}
+                className={`w-full ps-9 pe-9 text-sm rounded-lg text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none ${plain ? "py-2.5 bg-transparent" : `border bg-white dark:bg-neutral-900 ${floating ? "py-2.5 shadow-md border-neutral-200 dark:border-neutral-700" : "py-2 border-neutral-200 dark:border-neutral-700"}`}`}
             />
             {value && (
                 <button
                     onClick={() => onChange("")}
                     title={t("common.clear")}
-                    className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-red-500 dark:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                 >
                     <Trash2 size={14} />
                 </button>

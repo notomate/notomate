@@ -112,8 +112,8 @@ const InstagramEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttribut
               </button>
             )}
           </div>
-          {error === 'invalid' && <p className="text-xs text-red-500">Invalid Instagram URL (e.g. https://www.instagram.com/p/abc123/ or https://www.instagram.com/reel/abc123/)</p>}
-          {error === 'unresolved' && <p className="text-xs text-red-500">Couldn't open this share link. Try again, or paste the full URL from your browser.</p>}
+          {error === 'invalid' && <p className="text-xs text-red-500 dark:text-red-400">Invalid Instagram URL (e.g. https://www.instagram.com/p/abc123/ or https://www.instagram.com/reel/abc123/)</p>}
+          {error === 'unresolved' && <p className="text-xs text-red-500 dark:text-red-400">Couldn't open this share link. Try again, or paste the full URL from your browser.</p>}
         </div>
       </NodeViewWrapper>
     )

@@ -76,7 +76,7 @@ const TagsNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, se
           <input
             ref={inputRef}
             type="text"
-            className="flex-1 min-w-[120px] bg-transparent text-sm text-gray-800 dark:text-gray-200 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none border-none"
+            className="flex-1 min-w-[120px] bg-transparent text-sm text-gray-800 dark:text-gray-200 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none border-none"
             placeholder={tags.length === 0 ? 'Add tags… (Enter or comma to confirm)' : 'Add tag…'}
             value={inputValue}
             onChange={e => setInputValue(e.target.value)}

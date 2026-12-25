@@ -43,9 +43,9 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedD
     const activeClass = "bg-neutral-200 dark:bg-neutral-700 text-gray-900 dark:text-gray-100"
 
     return (
-        <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden">
+        <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
             {/* The label on the left and every control on the right; the label is cut short when they do not all fit. */}
-            <div className="flex items-center gap-2 ps-3 pe-2 py-2 border-b border-neutral-200 dark:border-neutral-800">
+            <div className="flex items-center gap-2 ps-3 pe-2 py-2 border-b border-neutral-200 dark:border-neutral-700">
                 <h2 className="flex-1 min-w-0 flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100">
                     <span className="truncate" title={label}>{label}</span>
                     {loading && <span className="shrink-0 w-2 h-2 rounded-full bg-blue-400 animate-pulse" />}
@@ -100,7 +100,7 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedD
                 />
             ) : (
                 <>
-                    <div className="grid grid-cols-7 text-center text-[11px] text-muted-foreground border-b border-neutral-200 dark:border-neutral-800">
+                    <div className="grid grid-cols-7 text-center text-[11px] text-muted-foreground border-b border-neutral-200 dark:border-neutral-700">
                         {days.slice(0, 7).map((d) => (
                             <div key={d.getDay()} className="py-1">{weekdayFmt.format(d)}</div>
                         ))}
@@ -121,10 +121,10 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedD
                                     onClick={() => onSelectDay(selected ? null : key)}
                                     aria-pressed={selected}
                                     title={entries.map((e) => e.title).join("\n") || undefined}
-                                    className={`min-h-16 lg:min-h-[6.5rem] p-1 flex flex-col items-stretch gap-0.5 border-neutral-100 dark:border-neutral-800 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${selected ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"}`}
+                                    className={`min-h-16 lg:min-h-[6.5rem] p-1 flex flex-col items-stretch gap-0.5 border-neutral-100 dark:border-neutral-700/60 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${selected ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"}`}
                                 >
                                     <span
-                                        className={`self-center text-xs leading-5 w-5 text-center rounded-full tabular-nums ${key === today ? "bg-blue-600 text-white" : inMonth ? "text-gray-800 dark:text-gray-200" : "text-gray-400 dark:text-gray-600"}`}
+                                        className={`self-center text-xs leading-5 w-5 text-center rounded-full tabular-nums ${key === today ? "bg-blue-600 text-white" : inMonth ? "text-gray-800 dark:text-gray-200" : "text-gray-400 dark:text-neutral-500"}`}
                                     >
                                         {d.getDate()}
                                     </span>
