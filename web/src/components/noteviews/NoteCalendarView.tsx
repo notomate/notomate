@@ -62,7 +62,7 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
             {pending > 0 && (
                 <div className="mb-2 text-xs text-muted-foreground">{t("common.indexingNotice", { count: pending })}</div>
             )}
-            <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
                 <NoteCalendar
                     month={month}
                     onMonthChange={(m) => { setMonth(m); setSelectedDay(null) }}
@@ -71,31 +71,36 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
                     onSelectDay={setSelectedDay}
                     loading={isFetching}
                 />
-                <section className="-mx-4">
-                    <div className="px-4 pb-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
-                        <span className="font-medium">{listTitle}</span>
-                        {selectedDay && (
-                            <button
-                                type="button"
-                                onClick={() => setSelectedDay(null)}
-                                className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                            >
-                                {t("noteViews.showWholeMonth")}
-                            </button>
-                        )}
-                    </div>
-                    {notes.length >= VIEW_PAGE_SIZE && (
-                        <div className="px-4 pb-2 text-xs text-muted-foreground">{t("noteViews.capped", { count: VIEW_PAGE_SIZE })}</div>
-                    )}
-                    {isLoading ? (
-                        <NoteListSkeleton count={3} />
-                    ) : listed.length === 0 ? (
-                        <div className="text-center text-muted-foreground py-10 text-sm">{t("noteViews.noEvents")}</div>
-                    ) : (
-                        <div>
-                            <NoteList notes={listed} getLinkTo={getLinkTo} {...listProps} />
+                {/* Beside the calendar the list is as tall as it and scrolls on its own;
+                    absolute, so a long list doesn't stretch the row. */}
+                <section className="-mx-4 lg:mx-0 lg:relative">
+                    <div className="lg:absolute lg:inset-0 lg:-mx-4 lg:flex lg:flex-col">
+                        <div className="shrink-0 px-4 pb-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                            <span className="font-medium">{listTitle}</span>
+                            {selectedDay && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedDay(null)}
+                                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                                >
+                                    {t("noteViews.showWholeMonth")}
+                                </button>
+                            )}
                         </div>
-                    )}
+                        {notes.length >= VIEW_PAGE_SIZE && (
+                            <div className="shrink-0 px-4 pb-2 text-xs text-muted-foreground">{t("noteViews.capped", { count: VIEW_PAGE_SIZE })}</div>
+                        )}
+                        {/* Keyed so another day or month starts from the top. */}
+                        <div key={selectedDay ?? range.eventFrom} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+                            {isLoading ? (
+                                <NoteListSkeleton count={3} />
+                            ) : listed.length === 0 ? (
+                                <div className="text-center text-muted-foreground py-10 text-sm">{t("noteViews.noEvents")}</div>
+                            ) : (
+                                <NoteList notes={listed} getLinkTo={getLinkTo} {...listProps} />
+                            )}
+                        </div>
+                    </div>
                 </section>
             </div>
         </>

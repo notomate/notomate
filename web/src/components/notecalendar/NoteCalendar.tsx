@@ -21,7 +21,7 @@ interface NoteCalendarProps {
     loading?: boolean
 }
 
-/** Month grid of the notes' calendar blocks; clicking a day narrows the list below to it. */
+/** Month grid of the notes' calendar blocks; clicking a day narrows the note list to it. */
 const NoteCalendar = ({ month, onMonthChange, notes, selectedDay, onSelectDay, loading }: NoteCalendarProps) => {
     const { t, i18n } = useTranslation()
     const days = useMemo(() => monthGrid(month), [month])
