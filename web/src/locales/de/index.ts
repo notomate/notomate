@@ -952,10 +952,7 @@ export default {
   tierList: {
     card: "Karte",
     templates: "Vorlagen",
-    templateTop: "Überragend",
-    templateGreat: "Sehr gut",
-    templateAverage: "Durchschnitt",
-    templateWorst: "Miserabel",
+    templateTiers: ["Überragend", "Sehr gut", "Durchschnitt", "Miserabel"],
     customizeTiers: "Stufen anpassen",
     tier: "Stufe",
     tierName: "Name der Stufe",

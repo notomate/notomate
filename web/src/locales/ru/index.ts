@@ -946,10 +946,7 @@ export default {
   tierList: {
     card: "карточка",
     templates: "Шаблоны",
-    templateTop: "Великолепно",
-    templateGreat: "Отлично",
-    templateAverage: "Средне",
-    templateWorst: "Ужасно",
+    templateTiers: ["Великолепно", "Отлично", "Средне", "Ужасно"],
     customizeTiers: "Настроить уровни",
     tier: "Уровень",
     tierName: "Название уровня",

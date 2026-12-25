@@ -947,10 +947,7 @@ export default {
   tierList: {
     card: "卡片",
     templates: "範本",
-    templateTop: "夯爆",
-    templateGreat: "頂級",
-    templateAverage: "一般",
-    templateWorst: "拉完了",
+    templateTiers: ["夯爆", "頂級", "人上人", "NPC", "拉完了"],
     customizeTiers: "自訂等級",
     tier: "等級",
     tierName: "等級名稱",

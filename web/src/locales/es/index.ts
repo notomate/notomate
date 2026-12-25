@@ -952,10 +952,7 @@ export default {
   tierList: {
     card: "tarjeta",
     templates: "Plantillas",
-    templateTop: "Increíble",
-    templateGreat: "Excelente",
-    templateAverage: "Normal",
-    templateWorst: "Pésimo",
+    templateTiers: ["Increíble", "Excelente", "Normal", "Pésimo"],
     customizeTiers: "Personalizar niveles",
     tier: "Nivel",
     tierName: "Nombre del nivel",

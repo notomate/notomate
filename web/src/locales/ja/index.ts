@@ -946,10 +946,7 @@ export default {
   tierList: {
     card: "カード",
     templates: "テンプレート",
-    templateTop: "最高",
-    templateGreat: "優秀",
-    templateAverage: "普通",
-    templateWorst: "最低",
+    templateTiers: ["最高", "優秀", "普通", "最低"],
     customizeTiers: "ティアをカスタマイズ",
     tier: "ティア",
     tierName: "ティア名",

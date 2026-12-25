@@ -22,7 +22,7 @@ const TierSettingsDialog = ({ tiers, onSave, onClose }: Props) => {
 
     const templates = [
         LETTER_TIERS,
-        [t("tierList.templateTop"), t("tierList.templateGreat"), t("tierList.templateAverage"), t("tierList.templateWorst")],
+        t("tierList.templateTiers", { returnObjects: true }) as string[],
     ]
 
     // Tiers keep their ids by position, so the cards on them stay ranked.

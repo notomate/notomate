@@ -950,10 +950,7 @@ export default {
   tierList: {
     card: "card",
     templates: "Templates",
-    templateTop: "Amazing",
-    templateGreat: "Great",
-    templateAverage: "Average",
-    templateWorst: "Awful",
+    templateTiers: ["Amazing", "Great", "Average", "Awful"],
     customizeTiers: "Customize tiers",
     tier: "Tier",
     tierName: "Tier name",

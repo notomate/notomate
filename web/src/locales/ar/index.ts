@@ -964,10 +964,7 @@ export default {
   tierList: {
     card: "بطاقة",
     templates: "القوالب",
-    templateTop: "مذهل",
-    templateGreat: "رائع",
-    templateAverage: "متوسط",
-    templateWorst: "سيئ جدًا",
+    templateTiers: ["مذهل", "رائع", "متوسط", "سيئ جدًا"],
     customizeTiers: "تخصيص المستويات",
     tier: "المستوى",
     tierName: "اسم المستوى",

@@ -952,10 +952,7 @@ export default {
   tierList: {
     card: "scheda",
     templates: "Modelli",
-    templateTop: "Eccezionale",
-    templateGreat: "Ottimo",
-    templateAverage: "Nella media",
-    templateWorst: "Pessimo",
+    templateTiers: ["Eccezionale", "Ottimo", "Nella media", "Pessimo"],
     customizeTiers: "Personalizza livelli",
     tier: "Livello",
     tierName: "Nome del livello",

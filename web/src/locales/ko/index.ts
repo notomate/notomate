@@ -946,10 +946,7 @@ export default {
   tierList: {
     card: "카드",
     templates: "템플릿",
-    templateTop: "최고",
-    templateGreat: "훌륭함",
-    templateAverage: "보통",
-    templateWorst: "최악",
+    templateTiers: ["최고", "훌륭함", "보통", "최악"],
     customizeTiers: "티어 사용자 지정",
     tier: "티어",
     tierName: "티어 이름",
