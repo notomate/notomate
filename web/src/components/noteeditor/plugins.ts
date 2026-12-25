@@ -108,7 +108,12 @@ function pasteEmbed(blockId: string, link: string, embed: LinkEmbed | Promise<Li
     // Rendered now: a block whose text ends up as it was would not refresh the DOM otherwise.
     flushSync(() => document.execCommand('insertText', false, link))
   } else [target] = insertFragment(blockId, fragmentOfBlock(createBlock('paragraph', linkHtml)))
+  linkToEmbed(target, link, embed)
+}
 
+/** Replace a link in a block's text by its embed, once that is known. */
+function linkToEmbed(target: string, link: string, embed: LinkEmbed | Promise<LinkEmbed>) {
+  const linkHtml = textToHtml(link)
   const convert = ({ type, props }: LinkEmbed, late: boolean) => {
     const { doc, focusedId } = useEditor.getState()
     const html = doc.blocks[target]?.html
@@ -145,6 +150,10 @@ const hasSelectedText = (blockId: string) =>
 export function pastePlugin(startImageUpload: (file: File) => string): EditorPlugin {
   return {
     name: 'notomate-paste',
+    onLinkInserted(link, blockId) {
+      const embed = embedFromLink(link)
+      if (embed) linkToEmbed(blockId, link, embed)
+    },
     onPaste(data, { blockId, plain }) {
       if (plain) return false
 

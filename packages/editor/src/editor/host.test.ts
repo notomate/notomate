@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Editor } from './components/Editor';
+import { isInsertedLink } from './components/EditableText';
 import { getSpec, setBlocks, type BlockSpec } from './blocks/registry';
 import { allBlocks, image, paragraph } from './blocks/builtins';
 import { commands } from './commands';
@@ -398,5 +399,23 @@ describe('insertFragment', () => {
     expect(doc.rootIds).toEqual(['a', id]);
     expect(doc.blocks.a.html).toBe('see ');
     expect(selection.ids).toEqual([]);
+  });
+});
+
+describe('isInsertedLink', () => {
+  const link = 'https://youtu.be/abc';
+
+  it('takes a link put in at once, alone or after text', () => {
+    expect(isInsertedLink('', link, link.length)).toBe(true);
+    expect(isInsertedLink('see ', link, 4 + link.length)).toBe(true);
+    expect(isInsertedLink('see  it', link + ' ', 4 + link.length + 1)).toBe(true);
+  });
+
+  it('ignores typing, repeated composition events and other text', () => {
+    expect(isInsertedLink('https://youtu.be/ab', 'c', link.length)).toBe(false);
+    expect(isInsertedLink('https://youtu.be/ab', link, link.length)).toBe(false);
+    expect(isInsertedLink(link, link, link.length)).toBe(false);
+    expect(isInsertedLink('', `see ${link}`, 4 + link.length)).toBe(false);
+    expect(isInsertedLink('', null, 0)).toBe(false);
   });
 });

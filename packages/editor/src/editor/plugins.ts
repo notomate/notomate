@@ -46,6 +46,11 @@ export interface EditorPlugin {
    * files or convert Markdown; plugins run in order until one returns true.
    */
   onPaste?: (data: DataTransfer, ctx: TransferContext) => boolean;
+  /**
+   * A link that was put into a block's text all at once, without a paste event: on-screen
+   * keyboards do this for their own clipboard (e.g. Gboard). The text is already in the block.
+   */
+  onLinkInserted?: (link: string, blockId: string) => void;
   /** Files or content dropped onto a block's text. Return true when handled. */
   onDrop?: (data: DataTransfer, ctx: TransferContext) => boolean;
 }
@@ -67,6 +72,17 @@ export function runTransfer(kind: 'onPaste' | 'onDrop', data: DataTransfer, ctx:
       return false;
     }
   });
+}
+
+/** Tell plugins about a link inserted by the keyboard. */
+export function notifyLinkInserted(link: string, blockId: string) {
+  for (const p of plugins) {
+    try {
+      p.onLinkInserted?.(link, blockId);
+    } catch (err) {
+      console.error(`[editor] ${p.name}.onLinkInserted failed`, err);
+    }
+  }
 }
 
 let plugins: readonly EditorPlugin[] = [];

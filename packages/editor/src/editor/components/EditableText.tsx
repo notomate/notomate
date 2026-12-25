@@ -3,7 +3,7 @@ import { clearSelection, commit, setFocusedId, useEditor } from '../model/store'
 import { createBlock, w } from '../model/tree';
 import { onTextKeyDown } from '../keyboard/textKeys';
 import { focusEditableAt, getSelectionOffsets, selectRange } from '../inline/caret';
-import { normalizeEmpty, sanitizeInline, textToHtml } from '../inline/sanitize';
+import { htmlToText, normalizeEmpty, sanitizeInline, textToHtml } from '../inline/sanitize';
 import { deleteTextRange } from '../inline/splitHtml';
 import { matchShortcut } from '../markdownShortcuts';
 import { filterCommands } from '../commands';
@@ -11,7 +11,7 @@ import { insertFragment, insertBlockAfter, setHtml } from '../ops';
 import { fragmentFromHtml, fragmentFromText, readFragment, readInline } from '../clipboard';
 import { contentOf, getSpec, hasBlock } from '../blocks/registry';
 import { closeTrigger, updateTrigger } from '../triggers';
-import { runTransfer } from '../plugins';
+import { notifyLinkInserted, runTransfer } from '../plugins';
 
 interface Props {
   id: string;
@@ -25,7 +25,27 @@ interface Props {
 
 const SLASH_CHARS = new Set(['/', '、']);
 
-function handleInput(el: HTMLElement, id: string, data: string | null) {
+/** `pasteInto` is running: the text it inserts is not the keyboard's. */
+let pasting = false;
+
+/**
+ * Whether an input event put a whole link in at the caret, as a keyboard's clipboard does,
+ * rather than finishing one typed key by key or repeating what a composition already put there.
+ */
+export function isInsertedLink(before: string, data: string | null, caret: number): data is string {
+  if (!data || !/^\s*https?:\/\/\S+\s*$/i.test(data)) return false;
+  const start = caret - data.length;
+  return !before.startsWith(data.slice(0, -1), start);
+}
+
+/** Once the keyboard is done with the text and it is rendered, let plugins act on the link. */
+function announceLink(el: HTMLElement, id: string, link: string, composing: boolean) {
+  const notify = () => setTimeout(() => notifyLinkInserted(link, id));
+  if (composing) el.addEventListener('compositionend', notify, { once: true });
+  else notify();
+}
+
+function handleInput(el: HTMLElement, id: string, { data = null, isComposing }: InputEvent) {
   const html = normalizeEmpty(el.innerHTML);
   if (!html && el.innerHTML) el.innerHTML = '';
   el.dataset.empty = String(!el.textContent);
@@ -52,7 +72,10 @@ function handleInput(el: HTMLElement, id: string, data: string | null) {
   }
 
   setHtml(id, html);
-  if (contentOf(block.type) === 'rich') updateTrigger(id, data, text, caret);
+  if (contentOf(block.type) === 'rich') {
+    updateTrigger(id, data, text, caret);
+    if (!pasting && isInsertedLink(htmlToText(block.html), data, caret)) announceLink(el, id, data.trim(), isComposing);
+  }
 
   const slash = st.slash;
   if (data && SLASH_CHARS.has(data) && contentOf(block.type) !== 'plain') {
@@ -84,6 +107,15 @@ function readImage(file: File): Promise<string> {
 
 /** Paste into the block being edited, at the caret (`el` is its focused text). */
 export function pasteInto(el: HTMLElement, id: string, plain: boolean, cd: DataTransfer) {
+  pasting = true;
+  try {
+    paste(el, id, plain, cd);
+  } finally {
+    pasting = false;
+  }
+}
+
+function paste(el: HTMLElement, id: string, plain: boolean, cd: DataTransfer) {
   const frag = readFragment(cd);
   if (frag && !plain) {
     insertFragment(id, frag);
@@ -166,7 +198,7 @@ export function EditableText({ id, html, className = '', placeholder, alwaysPlac
       data-editable-id={id}
       data-placeholder={placeholder}
       onInput={(e: FormEvent<HTMLDivElement>) =>
-        handleInput(e.currentTarget, id, (e.nativeEvent as InputEvent).data ?? null)
+        handleInput(e.currentTarget, id, e.nativeEvent as InputEvent)
       }
       onKeyDown={(e) => onTextKeyDown(e, id)}
       onPaste={(e) => {
