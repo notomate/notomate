@@ -9,7 +9,7 @@ import { applyRemote, setDocument, undo, useEditor } from './model/store';
 import { createBlock } from './model/tree';
 import { repairOrphans } from './model/repair';
 import { on, type DocChange } from './events';
-import { deleteAtEnd, setProps, setPropsQuietly } from './ops';
+import { deleteAtEnd, insertFragment, setProps, setPropsQuietly } from './ops';
 import { setMessages } from './messages';
 import { sanitizeInline } from './inline/sanitize';
 import { fragmentFromHtml } from './clipboard';
@@ -310,5 +310,31 @@ describe('fragmentFromHtml', () => {
     setBlocks([...allBlocks, pic]);
     const f = fragmentFromHtml('<img src="/only.png">')!;
     expect(f.rootIds.map((id) => f.blocks[id].props.src)).toEqual(['/only.png']);
+  });
+});
+
+describe('insertFragment', () => {
+  const embed = () => {
+    const b = createBlock('image');
+    return { blocks: { [b.id]: b }, rootIds: [b.id] };
+  };
+
+  it('replaces the anchor when its new text is empty, as one undo step', () => {
+    setDocument(docOf([block('a', 'link')], ['a']));
+    const [id] = insertFragment('a', embed(), { anchorHtml: '' });
+    expect(useEditor.getState().doc.rootIds).toEqual([id]);
+    expect(useEditor.getState().selection.ids).toEqual([id]);
+    undo();
+    expect(useEditor.getState().doc.rootIds).toEqual(['a']);
+    expect(useEditor.getState().doc.blocks.a.html).toBe('link');
+  });
+
+  it('keeps the rest of the anchor text, and the selection when asked', () => {
+    setDocument(docOf([block('a', 'see link')], ['a']));
+    const [id] = insertFragment('a', embed(), { anchorHtml: 'see ', keepFocus: true });
+    const { doc, selection } = useEditor.getState();
+    expect(doc.rootIds).toEqual(['a', id]);
+    expect(doc.blocks.a.html).toBe('see ');
+    expect(selection.ids).toEqual([]);
   });
 });

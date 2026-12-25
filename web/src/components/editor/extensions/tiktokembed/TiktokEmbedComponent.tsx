@@ -3,29 +3,13 @@ import { Edit3, LoaderCircle } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
 import { isShareLink, resolveShareLink } from "@/api/shareLink"
+import { extractTiktokVideoId, isValidTiktokUrl } from "./tiktokUrl"
 
 const TiktokIcon = () => (
   <svg height="18" width="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="fill-current">
     <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.34 6.34 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.16 8.16 0 0 0 4.77 1.52V6.76a4.85 4.85 0 0 1-1-.07z"/>
   </svg>
 )
-
-function extractTiktokVideoId(url: string): string | null {
-  try {
-    const parsed = new URL(url)
-    if (parsed.hostname.includes('tiktok.com')) {
-      const match = parsed.pathname.match(/\/video\/(\d+)/)
-      return match?.[1] ?? null
-    }
-  } catch {
-    // invalid URL
-  }
-  return null
-}
-
-function isValidTiktokUrl(url: string): boolean {
-  return extractTiktokVideoId(url) !== null
-}
 
 const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos }) => {
   const { url } = node.attrs

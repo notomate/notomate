@@ -2,29 +2,7 @@ import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView
 import { Youtube, Edit3 } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
-
-function extractYoutubeId(url: string): string | null {
-  try {
-    const parsed = new URL(url)
-    if (parsed.hostname === 'youtu.be') {
-      return parsed.pathname.slice(1).split('?')[0] || null
-    }
-    if (parsed.hostname.includes('youtube.com')) {
-      if (parsed.pathname === '/watch') {
-        return parsed.searchParams.get('v')
-      }
-      if (parsed.pathname.startsWith('/embed/')) {
-        return parsed.pathname.split('/embed/')[1].split('?')[0] || null
-      }
-      if (parsed.pathname.startsWith('/shorts/')) {
-        return parsed.pathname.split('/shorts/')[1].split('?')[0] || null
-      }
-    }
-  } catch {
-    // not a valid URL
-  }
-  return null
-}
+import { extractYoutubeId } from "./youtubeUrl"
 
 const YoutubeEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos }) => {
   const { url } = node.attrs

@@ -275,15 +275,24 @@ export function fragmentOf(ids: string[]): Fragment {
  * Insert a fragment after `afterId`. An empty paragraph at `afterId` is replaced.
  * Returns the inserted top-level ids.
  */
-export function insertFragment(afterId: string | null, frag: Fragment, opts: { select?: boolean } = {}): string[] {
+export function insertFragment(
+  afterId: string | null,
+  frag: Fragment,
+  opts: {
+    select?: boolean;
+    /** New text for the `afterId` block, changed in the same undo step. */
+    anchorHtml?: string;
+    /** Leave the caret and block selection where they are. */
+    keepFocus?: boolean;
+  } = {},
+): string[] {
   const d0 = doc();
   const into: Record<string, Block> = {};
   const ids = frag.rootIds.map((id) => cloneSubtree(frag, id, into));
   if (!ids.length) return [];
+  const target = afterId ? d0.blocks[afterId] : undefined;
   const replace =
-    afterId && d0.blocks[afterId]?.type === 'paragraph' && !d0.blocks[afterId].html && !d0.blocks[afterId].children.length
-      ? afterId
-      : null;
+    target?.type === 'paragraph' && !(opts.anchorHtml ?? target.html) && !target.children.length ? target.id : null;
   const lastId = ids[ids.length - 1];
   const lastIsText = isTextBlock(into[lastId]);
   commit((d) => {
@@ -296,7 +305,8 @@ export function insertFragment(afterId: string | null, frag: Fragment, opts: { s
     const base = siblingsOf(d, afterId).indexOf(afterId) + 1;
     ids.forEach((id, i) => insertAt(d, id, anchor.parentId, base + i));
     if (replace) removeBlock(d, replace);
-  }, opts.select || !lastIsText ? { select: ids } : { focus: { id: lastId, at: 'end' } });
+    else if (opts.anchorHtml !== undefined) w(d, afterId).html = opts.anchorHtml;
+  }, opts.keepFocus ? {} : opts.select || !lastIsText ? { select: ids } : { focus: { id: lastId, at: 'end' } });
   return ids;
 }
 

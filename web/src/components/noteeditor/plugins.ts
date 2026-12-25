@@ -1,13 +1,19 @@
+import { flushSync } from 'react-dom'
 import MarkdownIt from 'markdown-it'
 import {
   createBlock,
   fragmentFromHtml,
   insertFragment,
+  sanitizeInline,
+  textToHtml,
+  useEditor,
+  type Block,
   type EditorPlugin,
   type Fragment,
   type InlineTriggerItem,
 } from '@notomate/editor'
 import type { WorkspaceMember } from '@/api/workspace'
+import { embedFromLink, isLink, type LinkEmbed } from './embedLinks'
 
 // ---------------------------------------------------------------- paste
 
@@ -78,15 +84,81 @@ function imageBlocks(files: File[], startUpload: (file: File) => string): Fragme
   return { blocks: Object.fromEntries(blocks.map((b) => [b.id, b])), rootIds: blocks.map((b) => b.id) }
 }
 
+const fragmentOfBlock = (block: Block): Fragment => ({ blocks: { [block.id]: block }, rootIds: [block.id] })
+
 /**
- * Notomate paste handling, as the TipTap editor had it:
+ * Turn a pasted link into its embed block. The link is first pasted as text, so it is
+ * there while a share link is looked up, stays if that fails, and comes back on undo.
+ */
+function pasteEmbed(blockId: string, link: string, embed: LinkEmbed | Promise<LinkEmbed>) {
+  const linkHtml = textToHtml(link)
+  let target = blockId
+  if (useEditor.getState().focusedId === blockId) {
+    // Rendered now: a block whose text ends up as it was would not refresh the DOM otherwise.
+    flushSync(() => document.execCommand('insertText', false, link))
+  } else [target] = insertFragment(blockId, fragmentOfBlock(createBlock('paragraph', linkHtml)))
+
+  const convert = ({ type, props }: LinkEmbed, late: boolean) => {
+    const { doc, focusedId } = useEditor.getState()
+    const html = doc.blocks[target]?.html
+    const at = html?.lastIndexOf(linkHtml) ?? -1
+    // Undone, edited or another note by now.
+    if (at < 0) return
+    const rest = html.slice(0, at) + html.slice(at + linkHtml.length)
+    insertFragment(target, fragmentOfBlock(createBlock(type, '', props)), {
+      anchorHtml: rest,
+      // Do not interrupt someone who typed on during the lookup.
+      keepFocus: late && (focusedId !== target || !!rest),
+    })
+    // The new block is selected: take the caret out of the text left beside it.
+    if (!late && rest) (document.activeElement as HTMLElement | null)?.blur()
+  }
+  if (embed instanceof Promise) {
+    embed.then((e) => convert(e, true)).catch((err) => console.warn('Pasted link kept as text', err))
+  } else {
+    convert(embed, false)
+  }
+}
+
+/** Text is selected in the block being edited: a pasted link then links that text. */
+const hasSelectedText = (blockId: string) =>
+  useEditor.getState().focusedId === blockId && window.getSelection()?.isCollapsed === false
+
+/** Marks a link copied out of a note's text, so pasting it back does not turn it into an embed. */
+const NOTE_TEXT = '<!--notomate-text-->'
+
+function markCopiedLink(e: ClipboardEvent) {
+  const sel = window.getSelection()
+  if (e.defaultPrevented || !e.clipboardData || !sel?.rangeCount) return
+  if (!(e.target as Element | null)?.closest?.('.note-editor [data-editable-id]')) return
+  const text = sel.toString()
+  if (!isLink(text.trim())) return
+  const holder = document.createElement('div')
+  holder.append(sel.getRangeAt(0).cloneContents())
+  e.preventDefault()
+  e.clipboardData.setData('text/plain', text)
+  e.clipboardData.setData('text/html', NOTE_TEXT + sanitizeInline(holder.innerHTML))
+  if (e.type === 'cut') document.execCommand('delete')
+}
+
+/**
+ * Notomate paste handling:
  * 1. image files: inserted at once and uploaded, showing a local preview meanwhile;
- * 2. HTML with images (copied from a browser): the images are re-uploaded;
- * 3. Markdown text: converted to blocks.
+ * 2. a link on its own that an embed block supports: converted to that block;
+ * 3. HTML with images (copied from a browser): the images are re-uploaded;
+ * 4. Markdown text: converted to blocks.
  */
 export function pastePlugin(startImageUpload: (file: File) => string): EditorPlugin {
   return {
     name: 'notomate-paste',
+    setup() {
+      document.addEventListener('copy', markCopiedLink)
+      document.addEventListener('cut', markCopiedLink)
+      return () => {
+        document.removeEventListener('copy', markCopiedLink)
+        document.removeEventListener('cut', markCopiedLink)
+      }
+    },
     onPaste(data, { blockId, plain }) {
       if (plain) return false
 
@@ -96,7 +168,14 @@ export function pastePlugin(startImageUpload: (file: File) => string): EditorPlu
         return true
       }
 
+      const link = data.getData('text/plain').trim()
       const html = data.getData('text/html')
+      const embed = html.includes(NOTE_TEXT) || hasSelectedText(blockId) ? null : embedFromLink(link)
+      if (embed) {
+        pasteEmbed(blockId, link, embed)
+        return true
+      }
+
       if (html) {
         const parsed = new DOMParser().parseFromString(html, 'text/html')
         const images = Array.from(parsed.querySelectorAll('img'))
