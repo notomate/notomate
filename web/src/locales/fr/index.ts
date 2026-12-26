@@ -229,7 +229,6 @@ export default {
       searchWorkspace: "Rechercher dans {{name}}…",
       allWorkspaces: "Tous les espaces de travail",
       switchWorkspace: "Changer d'espace de travail",
-      searchResults: "Résultats de recherche",
       noSearchResults: "Aucune note ne correspond à votre recherche.",
       recent: "Modifiées récemment",
       noRecent: "Aucune note modifiée pour l’instant.",

@@ -229,7 +229,6 @@ export default {
       searchWorkspace: "ابحث في {{name}}…",
       allWorkspaces: "كل مساحات العمل",
       switchWorkspace: "تبديل مساحة العمل",
-      searchResults: "نتائج البحث",
       noSearchResults: "لا توجد ملاحظات تطابق بحثك.",
       recent: "المعدّلة مؤخرًا",
       noRecent: "لا توجد ملاحظات معدّلة بعد.",

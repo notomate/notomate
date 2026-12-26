@@ -6,17 +6,10 @@ import { getNotes, NoteData } from "@/api/note"
 import useCreateNote from "@/hooks/use-create-note"
 import { cn } from "@/lib/utils"
 import { useWorkspaceStore } from "@/stores/workspace"
+import { navItemClass, navTitleClass, navTitleRowClass } from "./nav-item"
 
 /** Pinned notes fetched for the count; a full page shows as "N+". */
 const PINNED_COUNT_LIMIT = 100
-
-/** A bordered tile; from `lg` a plain row like the settings page's sections. */
-const itemClass = (active = false) => cn(
-    "flex items-center gap-2 lg:gap-2.5 px-3 py-2 rounded-lg text-sm text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50 max-lg:border",
-    active
-        ? "max-lg:border-blue-300 max-lg:dark:border-blue-700 max-lg:bg-blue-50 max-lg:dark:bg-blue-900/30 max-lg:text-blue-700 max-lg:dark:text-blue-300 max-lg:hover:bg-blue-100 max-lg:dark:hover:bg-blue-900/50 lg:bg-neutral-200/70 lg:dark:bg-neutral-700 lg:font-medium lg:text-heading"
-        : "max-lg:border-neutral-200 max-lg:dark:border-neutral-700 max-lg:bg-white max-lg:dark:bg-neutral-900 max-lg:text-gray-700 max-lg:dark:text-gray-200 max-lg:hover:bg-neutral-100 lg:text-muted-foreground lg:hover:bg-neutral-200/40 dark:hover:bg-neutral-800",
-)
 
 interface WorkspaceNavProps {
     workspaceId: string
@@ -71,9 +64,9 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
     return (
         <div className="px-4 pt-4 lg:pe-0 lg:pb-4">
             {/* Below lg the name and settings link live in the mobile top bar. */}
-            <div className="hidden lg:flex items-center gap-1 mb-3 ps-3">
+            <div className={navTitleRowClass}>
                 {workspaceName && (
-                    <Link to={base} className="flex-1 min-w-0 text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
+                    <Link to={base} className={navTitleClass}>
                         {workspaceName}
                     </Link>
                 )}
@@ -92,7 +85,7 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
                 </NavLink>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 lg:flex lg:flex-col lg:gap-0.5">
-                <button onClick={handleCreateNote} disabled={isCreatingNote} className={itemClass()}>
+                <button onClick={handleCreateNote} disabled={isCreatingNote} className={navItemClass()}>
                     <Edit size={16} className="shrink-0" />
                     <span className="truncate">{t("actions.newNote")}</span>
                 </button>
@@ -101,15 +94,15 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
                         type="button"
                         onClick={() => pinned.onChange(!pinned.active)}
                         aria-pressed={pinned.active}
-                        className={itemClass(pinned.active)}
+                        className={navItemClass(pinned.active)}
                     >
                         {pinnedLabel}
                     </button>
                 ) : (
-                    <Link to={`${base}?pinned=1`} className={itemClass()}>{pinnedLabel}</Link>
+                    <Link to={`${base}?pinned=1`} className={navItemClass()}>{pinnedLabel}</Link>
                 )}
                 {links.map(({ to, label, icon: Icon }) => (
-                    <NavLink key={to} to={to} className={({ isActive }) => itemClass(isActive)}>
+                    <NavLink key={to} to={to} className={({ isActive }) => navItemClass(isActive)}>
                         {({ isActive }) => (
                             <>
                                 <Icon size={16} className={cn("shrink-0", !isActive && "text-muted-foreground")} />

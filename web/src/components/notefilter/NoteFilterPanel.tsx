@@ -3,13 +3,14 @@ import { createPortal } from "react-dom"
 import { SlidersHorizontal, Star, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
+import { useIsLg } from "@/hooks/use-media-query"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 import { BLOCK_KINDS, type DateField, type DatePreset, type NoteFilters, type NoteSort, type SortOrder, type TaskStatus } from "./note-filters"
 
 const DATE_PRESETS: DatePreset[] = ["any", "today", "7d", "30d", "year", "custom"]
 const MIN_RATINGS = [0, 1, 2, 3, 4, 5]
 
-interface NoteFilterPanelProps {
+export interface NoteFilterPanelProps {
     filters: NoteFilters
     onChange: (patch: Partial<NoteFilters>) => void
     onReset: () => void
@@ -413,5 +414,16 @@ export function NoteFilterDrawer({ open, onOpenChange, ...panel }: NoteFilterShe
             </div>
         </>,
         document.body,
+    )
+}
+
+/** The panel over the page: a drawer from the right from `lg`, a bottom sheet below it. */
+export function NoteFilterOverlay({ open, ...props }: NoteFilterSheetProps) {
+    const isLg = useIsLg()
+    return (
+        <>
+            <NoteFilterDrawer open={open && isLg} {...props} />
+            <NoteFilterSheet open={open && !isLg} {...props} />
+        </>
     )
 }

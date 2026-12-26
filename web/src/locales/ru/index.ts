@@ -229,7 +229,6 @@ export default {
       searchWorkspace: "Искать в {{name}}…",
       allWorkspaces: "Все рабочие пространства",
       switchWorkspace: "Сменить рабочее пространство",
-      searchResults: "Результаты поиска",
       noSearchResults: "Нет заметок, соответствующих запросу.",
       recent: "Недавно изменённые",
       noRecent: "Пока нет изменённых заметок.",

@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { searchPublicNotes } from '@/api/search';
 import NoteCalendarView from '@/components/noteviews/NoteCalendarView';
 import NoteMapView from '@/components/noteviews/NoteMapView';
+import NoteSearchControls from '@/components/noteviews/NoteSearchControls';
 import NoteSearchInput from '@/components/noteviews/NoteSearchInput';
 import NoteViewSwitch from '@/components/noteviews/NoteViewSwitch';
 import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from '@/components/noteviews/note-views';
@@ -31,6 +32,7 @@ const ExplorePage: React.FC = () => {
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [creator, setCreator] = useState<CreatorFilter | null>(null);
     const { filters, params, update, reset, activeCount, sortChanged } = useNoteFilters();
+    const [filterOpen, setFilterOpen] = useState(false);
     const totalActive = activeCount + (creator ? 1 : 0);
 
     // The view lives in the URL (?view=calendar|map). An open note's URL has no
@@ -106,6 +108,7 @@ const ExplorePage: React.FC = () => {
                             commentsReadOnly: true,
                             onCreatorClick: (note) => setCreator({ id: note.created_by_id!, name: note.created_by ?? '', avatarUrl: note.created_by_avatar_url }),
                         }}
+                        controlsClassName="sm:w-80"
                         controls={
                             <div className="flex flex-col gap-1.5">
                                 <div className="flex items-center gap-1.5">
@@ -118,20 +121,29 @@ const ExplorePage: React.FC = () => {
                     />
                 ) : (
                 <FilteredNoteListLayout
-                    actions={<NoteViewSwitch value={view} onChange={setView} />}
                     scrollRef={scrollRef}
-                    query={search}
-                    onQueryChange={setSearch}
-                    placeholder={t("pages.explore.searchPlaceholder")}
-                    filters={filters}
-                    onFiltersChange={update}
-                    onReset={() => { reset(); setCreator(null); }}
-                    activeCount={totalActive}
-                    canReset={totalActive > 0 || sortChanged}
-                    creator={creator
-                        ? <div><CreatorFilterChip creator={creator} onClear={() => setCreator(null)} /></div>
-                        : <p className="text-xs text-muted-foreground">{t("noteFilter.creatorHint")}</p>}
-                    chips={creator && <CreatorFilterChip creator={creator} onClear={() => setCreator(null)} />}
+                    controls={
+                        <NoteSearchControls
+                            search={search}
+                            onSearchChange={setSearch}
+                            placeholder={t("pages.explore.searchPlaceholder")}
+                            view={view}
+                            onViewChange={setView}
+                            filter={{ activeCount: totalActive, open: filterOpen, onOpenChange: setFilterOpen }}
+                            chips={creator && <CreatorFilterChip creator={creator} onClear={() => setCreator(null)} />}
+                        />
+                    }
+                    panel={{
+                        filters,
+                        onChange: update,
+                        onReset: () => { reset(); setCreator(null); },
+                        canReset: totalActive > 0 || sortChanged,
+                        creator: creator
+                            ? <div><CreatorFilterChip creator={creator} onClear={() => setCreator(null)} /></div>
+                            : <p className="text-xs text-muted-foreground">{t("noteFilter.creatorHint")}</p>,
+                    }}
+                    filterOpen={filterOpen}
+                    onFilterOpenChange={setFilterOpen}
                 >
                     {isLoading ? (
                         <NoteListSkeleton />

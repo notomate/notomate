@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next"
 import { CalendarDays, Clock, ListTodo, Star } from "lucide-react"
-import FilterChip from "@/components/notefilter/FilterChip"
-import { BLOCK_KINDS, DEFAULT_NOTE_FILTERS, type NoteFilters } from "@/components/notefilter/note-filters"
+import FilterChip from "./FilterChip"
+import { BLOCK_KINDS, DEFAULT_NOTE_FILTERS, type NoteFilters } from "./note-filters"
 
 /** The active filters of the panel as chips that clear them one by one. */
-const HomeFilterChips = ({ filters, onChange }: { filters: NoteFilters; onChange: (patch: Partial<NoteFilters>) => void }) => {
+const NoteFilterChips = ({ filters, onChange }: { filters: NoteFilters; onChange: (patch: Partial<NoteFilters>) => void }) => {
     const { t, i18n } = useTranslation()
     const d = DEFAULT_NOTE_FILTERS
     const removeLabel = t("common.clear")
@@ -62,4 +62,4 @@ const HomeFilterChips = ({ filters, onChange }: { filters: NoteFilters; onChange
     )
 }
 
-export default HomeFilterChips
+export default NoteFilterChips

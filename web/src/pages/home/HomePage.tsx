@@ -2,12 +2,12 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { Activity, BarChart3, Hash, Layers, ListTodo, type LucideIcon } from "lucide-react"
+import { Layers } from "lucide-react"
 import { getHome, getHomeStats } from "@/api/home"
-import { searchHome, type TagCount } from "@/api/search"
+import { searchHome } from "@/api/search"
 import type { NoteData } from "@/api/note"
 import { cn } from "@/lib/utils"
-import useMediaQuery, { useIsLg } from "@/hooks/use-media-query"
+import useMediaQuery from "@/hooks/use-media-query"
 import useDocumentTitle from "@/hooks/use-document-title"
 import CreatorFilterChip from "@/components/notecard/CreatorFilterChip"
 import { SelectField } from "@/components/ui/select-field"
@@ -15,74 +15,31 @@ import { getWorkspaceMembers } from "@/api/workspace"
 import LoadError from "@/components/loaderror/LoadError"
 import NoteList from "@/components/notecard/NoteList"
 import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
-import { Skeleton } from "@/components/ui/skeleton"
-import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
-import ActivityHeatmap, { HEATMAP_WEEKS } from "@/components/homestats/ActivityHeatmap"
+import NoteSearchControls from "@/components/noteviews/NoteSearchControls"
+import NoteStats from "@/components/homestats/NoteStats"
+import { HEATMAP_WEEKS } from "@/components/homestats/ActivityHeatmap"
 import FilterChip, { TagChip } from "@/components/notefilter/FilterChip"
-import { NoteFilterButton, NoteFilterDrawer, NoteFilterPanel, NoteFilterSheet } from "@/components/notefilter/NoteFilterPanel"
+import { FilteredNoteListLayout } from "@/components/notefilter/FilteredNoteListLayout"
+import NoteFilterChips from "@/components/notefilter/NoteFilterChips"
+import { NoteFilterOverlay } from "@/components/notefilter/NoteFilterPanel"
 import TagFilterInput from "@/components/notefilter/TagFilterInput"
 import { DEFAULT_NOTE_FILTERS, countActiveFilters, readFiltersFromUrl, toFilterParams, withinRange, writeFiltersToUrl, type NoteFilters } from "@/components/notefilter/note-filters"
-import { BlockKindBars, TaskMeter } from "@/components/homestats/BlockStats"
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
 import NoteMapView from "@/components/noteviews/NoteMapView"
-import HomeFilterChips from "./HomeFilterChips"
+import HomeNav from "./HomeNav"
 import WorkspaceSwitch from "./WorkspaceSwitch"
 import { useWorkspaceStore } from "@/stores/workspace"
-import NoteViewSwitch from "@/components/noteviews/NoteViewSwitch"
 import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/noteviews/note-views"
 
 const SEARCH_PAGE_SIZE = 20
 /** SelectField value for "no creator filter"; Radix reserves "". */
 const ALL_CREATORS = "__all__"
 
-const Section = ({ icon: Icon, title, className, headerClassName, children }: { icon: LucideIcon, title: string, className?: string, headerClassName?: string, children: ReactNode }) => (
-    <section className={cn("flex flex-col gap-2 min-w-0", className)}>
-        <div className={cn("px-4 flex items-center gap-2 text-gray-700 dark:text-gray-200", headerClassName)}>
-            <Icon size={16} className="shrink-0 text-muted-foreground" />
-            <h2 className="text-sm font-semibold leading-normal truncate">{title}</h2>
-        </div>
-        {children}
-    </section>
-)
-
-const Card = ({ children }: { children: ReactNode }) => (
-    <div className="mx-4 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-3">
-        {children}
-    </div>
-)
-
 const Empty = ({ children }: { children: ReactNode }) => (
     <p className="px-4 py-6 text-center text-sm text-muted-foreground">{children}</p>
 )
 
 const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
-
-/** The most used tags, as shortcuts that filter the notes; `row` keeps them on one line that scrolls sideways. */
-const TagShortcuts = ({ tags, selected, onToggle, row }: { tags: TagCount[], selected: string[], onToggle: (tag: string) => void, row?: boolean }) => (
-    <div className={cn("px-4 flex gap-1.5", row ? "overflow-x-auto hide-scrollbar" : "flex-wrap")}>
-        {tags.map(({ tag, count }) => {
-            const active = selected.some((s) => sameTag(s, tag))
-            return (
-                <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onToggle(tag)}
-                    className={cn(
-                        "inline-flex items-center gap-1 rounded-full text-xs transition-colors",
-                        row ? "shrink-0 max-w-[12rem] px-2.5 py-1.5" : "max-w-full px-2 py-1",
-                        active
-                            ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-                            : "bg-neutral-200/60 text-gray-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-gray-300 dark:hover:bg-neutral-700",
-                    )}
-                >
-                    <span className="truncate">#{tag}</span>
-                    <span className="shrink-0 tabular-nums opacity-60">{count}</span>
-                </button>
-            )
-        })}
-    </div>
-)
 
 /**
  * The home page: recent and pinned notes of every workspace the user belongs
@@ -91,7 +48,6 @@ const TagShortcuts = ({ tags, selected, onToggle, row }: { tags: TagCount[], sel
  */
 const HomePage = () => {
     const { t } = useTranslation()
-    const isLg = useIsLg()
     const isXl = useMediaQuery("(min-width: 1280px)")
     useDocumentTitle(t("menu.home"))
     const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -109,9 +65,7 @@ const HomePage = () => {
     const creatorId = searchParams.get("creator") ?? ""
     const noteFilters = readFiltersFromUrl(searchParams)
     const filters = toFilterParams(noteFilters)
-    // The day picked in the heatmap: a custom range of one day of creation.
-    const { sort, order, datePreset, dateField, customFrom, customTo, blockKinds } = noteFilters
-    const date = datePreset === "custom" && dateField === "created" && customFrom === customTo ? customFrom : ""
+    const { sort, order } = noteFilters
     const activeCount = countActiveFilters(noteFilters) + tags.length + (creatorId ? 1 : 0)
     const canReset = activeCount > 0 || sort !== DEFAULT_NOTE_FILTERS.sort || order !== DEFAULT_NOTE_FILTERS.order
     const filtering = query !== "" || canReset
@@ -147,10 +101,6 @@ const HomePage = () => {
         updateParams((p) => writeFiltersToUrl({ ...noteFilters, ...patch }, p))
         scrollToTop()
     }
-    const setDate = (day: string | null) =>
-        setFilters({ dateField: "created", datePreset: day ? "custom" : "any", customFrom: day ?? "", customTo: day ?? "" })
-    const toggleBlockKind = (kind: string) =>
-        setFilters({ blockKinds: blockKinds.includes(kind) ? blockKinds.filter((k) => k !== kind) : [...blockKinds, kind] })
     const setCreator = (id: string) => {
         updateParams((p) => id ? p.set("creator", id) : p.delete("creator"))
         scrollToTop()
@@ -214,7 +164,7 @@ const HomePage = () => {
     }, [results])
 
     const noteLink = (note: NoteData) => `/workspaces/${note.workspace_id}/notes/${note.id}`
-    const listProps = { onCreatorClick: (note: NoteData) => setCreator(note.created_by_id ?? "") }
+    const listProps = { showActions: true, onCreatorClick: (note: NoteData) => setCreator(note.created_by_id ?? "") }
 
     if (home.data && home.data.workspaces.length === 0) {
         return <Navigate to="/workspace-setup" replace />
@@ -229,10 +179,10 @@ const HomePage = () => {
         ...(home.data?.recent ?? []).filter((n) => !pinnedIds.has(n.id)),
     ]
 
-    const unselectedTags = (stats.data?.tags ?? []).filter(({ tag }) => !tags.some((s) => sameTag(s, tag)))
-
-    // Where the switch is an icon, the picked workspace is named by a chip like the other filters.
-    const workspaceChip = !isXl && workspace
+    // The list has the workspaces in its left column; the calendar and map switch them in the search row,
+    // where a chip names the picked one when the switch is only an icon.
+    const inlineSwitch = view !== "list" && workspaces.length > 1
+    const workspaceChip = inlineSwitch && !isXl && workspace
     const creator = members.find((m) => m.user_id === creatorId)
 
     const filterPanel = {
@@ -255,28 +205,21 @@ const HomePage = () => {
             />
         ),
     }
-    // Beside the notes list the panel takes the place of the stats; elsewhere it slides over the page.
-    const filterColumn = filterOpen && isLg && view === "list"
-    const filterOverlay = (
-        <>
-            <NoteFilterDrawer open={filterOpen && isLg && view !== "list"} onOpenChange={setFilterOpen} {...filterPanel} />
-            <NoteFilterSheet open={filterOpen && !isLg} onOpenChange={setFilterOpen} {...filterPanel} />
-        </>
-    )
-
-    const workspaceSwitch = (floating?: boolean) => workspaces.length > 1 && (
-        <WorkspaceSwitch workspaces={workspaces} value={workspaceId} onChange={setWorkspace} floating={floating} />
-    )
+    const filterOverlay = <NoteFilterOverlay open={filterOpen} onOpenChange={setFilterOpen} {...filterPanel} />
 
     const searchControls = (floating?: boolean) => (
-        <div className="flex flex-wrap items-center gap-2">
-            {isXl && workspaceSwitch(floating)}
-            <NoteSearchInput value={search} onChange={setSearch} placeholder={workspace ? t("pages.home.searchWorkspace", { name: workspace.name }) : t("pages.home.searchPlaceholder")} floating={floating} className={cn("flex-1", floating ? "min-w-[8rem]" : "min-w-0")} />
-            {!isXl && workspaceSwitch(floating)}
-            <NoteViewSwitch value={view} onChange={setView} floating={floating} boxed />
-            <NoteFilterButton activeCount={activeCount} pressed={filterOpen} onClick={() => setFilterOpen((o) => !o)} floating={floating} boxed />
-            {(workspaceChip || activeCount > 0) && (
-                <div className="basis-full min-w-0 flex flex-wrap items-center gap-1.5">
+        <NoteSearchControls
+            search={search}
+            onSearchChange={setSearch}
+            placeholder={workspace ? t("pages.home.searchWorkspace", { name: workspace.name }) : t("pages.home.searchPlaceholder")}
+            view={view}
+            onViewChange={setView}
+            filter={{ activeCount, open: filterOpen, onOpenChange: setFilterOpen }}
+            workspaceSwitch={inlineSwitch && (
+                <WorkspaceSwitch workspaces={workspaces} value={workspaceId} onChange={setWorkspace} floating={floating} />
+            )}
+            chips={(workspaceChip || activeCount > 0) && (
+                <>
                     {workspaceChip && (
                         <FilterChip icon={Layers} label={workspaceChip.name} removeLabel={t("common.clear")} onRemove={() => setWorkspace("")} />
                     )}
@@ -287,10 +230,11 @@ const HomePage = () => {
                         />
                     )}
                     {tags.map((tag) => <TagChip key={tag} tag={tag} onRemove={() => toggleTag(tag)} />)}
-                    <HomeFilterChips filters={noteFilters} onChange={setFilters} />
-                </div>
+                    <NoteFilterChips filters={noteFilters} onChange={setFilters} />
+                </>
             )}
-        </div>
+            floating={floating}
+        />
     )
 
     if (view === "map") {
@@ -302,9 +246,28 @@ const HomePage = () => {
                     getLinkTo={noteLink}
                     listProps={listProps}
                     controls={searchControls(true)}
-                    // As wide as the search row of the list view.
-                    controlsClassName="sm:w-[568px]"
                 />
+                {filterOverlay}
+            </div>
+        )
+    }
+
+    if (view === "calendar") {
+        return (
+            <div ref={scrollRef} className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
+                <div className="w-full max-w-6xl mx-auto px-4 pt-4 pb-8">
+                    <div className="pb-2">{searchControls()}</div>
+                    <NoteCalendarView
+                        queryKey={["home-calendar", workspaceId, query, creatorId, tags, filters]}
+                        fetchNotes={async (range) => {
+                            const inRange = withinRange(range, filters)
+                            if (!inRange) return { notes: [], pending: 0 }
+                            return searchHome({ workspaceId, query, creatorId, tags, filters: inRange, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })
+                        }}
+                        getLinkTo={noteLink}
+                        listProps={listProps}
+                    />
+                </div>
                 {filterOverlay}
             </div>
         )
@@ -322,104 +285,34 @@ const HomePage = () => {
             )
     )
 
-    const searchResults = (
-        <Section icon={Layers} title={t("pages.home.searchResults")} className="pt-1">
-            {results.isLoading ? (
-                <NoteListSkeleton />
-            ) : results.isError && !results.data ? (
-                <LoadError onRetry={() => results.refetch()} />
-            ) : searchNotes.length === 0 ? (
-                <Empty>{t("pages.home.noSearchResults")}</Empty>
-            ) : (
-                <div className={`transition-opacity ${results.isPlaceholderData ? "opacity-50" : ""}`} aria-busy={results.isPlaceholderData}>
-                    <NoteList notes={searchNotes} getLinkTo={noteLink} {...listProps} />
-                    {results.isFetchNextPageError && !results.isFetchingNextPage
-                        ? <LoadError onRetry={() => results.fetchNextPage()} />
-                        : <div ref={loadMoreRef} className="h-px" />}
-                    {results.isFetchingNextPage && <NoteListSkeleton count={3} />}
-                </div>
-            )}
-        </Section>
+    const searchResults = results.isLoading ? (
+        <NoteListSkeleton />
+    ) : results.isError && !results.data ? (
+        <LoadError onRetry={() => results.refetch()} />
+    ) : searchNotes.length === 0 ? (
+        <Empty>{t("pages.home.noSearchResults")}</Empty>
+    ) : (
+        <div className={`transition-opacity ${results.isPlaceholderData ? "opacity-50" : ""}`} aria-busy={results.isPlaceholderData}>
+            <NoteList notes={searchNotes} getLinkTo={noteLink} {...listProps} />
+            {results.isFetchNextPageError && !results.isFetchingNextPage
+                ? <LoadError onRetry={() => results.fetchNextPage()} />
+                : <div ref={loadMoreRef} className="h-px" />}
+            {results.isFetchingNextPage && <NoteListSkeleton count={3} />}
+        </div>
     )
 
     return (
-        <div ref={scrollRef} className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
-            {/* Outside the calendar the notes column is as wide as a workspace's note list (600px). */}
-            <div className={cn(
-                "w-full mx-auto grid grid-cols-1 items-start",
-                view === "calendar" ? "max-w-6xl" : "max-w-[calc(600px+20rem)] lg:grid-cols-[minmax(0,1fr)_20rem]",
-            )}>
-                <div className={cn("flex flex-col min-w-0 pt-4", view === "calendar" ? "pb-8" : "pb-6 lg:pb-8")}>
-                    <div className="px-4 pb-2">{searchControls()}</div>
-                    {view === "calendar" ? (
-                        <div className="px-4">
-                            <NoteCalendarView
-                                queryKey={["home-calendar", workspaceId, query, creatorId, tags, filters]}
-                                fetchNotes={async (range) => {
-                                    const inRange = withinRange(range, filters)
-                                    if (!inRange) return { notes: [], pending: 0 }
-                                    return searchHome({ workspaceId, query, creatorId, tags, filters: inRange, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })
-                                }}
-                                getLinkTo={noteLink}
-                                listProps={listProps}
-                            />
-                        </div>
-                    ) : (
-                        <>
-                            {/* In a single column the stats come after every note, so the tags move up here;
-                                the selected ones are already chips under the search box. */}
-                            {stats.isLoading ? (
-                                <div className="lg:hidden px-4 pb-3 flex gap-1.5" aria-hidden>
-                                    {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-7 w-16 rounded-full" />)}
-                                </div>
-                            ) : unselectedTags.length > 0 && (
-                                <div className="lg:hidden pb-3">
-                                    <TagShortcuts tags={unselectedTags} selected={tags} onToggle={toggleTag} row />
-                                </div>
-                            )}
-                            {filtering ? searchResults : pinnedAndRecent}
-                        </>
-                    )}
-                </div>
-                {/* Beside the notes from `lg`, staying in view as they scroll; below them otherwise, in two columns from `sm`. */}
-                {filterColumn && (
-                    <div className="min-w-0 px-4 pt-4 pb-8 sticky top-0 max-h-svh overflow-y-auto hide-scrollbar">
-                        <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-4">
-                            <NoteFilterPanel {...filterPanel} onClose={() => setFilterOpen(false)} />
-                        </div>
-                    </div>
-                )}
-                {view !== "calendar" && !filterColumn && (
-                    <div className="min-w-0 pb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 items-start gap-y-5 lg:pt-4 lg:sticky lg:top-0 lg:max-h-svh lg:overflow-y-auto hide-scrollbar">
-                        {/* The heading is as tall as the search box, so the first card lines up with the first note. */}
-                        <Section icon={Activity} title={t("pages.home.activity")} headerClassName="lg:h-[42px]">
-                            <Card>
-                                {stats.data ? <ActivityHeatmap activity={stats.data.activity} selectedDay={date || null} onSelectDay={setDate} />
-                                    : stats.isError ? <LoadError onRetry={() => stats.refetch()} />
-                                    : <div className="h-[178px] animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />}
-                            </Card>
-                        </Section>
-                        {stats.data && (
-                            <>
-                                <Section icon={Hash} title={t("pages.home.tags")} className="hidden lg:flex">
-                                    {stats.data.tags.length === 0 ? <Empty>{t("pages.home.noTags")}</Empty>
-                                        : <TagShortcuts tags={stats.data.tags} selected={tags} onToggle={toggleTag} />}
-                                </Section>
-                                <div className="min-w-0 flex flex-col gap-5">
-                                    <Section icon={BarChart3} title={t("pages.home.blocks")}>
-                                        <Card><BlockKindBars blocks={stats.data.blocks} selected={blockKinds} onToggle={toggleBlockKind} /></Card>
-                                    </Section>
-                                    <Section icon={ListTodo} title={t("pages.home.tasks")}>
-                                        <Card><TaskMeter tasks={stats.data.tasks} /></Card>
-                                    </Section>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                )}
-            </div>
-            {filterOverlay}
-        </div>
+        <FilteredNoteListLayout
+            scrollRef={scrollRef}
+            nav={<HomeNav workspaces={workspaces} value={workspaceId} onChange={setWorkspace} />}
+            controls={searchControls()}
+            panel={filterPanel}
+            filterOpen={filterOpen}
+            onFilterOpenChange={setFilterOpen}
+            side={<NoteStats stats={stats} tags={tags} onToggleTag={toggleTag} filters={noteFilters} onFiltersChange={setFilters} />}
+        >
+            {filtering ? searchResults : pinnedAndRecent}
+        </FilteredNoteListLayout>
     )
 }
 

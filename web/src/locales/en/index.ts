@@ -230,7 +230,6 @@ export default {
       searchWorkspace: "Search {{name}}…",
       allWorkspaces: "All workspaces",
       switchWorkspace: "Switch workspace",
-      searchResults: "Search results",
       noSearchResults: "No notes match your search.",
       recent: "Recently edited",
       noRecent: "Nothing edited yet.",

@@ -229,7 +229,6 @@ export default {
       searchWorkspace: "{{name}} を検索…",
       allWorkspaces: "すべてのワークスペース",
       switchWorkspace: "ワークスペースを切り替え",
-      searchResults: "検索結果",
       noSearchResults: "検索に一致するノートはありません。",
       recent: "最近の編集",
       noRecent: "まだ編集されたノートはありません。",

@@ -22,7 +22,7 @@ interface NoteMapViewProps {
     getLinkTo: (note: NoteData) => string
     /** Floating over the top left of the map, e.g. a search box. */
     controls?: ReactNode
-    /** Width of the controls from `sm`; 20rem by default. */
+    /** Width of the controls from `sm`; by default that of the list view's search row. */
     controlsClassName?: string
     /** Passed to the list of a clicked pin's notes. */
     listProps?: Omit<ComponentProps<typeof NoteList>, "notes" | "getLinkTo">
@@ -68,7 +68,7 @@ const PlaceNotes = ({ place, onClose, getLinkTo, listProps }: {
  * A full-size map of the notes' locations that searches the visible area.
  * Clicking a pin lists its notes beside the map, or in a bottom sheet on one column.
  */
-const NoteMapView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, controls, controlsClassName = "sm:w-80", listProps }: NoteMapViewProps) => {
+const NoteMapView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, controls, controlsClassName = "sm:w-[568px]", listProps }: NoteMapViewProps) => {
     const { t } = useTranslation()
     const isLg = useIsLg()
     const [bbox, setBBox] = useState<BBox>(WORLD_BBOX)

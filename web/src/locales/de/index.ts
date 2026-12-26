@@ -229,7 +229,6 @@ export default {
       searchWorkspace: "{{name}} durchsuchen…",
       allWorkspaces: "Alle Arbeitsbereiche",
       switchWorkspace: "Arbeitsbereich wechseln",
-      searchResults: "Suchergebnisse",
       noSearchResults: "Keine Notizen entsprechen deiner Suche.",
       recent: "Zuletzt bearbeitet",
       noRecent: "Noch keine bearbeiteten Notizen.",

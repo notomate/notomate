@@ -34,7 +34,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
     const { t } = useTranslation()
     // Cards that open the note read-only, or don't open it at all, keep their to-dos read-only too.
     const { content, onToggleTodo } = useNoteTodos(note, showLink && linkKind === "edit")
-    const commentsWorkspaceId = workspaceId || note.workspace_id
+    const noteWorkspaceId = workspaceId || note.workspace_id
     return (
         <div className="relative bg-white dark:bg-neutral-800 border sm:shadow-sm dark:border-none rounded-lg flex flex-col gap-3 p-4">
             <>
@@ -88,15 +88,15 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                             )}
                         </span>
                     )}
-                    {(showLink || (showActions && workspaceId && note.id)) && (
+                    {(showLink || (showActions && noteWorkspaceId && note.id)) && (
                         <div className="ms-auto shrink-0 flex items-center gap-1.5 -my-1">
                             {showLink && (
                                 <Link to={linkTo || ""} title={linkKind === "open" ? t("actions.openNote") : t("actions.edit")} className="p-1 text-muted-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-md">
                                     {linkKind === "open" ? <ArrowUpRight size={16} /> : <SquarePen size={16} />}
                                 </Link>
                             )}
-                            {showActions && workspaceId && note.id && (
-                                <NoteCardMenu note={note} workspaceId={workspaceId} />
+                            {showActions && noteWorkspaceId && note.id && (
+                                <NoteCardMenu note={note} workspaceId={noteWorkspaceId} />
                             )}
                         </div>
                     )}
@@ -106,8 +106,8 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                         <Renderer content={content} workspaceId={note.workspace_id} onToggleTodo={onToggleTodo} />
                     )}
                 </div>
-                {showComments && commentsWorkspaceId && note.id && (
-                    <NoteCardComments workspaceId={commentsWorkspaceId} noteId={note.id} commentCount={note.comment_count} readOnly={commentsReadOnly} />
+                {showComments && noteWorkspaceId && note.id && (
+                    <NoteCardComments workspaceId={noteWorkspaceId} noteId={note.id} commentCount={note.comment_count} readOnly={commentsReadOnly} />
                 )}
             </>
         </div>
