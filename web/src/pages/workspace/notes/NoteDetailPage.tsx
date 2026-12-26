@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useParams } from "react-router-dom"
+import { useLocation, useParams } from "react-router-dom"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { useEffect, useRef, useState } from "react"
 import { MessageCircle } from "lucide-react"
@@ -27,6 +27,8 @@ const NoteDetailPage = () => {
     const togglePanel = (p: 'comments' | 'history') => setPanel(prev => prev === p ? null : p)
     const currentWorkspaceId = useCurrentWorkspaceId()
     const { noteId } = useParams()
+    // A note card's menu links here with the version history open.
+    const opensHistory = useLocation().state?.panel === 'history'
     const queryClient = useQueryClient()
 
     // Connect to Hocuspocus for real-time collaboration
@@ -61,8 +63,8 @@ const NoteDetailPage = () => {
     // Reset note when navigating to a different note to avoid showing stale content
     useEffect(() => {
         setNote(null)
-        setPanel(prev => prev === 'history' ? null : prev)
-    }, [noteId])
+        setPanel(prev => opensHistory ? 'history' : prev === 'history' ? null : prev)
+    }, [noteId, opensHistory])
 
     useEffect(() => {
         if (fetchedNote) {

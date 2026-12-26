@@ -1,12 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { deleteBlankNote } from '@/api/note'
+import { invalidateNoteLists } from '@/lib/note-lists'
 import { useCurrentUserStore } from '@/stores/current-user'
 
 const RETRY_MS = 1000
-
-/** Lists that can show the note. */
-const LIST_KEYS = ['notes', 'notes-search', 'notes-calendar', 'notes-map', 'home-calendar', 'home-map', 'home', 'home-stats', 'home-search']
 
 /** The user's setting; off until the user is known. */
 export const deletesBlankNotes = () => {
@@ -33,7 +31,7 @@ export async function discardBlankNote(queryClient: QueryClient, workspaceId: st
       if (isOpen()) return
       await deleteBlankNote(workspaceId, noteId)
     }
-    await Promise.all(LIST_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
+    await invalidateNoteLists(queryClient)
   } catch {
     // Kept.
   }
