@@ -16,12 +16,13 @@ const NoteSearchInput = ({ value, onChange, placeholder, floating, className = "
     return (
         <div className={`relative ${className}`}>
             <Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            {/* 16px on phones: iOS zooms the page into smaller inputs on focus. */}
             <input
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder ?? t("placeholder.search")}
-                className={`w-full ps-9 ${value ? "pe-9" : "pe-3"} py-2.5 text-sm text-ellipsis rounded-lg text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 ${floating ? "shadow-md" : ""}`}
+                className={`w-full ps-9 ${value ? "pe-9" : "pe-3"} py-2.5 text-base leading-5 lg:text-sm text-ellipsis rounded-lg text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 ${floating ? "shadow-md" : ""}`}
             />
             {value && (
                 <button
