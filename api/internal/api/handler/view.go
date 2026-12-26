@@ -164,10 +164,12 @@ func (h Handler) GetView(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "View id is required")
 	}
 
-	v := model.View{WorkspaceID: workspaceId, ID: id}
-	v, err := h.db.FindView(v)
+	v, err := h.findViewIn(workspaceId, id)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+	}
+	if err := h.checkViewReadable(c, v); err != nil {
+		return err
 	}
 
 	res := GetViewResponse{
@@ -271,7 +273,7 @@ func (h Handler) UpdateView(c echo.Context) error {
 		})
 	}
 
-	existingView, err := h.db.FindView(model.View{ID: id})
+	existingView, err := h.findViewIn(workspaceId, id)
 
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
@@ -342,7 +344,7 @@ func (h Handler) DeleteView(c echo.Context) error {
 
 	view := model.View{WorkspaceID: workspaceId, ID: id}
 
-	_, err := h.db.FindView(view)
+	_, err := h.findViewIn(workspaceId, id)
 
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
@@ -375,7 +377,7 @@ func (h Handler) UpdateViewVisibility(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "View visibility is invalid")
 	}
 
-	existingView, err := h.db.FindView(model.View{ID: id})
+	existingView, err := h.findViewIn(workspaceId, id)
 
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())

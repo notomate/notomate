@@ -211,7 +211,7 @@ func (h Handler) Delete(c echo.Context) error {
 
 	f, err := h.db.FindFileByID(id)
 
-	if err != nil {
+	if err != nil || f.WorkspaceID != workspaceId {
 		return echo.NewHTTPError(http.StatusNotFound, "Failed to find file")
 	}
 

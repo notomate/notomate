@@ -63,22 +63,13 @@ func (h Handler) GetNoteComments(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "note id is required")
 	}
 
-	note, err := h.db.FindNote(model.Note{WorkspaceID: workspaceId, ID: noteId})
+	note, err := h.findNoteIn(workspaceId, noteId)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
 	}
 
-	user, isAuthenticated := c.Get("user").(model.User)
-
-	isVisible := false
-	switch note.Visibility {
-	case "public", "workspace":
-		isVisible = true
-	case "private":
-		isVisible = isAuthenticated && note.CreatedBy == user.ID
-	}
-
-	if !isVisible {
+	user, _ := c.Get("user").(model.User) // zero when not signed in
+	if !h.canReadNote(user.ID, note) {
 		return echo.NewHTTPError(http.StatusForbidden, "you do not have permission to see this note's comments")
 	}
 
@@ -118,6 +109,14 @@ func (h Handler) CreateComment(c echo.Context) error {
 	}
 
 	user := c.Get("user").(model.User)
+
+	note, err := h.findNoteIn(workspaceId, noteId)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+	}
+	if !h.canReadNote(user.ID, note) {
+		return echo.NewHTTPError(http.StatusForbidden, "you do not have permission to comment on this note")
+	}
 
 	var comment model.Comment
 	comment.ID = util.NewId()

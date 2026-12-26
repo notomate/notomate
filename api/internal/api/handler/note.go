@@ -355,23 +355,13 @@ func (h Handler) GetNote(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "Note id is required")
 	}
 
-	b := model.Note{WorkspaceID: workspaceId, ID: id}
-	b, err := h.db.FindNote(b)
+	b, err := h.findNoteIn(workspaceId, id)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
 	}
 	user := c.Get("user").(model.User)
 
-	isVisible := false
-
-	switch b.Visibility {
-	case "public", "workspace":
-		isVisible = true
-	case "private":
-		isVisible = b.CreatedBy == user.ID
-	}
-
-	if !isVisible {
+	if !h.canReadNote(user.ID, b) {
 		return echo.NewHTTPError(http.StatusForbidden, "you do not have permission to see this Note")
 	}
 
@@ -472,7 +462,7 @@ func (h Handler) DeleteNote(c echo.Context) error {
 	}
 	Note := model.Note{WorkspaceID: workspaceId, ID: id}
 
-	existingNote, err := h.db.FindNote(Note)
+	existingNote, err := h.findNoteIn(workspaceId, id)
 
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
@@ -531,7 +521,7 @@ func (h Handler) UpdateNote(c echo.Context) error {
 		})
 	}
 
-	existingNote, err := h.db.FindNote(model.Note{WorkspaceID: workspaceId, ID: id})
+	existingNote, err := h.findNoteIn(workspaceId, id)
 
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
@@ -608,7 +598,7 @@ func (h Handler) UpdateNoteVisibility(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "Note visibility is invalid")
 	}
 
-	existingNote, err := h.db.FindNote(model.Note{ID: id})
+	existingNote, err := h.findNoteIn(workspaceId, id)
 
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
@@ -664,7 +654,7 @@ func (h Handler) UpdateNotePin(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "Note pinned value is invalid")
 	}
 
-	existingNote, err := h.db.FindNote(model.Note{ID: id})
+	existingNote, err := h.findNoteIn(workspaceId, id)
 
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())

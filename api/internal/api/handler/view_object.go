@@ -55,8 +55,12 @@ func (h Handler) GetViewObjects(c echo.Context) error {
 	objectType := c.QueryParam("type")
 
 	// Verify the view belongs to the workspace
-	if _, err := h.db.FindView(model.View{WorkspaceID: workspaceId, ID: viewId}); err != nil {
+	view, err := h.findViewIn(workspaceId, viewId)
+	if err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, "view not found")
+	}
+	if err := h.checkViewReadable(c, view); err != nil {
+		return err
 	}
 
 	objects, err := h.db.FindViewObjects(model.ViewObjectFilter{
@@ -97,11 +101,15 @@ func (h Handler) GetViewObject(c echo.Context) error {
 	}
 
 	// Verify the view belongs to the workspace
-	if _, err := h.db.FindView(model.View{WorkspaceID: workspaceId, ID: viewId}); err != nil {
+	view, err := h.findViewIn(workspaceId, viewId)
+	if err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, "view not found")
 	}
+	if err := h.checkViewReadable(c, view); err != nil {
+		return err
+	}
 
-	o, err := h.db.FindViewObject(model.ViewObject{ID: id})
+	o, err := h.findViewObjectIn(viewId, id)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, "view object not found")
 	}
@@ -137,7 +145,7 @@ func (h Handler) CreateViewObject(c echo.Context) error {
 	}
 
 	// Verify the view belongs to the workspace
-	view, err := h.db.FindView(model.View{WorkspaceID: workspaceId, ID: viewId})
+	view, err := h.findViewIn(workspaceId, viewId)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, "view not found")
 	}
@@ -183,11 +191,11 @@ func (h Handler) UpdateViewObject(c echo.Context) error {
 	}
 
 	// Verify the view belongs to the workspace
-	if _, err := h.db.FindView(model.View{WorkspaceID: workspaceId, ID: viewId}); err != nil {
+	if _, err := h.findViewIn(workspaceId, viewId); err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, "view not found")
 	}
 
-	existing, err := h.db.FindViewObject(model.ViewObject{ID: id})
+	existing, err := h.findViewObjectIn(viewId, id)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, "view object not found")
 	}
@@ -230,11 +238,11 @@ func (h Handler) DeleteViewObject(c echo.Context) error {
 	}
 
 	// Verify the view belongs to the workspace
-	if _, err := h.db.FindView(model.View{WorkspaceID: workspaceId, ID: viewId}); err != nil {
+	if _, err := h.findViewIn(workspaceId, viewId); err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, "view not found")
 	}
 
-	if _, err := h.db.FindViewObject(model.ViewObject{ID: id}); err != nil {
+	if _, err := h.findViewObjectIn(viewId, id); err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, "view object not found")
 	}
 

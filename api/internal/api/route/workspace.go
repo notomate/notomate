@@ -35,32 +35,35 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 	g.Use(authMiddleware.ParseJWT())
 	g.Use(workspaceMiddleware.CheckWorkspaceExists())
 
+	// Everything in a workspace is for its members, except what a public note
+	// shows: the routes without this check their own access.
+	member := workspaceMiddleware.RequireWorkspaceRole(
+		model.WorkspaceUserRoleOwner,
+		model.WorkspaceUserRoleAdmin,
+		model.WorkspaceUserRoleUser,
+	)
+
 	g.GET("", h.GetWorkspaces)
-	g.GET("/:workspaceId", h.GetWorkspace)
+	g.GET("/:workspaceId", h.GetWorkspace, member)
 	g.POST("", h.CreateWorkspace)
 	g.PUT("/:workspaceId", h.UpdateWorkspace)
 	g.DELETE("/:workspaceId", h.DeleteWorkspace)
 
 	// Structured search over the index built by internal/search. Members
 	// only: unlike the notes list it is not meant for outside visitors.
-	member := workspaceMiddleware.RequireWorkspaceRole(
-		model.WorkspaceUserRoleOwner,
-		model.WorkspaceUserRoleAdmin,
-		model.WorkspaceUserRoleUser,
-	)
 	g.GET("/:workspaceId/search", h.SearchNotes, member)
 	g.GET("/:workspaceId/search/tags", h.GetSearchTags, member)
 
 	g.GET("/:workspaceId/notes", h.GetNotes)
-	g.POST("/:workspaceId/notes", h.CreateNote)
+	g.POST("/:workspaceId/notes", h.CreateNote, member)
 	g.GET("/:workspaceId/notes/:id", h.GetNote)
-	g.PUT("/:workspaceId/notes/:id", h.UpdateNote)
-	g.DELETE("/:workspaceId/notes/:id", h.DeleteNote)
-	g.PATCH("/:workspaceId/notes/:id/visibility/:visibility", h.UpdateNoteVisibility)
-	g.PATCH("/:workspaceId/notes/:id/pin/:pinned", h.UpdateNotePin)
-	g.PATCH("/:workspaceId/notes/:id/archive/:archived", h.UpdateNoteArchived)
+	g.PUT("/:workspaceId/notes/:id", h.UpdateNote, member)
+	g.DELETE("/:workspaceId/notes/:id", h.DeleteNote, member)
+	g.PATCH("/:workspaceId/notes/:id/visibility/:visibility", h.UpdateNoteVisibility, member)
+	g.PATCH("/:workspaceId/notes/:id/pin/:pinned", h.UpdateNotePin, member)
+	g.PATCH("/:workspaceId/notes/:id/archive/:archived", h.UpdateNoteArchived, member)
 	// Note-scoped views: returns all views belonging to a specific note
-	g.GET("/:workspaceId/notes/:noteId/views", h.GetNoteViews)
+	g.GET("/:workspaceId/notes/:noteId/views", h.GetNoteViews, member)
 
 	// Note history; see internal/noteversion
 	g.GET("/:workspaceId/notes/:noteId/versions", h.GetNoteVersions)
@@ -77,28 +80,28 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 	g.GET("/:workspaceId/files/:id/notes", h.GetFileNotes)
 	g.GET("/:workspaceId/files", h.List, member)
 	g.POST("/:workspaceId/files", h.Upload, member)
-	g.PATCH("/:workspaceId/files/:id", h.RenameFile)
-	g.DELETE("/:workspaceId/files/:id", h.Delete)
+	g.PATCH("/:workspaceId/files/:id", h.RenameFile, member)
+	g.DELETE("/:workspaceId/files/:id", h.Delete, member)
 
-	g.GET("/:workspaceId/views", h.GetViews)
-	g.POST("/:workspaceId/views", h.CreateView)
+	g.GET("/:workspaceId/views", h.GetViews, member)
+	g.POST("/:workspaceId/views", h.CreateView, member)
 	g.GET("/:workspaceId/views/:id", h.GetView)
-	g.PUT("/:workspaceId/views/:id", h.UpdateView)
-	g.DELETE("/:workspaceId/views/:id", h.DeleteView)
-	g.PATCH("/:workspaceId/views/:id/visibility/:visibility", h.UpdateViewVisibility)
+	g.PUT("/:workspaceId/views/:id", h.UpdateView, member)
+	g.DELETE("/:workspaceId/views/:id", h.DeleteView, member)
+	g.PATCH("/:workspaceId/views/:id/visibility/:visibility", h.UpdateViewVisibility, member)
 
 	// View objects (internal data storage for view types: calendar slots, map markers, kanban columns, whiteboard objects, tier list cards)
 	g.GET("/:workspaceId/views/:viewId/objects", h.GetViewObjects)
-	g.POST("/:workspaceId/views/:viewId/objects", h.CreateViewObject)
+	g.POST("/:workspaceId/views/:viewId/objects", h.CreateViewObject, member)
 	g.GET("/:workspaceId/views/:viewId/objects/:id", h.GetViewObject)
-	g.PUT("/:workspaceId/views/:viewId/objects/:id", h.UpdateViewObject)
-	g.DELETE("/:workspaceId/views/:viewId/objects/:id", h.DeleteViewObject)
+	g.PUT("/:workspaceId/views/:viewId/objects/:id", h.UpdateViewObject, member)
+	g.DELETE("/:workspaceId/views/:viewId/objects/:id", h.DeleteViewObject, member)
 
 	// Stats
-	g.GET("/:workspaceId/stats/note-counts-by-date", h.GetNoteCountsByDate)
+	g.GET("/:workspaceId/stats/note-counts-by-date", h.GetNoteCountsByDate, member)
 
 	// Workspace Members
-	g.GET("/:workspaceId/members", h.GetWorkspaceMembers)
+	g.GET("/:workspaceId/members", h.GetWorkspaceMembers, member)
 	g.POST("/:workspaceId/members", h.InviteMember)
 	g.PATCH("/:workspaceId/members/:userId/role", h.UpdateMemberRole)
 	g.DELETE("/:workspaceId/members/:userId", h.RemoveMember)
