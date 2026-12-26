@@ -1,6 +1,7 @@
 import { MutableRefObject, ReactNode, useState } from "react"
 import { Search, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { cn } from "@/lib/utils"
 import useMediaQuery, { useIsLg } from "@/hooks/use-media-query"
 import { NoteFilterButton, NoteFilterDrawer, NoteFilterPanel, NoteFilterSheet } from "./NoteFilterPanel"
 import type { NoteFilters } from "./note-filters"
@@ -58,7 +59,7 @@ export function FilteredNoteListLayout({
             <div ref={scrollRef} className="flex-1 min-w-0 overflow-auto">
                 <div className="lg:flex lg:items-start">
                     {header && <div className="lg:w-52 lg:shrink-0 lg:sticky lg:top-0 lg:max-h-svh lg:overflow-y-auto">{header}</div>}
-                    <div className="w-full min-w-0 lg:max-w-[600px] mx-auto">
+                    <div className={cn("w-full min-w-0 lg:max-w-[600px]", !header && "mx-auto")}>
                         <div className="px-2 pt-2 xl:pt-4 pb-2">
                             <div className="flex items-center gap-1">
                                 <div className="relative flex-1 min-w-0">
