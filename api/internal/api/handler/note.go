@@ -288,11 +288,17 @@ func (h Handler) GetNotes(c echo.Context) error {
 
 	user := c.Get("user").(model.User)
 
+	// Outside visitors get the workspace's public notes only.
+	visibleTo := user.ID
+	if !h.isUserWorkspaceMember(user.ID, workspaceId) {
+		visibleTo = ""
+	}
+
 	filter := model.NoteFilter{
 		WorkspaceID: workspaceId,
 		PageSize:    pageSize,
 		PageNumber:  pageNumber,
-		UserID:      user.ID,
+		UserID:      visibleTo,
 		Terms:       search.Terms(query),
 		ParentID:    parentID,
 		PinnedOnly:  pinnedOnly,
