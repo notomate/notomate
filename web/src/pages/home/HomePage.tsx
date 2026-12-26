@@ -200,7 +200,7 @@ const HomePage = () => {
     const searchControls = (floating?: boolean) => (
         <div className="flex flex-wrap items-center gap-2">
             {isLg && workspaceSwitch(floating)}
-            <NoteSearchInput value={search} onChange={setSearch} placeholder={workspace ? t("pages.home.searchWorkspace", { name: workspace.name }) : t("pages.home.searchPlaceholder")} floating={floating} className="flex-1 min-w-0" />
+            <NoteSearchInput value={search} onChange={setSearch} placeholder={workspace ? t("pages.home.searchWorkspace", { name: workspace.name }) : t("pages.home.searchPlaceholder")} floating={floating} className={cn("flex-1", floating ? "min-w-[10rem]" : "min-w-0")} />
             {!isLg && workspaceSwitch(floating)}
             <NoteViewSwitch value={view} onChange={setView} floating={floating} boxed />
             {(workspaceChip || tags.length > 0 || date || blockKinds.length > 0) && (
@@ -232,6 +232,8 @@ const HomePage = () => {
                     fetchNotes={(bbox) => searchHome({ workspaceId, query, tags, filters, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                     getLinkTo={noteLink}
                     controls={searchControls(true)}
+                    // As wide as the search row of the list view.
+                    controlsClassName="sm:w-[568px]"
                 />
             </div>
         )

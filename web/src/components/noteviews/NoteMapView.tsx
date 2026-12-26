@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useLocation } from "react-router-dom"
 import { Loader2, MapPin, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { cn } from "@/lib/utils"
 import type { NoteData } from "@/api/note"
 import type { SearchNotesResult } from "@/api/search"
 import NoteList from "@/components/notecard/NoteList"
@@ -21,6 +22,8 @@ interface NoteMapViewProps {
     getLinkTo: (note: NoteData) => string
     /** Floating over the top left of the map, e.g. a search box. */
     controls?: ReactNode
+    /** Width of the controls from `sm`; 20rem by default. */
+    controlsClassName?: string
     /** Passed to the list of a clicked pin's notes. */
     listProps?: Omit<ComponentProps<typeof NoteList>, "notes" | "getLinkTo">
 }
@@ -65,7 +68,7 @@ const PlaceNotes = ({ place, onClose, getLinkTo, listProps }: {
  * A full-size map of the notes' locations that searches the visible area.
  * Clicking a pin lists its notes beside the map, or in a bottom sheet on one column.
  */
-const NoteMapView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, controls, listProps }: NoteMapViewProps) => {
+const NoteMapView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, controls, controlsClassName = "sm:w-80", listProps }: NoteMapViewProps) => {
     const { t } = useTranslation()
     const isLg = useIsLg()
     const [bbox, setBBox] = useState<BBox>(WORLD_BBOX)
@@ -98,7 +101,7 @@ const NoteMapView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, controls
             <div className="relative isolate h-full flex-1 min-w-0">
                 <NoteMap notes={notes} onBoundsChange={setBBox} selectedKey={selected?.key} onSelect={setSelected} />
                 {/* Above the map panes and controls (up to 1000), within the isolated box. */}
-                <div className="absolute top-3 left-3 right-3 sm:right-auto sm:w-80 z-[1000] flex flex-col gap-1.5 pointer-events-none">
+                <div className={cn("absolute top-3 left-3 right-3 sm:right-auto sm:max-w-[calc(100%-1.5rem)] z-[1000] flex flex-col gap-1.5 pointer-events-none", controlsClassName)}>
                     {controls && <div className="pointer-events-auto">{controls}</div>}
                     <div className="self-start flex items-center gap-1.5 rounded-md px-2 py-1 text-xs shadow bg-white/90 dark:bg-neutral-900/90 text-gray-700 dark:text-gray-200">
                         {isFetching && <Loader2 size={12} className="animate-spin" />}
