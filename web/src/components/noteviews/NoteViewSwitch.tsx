@@ -12,6 +12,8 @@ interface NoteViewSwitchProps {
     onChange: (view: NoteView) => void
     /** Floating over a map: gives the controls a surface and a shadow. */
     floating?: boolean
+    /** Below `lg`, a bordered button as tall as the search box beside it. Implied by `floating`. */
+    boxed?: boolean
 }
 
 /**
@@ -19,7 +21,7 @@ interface NoteViewSwitchProps {
  * below it, in the single-column layout, a button like the filter button that
  * opens a bottom sheet.
  */
-const NoteViewSwitch = ({ value, onChange, floating }: NoteViewSwitchProps) => {
+const NoteViewSwitch = ({ value, onChange, floating, boxed = floating }: NoteViewSwitchProps) => {
     const { t } = useTranslation()
     const isLg = useIsLg()
     const [sheetOpen, setSheetOpen] = useState(false)
@@ -42,10 +44,11 @@ const NoteViewSwitch = ({ value, onChange, floating }: NoteViewSwitchProps) => {
                     aria-pressed={sheetOpen}
                     title={current.label}
                     className={cn(
-                        "relative shrink-0 p-2.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-gray-100 transition-colors",
+                        "relative shrink-0 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-gray-100 transition-colors",
                         sheetOpen ? "bg-neutral-100 dark:bg-neutral-800 text-gray-900 dark:text-gray-100" : "text-muted-foreground",
-                        floating && "border border-neutral-200 dark:border-neutral-700 shadow-md",
-                        floating && !sheetOpen && "bg-white dark:bg-neutral-900",
+                        boxed ? "p-3 border border-neutral-200 dark:border-neutral-700" : "p-2.5",
+                        boxed && !sheetOpen && "bg-white dark:bg-neutral-900",
+                        floating && "shadow-md",
                     )}
                 >
                     <CurrentIcon size={16} />

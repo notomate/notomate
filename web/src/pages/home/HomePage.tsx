@@ -2,7 +2,7 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { Activity, BarChart3, Clock, Hash, Layers, ListTodo } from "lucide-react"
+import { Activity, BarChart3, Hash, Layers, ListTodo, type LucideIcon } from "lucide-react"
 import { getHome, getHomeStats } from "@/api/home"
 import { searchHome, type TagCount } from "@/api/search"
 import type { NoteData } from "@/api/note"
@@ -11,6 +11,7 @@ import useDocumentTitle from "@/hooks/use-document-title"
 import LoadError from "@/components/loaderror/LoadError"
 import NoteList from "@/components/notecard/NoteList"
 import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
+import { Skeleton } from "@/components/ui/skeleton"
 import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
 import ActivityHeatmap, { HEATMAP_WEEKS } from "@/components/homestats/ActivityHeatmap"
 import FilterChip, { TagChip } from "@/components/notefilter/FilterChip"
@@ -23,12 +24,11 @@ import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/notev
 
 const SEARCH_PAGE_SIZE = 20
 
-const Section = ({ icon: Icon, title, action, children }: { icon: typeof Clock, title: string, action?: ReactNode, children: ReactNode }) => (
-    <section className="flex flex-col gap-2">
-        <div className="px-4 flex items-center gap-2 text-gray-700 dark:text-gray-200">
+const Section = ({ icon: Icon, title, className, headerClassName, children }: { icon: LucideIcon, title: string, className?: string, headerClassName?: string, children: ReactNode }) => (
+    <section className={cn("flex flex-col gap-2 min-w-0", className)}>
+        <div className={cn("px-4 flex items-center gap-2 text-gray-700 dark:text-gray-200", headerClassName)}>
             <Icon size={16} className="shrink-0 text-muted-foreground" />
             <h2 className="text-sm font-semibold leading-normal truncate">{title}</h2>
-            {action && <div className="ms-auto shrink-0">{action}</div>}
         </div>
         {children}
     </section>
@@ -46,9 +46,9 @@ const Empty = ({ children }: { children: ReactNode }) => (
 
 const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-/** The most used tags, as shortcuts that filter the notes. */
-const TagShortcuts = ({ tags, selected, onToggle }: { tags: TagCount[], selected: string[], onToggle: (tag: string) => void }) => (
-    <div className="px-4 flex flex-wrap gap-1.5">
+/** The most used tags, as shortcuts that filter the notes; `row` keeps them on one line that scrolls sideways. */
+const TagShortcuts = ({ tags, selected, onToggle, row }: { tags: TagCount[], selected: string[], onToggle: (tag: string) => void, row?: boolean }) => (
+    <div className={cn("px-4 flex gap-1.5", row ? "overflow-x-auto hide-scrollbar" : "flex-wrap")}>
         {tags.map(({ tag, count }) => {
             const active = selected.some((s) => sameTag(s, tag))
             return (
@@ -58,7 +58,8 @@ const TagShortcuts = ({ tags, selected, onToggle }: { tags: TagCount[], selected
                     aria-pressed={active}
                     onClick={() => onToggle(tag)}
                     className={cn(
-                        "inline-flex items-center gap-1 max-w-full px-2 py-1 rounded-full text-xs transition-colors",
+                        "inline-flex items-center gap-1 rounded-full text-xs transition-colors",
+                        row ? "shrink-0 max-w-[12rem] px-2.5 py-1.5" : "max-w-full px-2 py-1",
                         active
                             ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
                             : "bg-neutral-200/60 text-gray-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-gray-300 dark:hover:bg-neutral-700",
@@ -174,12 +175,14 @@ const HomePage = () => {
         ...(home.data?.recent ?? []).filter((n) => !pinnedIds.has(n.id)),
     ]
 
+    const unselectedTags = (stats.data?.tags ?? []).filter(({ tag }) => !tags.some((s) => sameTag(s, tag)))
+
     const searchControls = (floating?: boolean) => (
         <div className="flex flex-wrap items-center gap-2">
-            <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.home.searchPlaceholder")} floating={floating} plain={!floating} className="flex-1 min-w-0" />
-            <NoteViewSwitch value={view} onChange={setView} floating={floating} />
+            <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.home.searchPlaceholder")} floating={floating} className="flex-1 min-w-0" />
+            <NoteViewSwitch value={view} onChange={setView} floating={floating} boxed />
             {(tags.length > 0 || date || blockKinds.length > 0) && (
-                <div className={cn("basis-full min-w-0 flex flex-wrap items-center gap-1.5", view === "list" && "px-2")}>
+                <div className="basis-full min-w-0 flex flex-wrap items-center gap-1.5">
                     {date && (
                         <FilterChip
                             label={new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(`${date}T00:00`))}
@@ -218,7 +221,7 @@ const HomePage = () => {
     )
 
     const searchResults = (
-        <Section icon={Layers} title={t("pages.home.searchResults")}>
+        <Section icon={Layers} title={t("pages.home.searchResults")} className="pt-1">
             {results.isLoading ? (
                 <NoteListSkeleton />
             ) : results.isError && !results.data ? (
@@ -239,25 +242,44 @@ const HomePage = () => {
 
     return (
         <div ref={scrollRef} className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
-            {/* Outside the calendar the notes column is as wide as a workspace's note list (600px).
-                Paddings match the explore page's, per view. */}
-            <div className={cn("w-full mx-auto", view === "calendar" ? "max-w-6xl pt-4 xl:pt-6 pb-8" : "max-w-[calc(600px+20rem)] pt-2 xl:pt-4 pb-2")}>
-                <div className={cn("grid grid-cols-1 gap-x-0 gap-y-2 items-start", view !== "calendar" && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
-                    <div className="flex flex-col min-w-0">
-                        <div className={cn("pb-2", view === "calendar" ? "px-4" : "px-2")}>{searchControls()}</div>
-                        {view === "calendar" ? (
-                            <div className="px-4">
-                                <NoteCalendarView
-                                    queryKey={["home-calendar", query, tags, date, blockKinds]}
-                                    // A picked creation day in the filters wins over the visible range.
-                                    fetchNotes={(range) => searchHome({ query, tags, filters: { ...range, ...filters }, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
-                                    getLinkTo={noteLink}
-                                />
-                            </div>
-                        ) : filtering ? searchResults : pinnedAndRecent}
-                    </div>
-                    {view !== "calendar" && <div className="flex flex-col gap-2 min-w-0">
-                        <Section icon={Activity} title={t("pages.home.activity")}>
+            {/* Outside the calendar the notes column is as wide as a workspace's note list (600px). */}
+            <div className={cn(
+                "w-full mx-auto grid grid-cols-1 items-start",
+                view === "calendar" ? "max-w-6xl" : "max-w-[calc(600px+20rem)] lg:grid-cols-[minmax(0,1fr)_20rem]",
+            )}>
+                <div className={cn("flex flex-col min-w-0 pt-4", view === "calendar" ? "pb-8" : "pb-6 lg:pb-8")}>
+                    <div className="px-4 pb-2">{searchControls()}</div>
+                    {view === "calendar" ? (
+                        <div className="px-4">
+                            <NoteCalendarView
+                                queryKey={["home-calendar", query, tags, date, blockKinds]}
+                                // A picked creation day in the filters wins over the visible range.
+                                fetchNotes={(range) => searchHome({ query, tags, filters: { ...range, ...filters }, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                                getLinkTo={noteLink}
+                            />
+                        </div>
+                    ) : (
+                        <>
+                            {/* In a single column the stats come after every note, so the tags move up here;
+                                the selected ones are already chips under the search box. */}
+                            {stats.isLoading ? (
+                                <div className="lg:hidden px-4 pb-3 flex gap-1.5" aria-hidden>
+                                    {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-7 w-16 rounded-full" />)}
+                                </div>
+                            ) : unselectedTags.length > 0 && (
+                                <div className="lg:hidden pb-3">
+                                    <TagShortcuts tags={unselectedTags} selected={tags} onToggle={toggleTag} row />
+                                </div>
+                            )}
+                            {filtering ? searchResults : pinnedAndRecent}
+                        </>
+                    )}
+                </div>
+                {/* Beside the notes from `lg`, staying in view as they scroll; below them otherwise, in two columns from `sm`. */}
+                {view !== "calendar" && (
+                    <div className="min-w-0 pb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 items-start gap-y-5 lg:pt-4 lg:sticky lg:top-0 lg:max-h-svh lg:overflow-y-auto hide-scrollbar">
+                        {/* The heading is as tall as the search box, so the first card lines up with the first note. */}
+                        <Section icon={Activity} title={t("pages.home.activity")} headerClassName="lg:h-[42px]">
                             <Card>
                                 {stats.data ? <ActivityHeatmap activity={stats.data.activity} selectedDay={date || null} onSelectDay={setDate} />
                                     : stats.isError ? <LoadError onRetry={() => stats.refetch()} />
@@ -266,20 +288,22 @@ const HomePage = () => {
                         </Section>
                         {stats.data && (
                             <>
-                                <Section icon={Hash} title={t("pages.home.tags")}>
+                                <Section icon={Hash} title={t("pages.home.tags")} className="hidden lg:flex">
                                     {stats.data.tags.length === 0 ? <Empty>{t("pages.home.noTags")}</Empty>
                                         : <TagShortcuts tags={stats.data.tags} selected={tags} onToggle={toggleTag} />}
                                 </Section>
-                                <Section icon={BarChart3} title={t("pages.home.blocks")}>
-                                    <Card><BlockKindBars blocks={stats.data.blocks} selected={blockKinds} onToggle={toggleBlockKind} /></Card>
-                                </Section>
-                                <Section icon={ListTodo} title={t("pages.home.tasks")}>
-                                    <Card><TaskMeter tasks={stats.data.tasks} /></Card>
-                                </Section>
+                                <div className="min-w-0 flex flex-col gap-5">
+                                    <Section icon={BarChart3} title={t("pages.home.blocks")}>
+                                        <Card><BlockKindBars blocks={stats.data.blocks} selected={blockKinds} onToggle={toggleBlockKind} /></Card>
+                                    </Section>
+                                    <Section icon={ListTodo} title={t("pages.home.tasks")}>
+                                        <Card><TaskMeter tasks={stats.data.tasks} /></Card>
+                                    </Section>
+                                </div>
                             </>
                         )}
-                    </div>}
-                </div>
+                    </div>
+                )}
             </div>
         </div>
     )
