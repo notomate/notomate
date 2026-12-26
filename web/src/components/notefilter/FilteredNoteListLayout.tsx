@@ -1,6 +1,7 @@
 import { MutableRefObject, ReactNode, useState } from "react"
 import { Search, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { cn } from "@/lib/utils"
 import useMediaQuery, { useIsLg } from "@/hooks/use-media-query"
 import { NoteFilterButton, NoteFilterDrawer, NoteFilterPanel, NoteFilterSheet } from "./NoteFilterPanel"
 import type { NoteFilters } from "./note-filters"
@@ -25,7 +26,7 @@ interface FilteredNoteListLayoutProps {
     contentFilters?: boolean
     /** Shown under the search bar while the panel is closed (e.g. a clicked-creator chip). */
     chips?: ReactNode
-    /** Shown above the search bar, scrolling with the list (e.g. a page heading). */
+    /** Page heading and links: above the search bar, scrolling with the list; from `lg` a left column that stays in view. */
     header?: ReactNode
     /** Shown beside the filter button, e.g. a view switch. */
     actions?: ReactNode
@@ -53,38 +54,40 @@ export function FilteredNoteListLayout({
     return (
         <div className="h-full flex bg-neutral-50 dark:bg-neutral-950">
             <div ref={scrollRef} className="flex-1 min-w-0 overflow-auto">
-                <div className="w-full lg:max-w-[600px] mx-auto">
-                    {header}
-                    <div className="px-2 pt-2 xl:pt-4 pb-2">
-                        <div className="flex items-center gap-1">
-                            <div className="relative flex-1 min-w-0">
-                                <Search
-                                    size={16}
-                                    className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                                />
-                                <input
-                                    type="text"
-                                    value={query}
-                                    onChange={(e) => onQueryChange(e.target.value)}
-                                    placeholder={placeholder}
-                                    className="w-full ps-9 pe-9 py-2.5 text-sm rounded-lg bg-neutral-50 dark:bg-neutral-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none"
-                                />
-                                {query && (
-                                    <button
-                                        onClick={() => onQueryChange("")}
-                                        title={t("common.clear")}
-                                        className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                                    >
-                                        <Trash2 size={14} />
-                                    </button>
-                                )}
+                <div className={cn("w-full mx-auto", header ? "lg:max-w-[calc(600px+13rem)] lg:flex lg:items-start" : "lg:max-w-[600px]")}>
+                    {header && <div className="lg:w-52 lg:shrink-0 lg:sticky lg:top-0 lg:max-h-svh lg:overflow-y-auto">{header}</div>}
+                    <div className="lg:flex-1 min-w-0">
+                        <div className="px-2 pt-2 xl:pt-4 pb-2">
+                            <div className="flex items-center gap-1">
+                                <div className="relative flex-1 min-w-0">
+                                    <Search
+                                        size={16}
+                                        className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={query}
+                                        onChange={(e) => onQueryChange(e.target.value)}
+                                        placeholder={placeholder}
+                                        className="w-full ps-9 pe-9 py-2.5 text-sm rounded-lg bg-neutral-50 dark:bg-neutral-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none"
+                                    />
+                                    {query && (
+                                        <button
+                                            onClick={() => onQueryChange("")}
+                                            title={t("common.clear")}
+                                            className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    )}
+                                </div>
+                                {actions}
+                                <NoteFilterButton activeCount={activeCount} pressed={open} onClick={() => setOpen((o) => !o)} />
                             </div>
-                            {actions}
-                            <NoteFilterButton activeCount={activeCount} pressed={open} onClick={() => setOpen((o) => !o)} />
+                            {chips && !showColumn && <div className="px-2 pt-2 flex flex-wrap items-center gap-1.5">{chips}</div>}
                         </div>
-                        {chips && !showColumn && <div className="px-2 pt-2 flex flex-wrap items-center gap-1.5">{chips}</div>}
+                        {children}
                     </div>
-                    {children}
                 </div>
             </div>
             {showColumn && (
