@@ -227,6 +227,9 @@ export default {
     },
     home: {
       searchPlaceholder: "搜尋所有工作區…",
+      searchWorkspace: "搜尋{{name}}…",
+      allWorkspaces: "全部工作區",
+      switchWorkspace: "切換工作區",
       searchResults: "搜尋結果",
       noSearchResults: "沒有符合搜尋的筆記。",
       recent: "最近編輯",

@@ -226,6 +226,9 @@ export default {
     },
     home: {
       searchPlaceholder: "모든 워크스페이스 검색…",
+      searchWorkspace: "{{name}} 검색…",
+      allWorkspaces: "모든 워크스페이스",
+      switchWorkspace: "워크스페이스 전환",
       searchResults: "검색 결과",
       noSearchResults: "검색과 일치하는 노트가 없습니다.",
       recent: "최근 편집",

@@ -226,6 +226,9 @@ export default {
     },
     home: {
       searchPlaceholder: "Pesquisar em todos os espaços de trabalho…",
+      searchWorkspace: "Pesquisar em {{name}}…",
+      allWorkspaces: "Todos os espaços de trabalho",
+      switchWorkspace: "Trocar espaço de trabalho",
       searchResults: "Resultados da pesquisa",
       noSearchResults: "Nenhuma nota corresponde à sua pesquisa.",
       recent: "Editadas recentemente",

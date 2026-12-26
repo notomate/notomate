@@ -227,6 +227,9 @@ export default {
     },
     home: {
       searchPlaceholder: "Search all workspaces…",
+      searchWorkspace: "Search {{name}}…",
+      allWorkspaces: "All workspaces",
+      switchWorkspace: "Switch workspace",
       searchResults: "Search results",
       noSearchResults: "No notes match your search.",
       recent: "Recently edited",

@@ -14,8 +14,9 @@ export interface HomeData {
   pinned: SearchNote[];
 }
 
-export const getHome = async (): Promise<HomeData> => {
-  const response = await axios.get('/api/v1/home', { withCredentials: true });
+/** `workspaceId` narrows the notes to one workspace; every workspace otherwise. */
+export const getHome = async (workspaceId?: string): Promise<HomeData> => {
+  const response = await axios.get('/api/v1/home', { params: { workspaceId: workspaceId || undefined }, withCredentials: true });
   return response.data;
 };
 
@@ -29,8 +30,9 @@ export interface HomeStats {
   tags: TagCount[];
 }
 
-export const getHomeStats = async (days: number): Promise<HomeStats> => {
+export const getHomeStats = async (days: number, workspaceId?: string): Promise<HomeStats> => {
   const params = new URLSearchParams({ days: String(days), timezoneOffset: String(-new Date().getTimezoneOffset()) });
+  if (workspaceId) params.set('workspaceId', workspaceId);
   const response = await axios.get(`/api/v1/home/stats?${params}`, { withCredentials: true });
   return response.data;
 };

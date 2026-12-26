@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -43,13 +44,30 @@ func (h Handler) memberWorkspaces(userID string) ([]model.Workspace, []string, e
 	return workspaces, ids, err
 }
 
-// GetHome gathers, across every workspace the user belongs to, the notes
-// edited most recently and the pinned notes.
+// homeScope narrows the user's workspaces to the workspaceId parameter, if
+// given. One the user doesn't belong to is not found, public notes or not.
+func homeScope(c echo.Context, ids []string) ([]string, error) {
+	id := c.QueryParam("workspaceId")
+	if id == "" {
+		return ids, nil
+	}
+	if !slices.Contains(ids, id) {
+		return nil, echo.NewHTTPError(http.StatusNotFound, "workspace not found")
+	}
+	return []string{id}, nil
+}
+
+// GetHome gathers, across every workspace the user belongs to or the one in
+// workspaceId, the notes edited most recently and the pinned notes. The
+// workspaces listed are always all of them.
 func (h Handler) GetHome(c echo.Context) error {
 	user := c.Get("user").(model.User)
 	workspaces, ids, err := h.memberWorkspaces(user.ID)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	if ids, err = homeScope(c, ids); err != nil {
+		return err
 	}
 	res := HomeResponse{
 		Workspaces: make([]HomeWorkspace, 0, len(workspaces)),
@@ -84,8 +102,9 @@ func (h Handler) GetHome(c echo.Context) error {
 	return c.JSON(http.StatusOK, res)
 }
 
-// SearchHome searches every workspace the user belongs to. It takes the
-// parameters of SearchNotes; pending adds up all those workspaces.
+// SearchHome searches every workspace the user belongs to, or the one in
+// workspaceId. It takes the parameters of SearchNotes; pending adds up all
+// those workspaces.
 func (h Handler) SearchHome(c echo.Context) error {
 	user := c.Get("user").(model.User)
 	f, err := parseSearchFilter(c)
@@ -95,6 +114,9 @@ func (h Handler) SearchHome(c echo.Context) error {
 	_, ids, err := h.memberWorkspaces(user.ID)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	if ids, err = homeScope(c, ids); err != nil {
+		return err
 	}
 	if len(ids) == 0 {
 		return c.JSON(http.StatusOK, SearchNotesResponse{Notes: []SearchNoteResponse{}})
@@ -133,8 +155,8 @@ type HomeStatsResponse struct {
 	Tags []model.TagCount `json:"tags"`
 }
 
-// GetHomeStats gathers, across every workspace the user belongs to, the
-// notes created per day (days, default 365, and timezoneOffset in minutes
+// GetHomeStats gathers, across every workspace the user belongs to or the one
+// in workspaceId, the notes created per day (days, default 365, and timezoneOffset in minutes
 // as for GetNoteCountsByDate), the blocks by type, the to-do items and the
 // most used tags.
 func (h Handler) GetHomeStats(c echo.Context) error {
@@ -152,6 +174,9 @@ func (h Handler) GetHomeStats(c echo.Context) error {
 	_, ids, err := h.memberWorkspaces(user.ID)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	if ids, err = homeScope(c, ids); err != nil {
+		return err
 	}
 	if len(ids) == 0 {
 		return c.JSON(http.StatusOK, res)

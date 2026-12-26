@@ -61,9 +61,11 @@ export const searchNotes = async (workspaceId: string, p: SearchNotesParams): Pr
   return response.data;
 };
 
-/** Every workspace the user belongs to, for the home page. */
-export const searchHome = async (p: SearchNotesParams): Promise<SearchNotesResult> => {
-  const response = await axios.get(`/api/v1/home/search?${searchParams(p)}`, { withCredentials: true });
+/** Every workspace the user belongs to, or just `workspaceId`, for the home page. */
+export const searchHome = async ({ workspaceId, ...p }: SearchNotesParams & { workspaceId?: string }): Promise<SearchNotesResult> => {
+  const params = searchParams(p);
+  if (workspaceId) params.set('workspaceId', workspaceId);
+  const response = await axios.get(`/api/v1/home/search?${params}`, { withCredentials: true });
   return response.data;
 };
 

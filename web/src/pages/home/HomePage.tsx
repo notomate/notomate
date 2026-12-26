@@ -7,6 +7,7 @@ import { getHome, getHomeStats } from "@/api/home"
 import { searchHome, type TagCount } from "@/api/search"
 import type { NoteData } from "@/api/note"
 import { cn } from "@/lib/utils"
+import { useIsLg } from "@/hooks/use-media-query"
 import useDocumentTitle from "@/hooks/use-document-title"
 import LoadError from "@/components/loaderror/LoadError"
 import NoteList from "@/components/notecard/NoteList"
@@ -19,6 +20,8 @@ import { BLOCK_KINDS, readFiltersFromUrl, toFilterParams } from "@/components/no
 import { BlockKindBars, TaskMeter } from "@/components/homestats/BlockStats"
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
 import NoteMapView from "@/components/noteviews/NoteMapView"
+import WorkspaceSwitch from "./WorkspaceSwitch"
+import { useWorkspaceStore } from "@/stores/workspace"
 import NoteViewSwitch from "@/components/noteviews/NoteViewSwitch"
 import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/noteviews/note-views"
 
@@ -75,11 +78,12 @@ const TagShortcuts = ({ tags, selected, onToggle, row }: { tags: TagCount[], sel
 
 /**
  * The home page: recent and pinned notes of every workspace the user belongs
- * to, and a search across all of them by keyword, tag,
- * day or kind of block.
+ * to, or of a picked one, and a search across them by keyword, tag, day or kind
+ * of block.
  */
 const HomePage = () => {
     const { t, i18n } = useTranslation()
+    const isLg = useIsLg()
     useDocumentTitle(t("menu.home"))
     const scrollRef = useRef<HTMLDivElement | null>(null)
     const observerRef = useRef<IntersectionObserver | null>(null)
@@ -100,6 +104,12 @@ const HomePage = () => {
     const { customFrom: date, blockKinds } = noteFilters
     const filters = toFilterParams({ ...noteFilters, datePreset: date ? "custom" : "any", customTo: date })
     const filtering = query !== "" || tags.length > 0 || date !== "" || blockKinds.length > 0
+
+    // ?workspace=id narrows the page to one workspace; one the user is no longer in is ignored.
+    const { workspaces, isFetched } = useWorkspaceStore()
+    const workspaceParam = searchParams.get("workspace") ?? ""
+    const workspace = workspaces.find((w) => w.id === workspaceParam)
+    const workspaceId = isFetched ? workspace?.id ?? "" : workspaceParam
 
     // Typing and filtering replace the history entry; switching views adds one,
     // so Back returns to the previous view rather than leaving the page.
@@ -128,6 +138,10 @@ const HomePage = () => {
         updateParams((p) => next.length ? p.set("blocks", next.join(",")) : p.delete("blocks"))
         scrollRef.current?.scrollTo({ top: 0 })
     }
+    const setWorkspace = (id: string) => {
+        updateParams((p) => id ? p.set("workspace", id) : p.delete("workspace"))
+        scrollRef.current?.scrollTo({ top: 0 })
+    }
     useEffect(() => {
         const timer = setTimeout(() => {
             const q = search.trim()
@@ -136,12 +150,12 @@ const HomePage = () => {
         return () => clearTimeout(timer)
     }, [search, query, updateParams])
 
-    const home = useQuery({ queryKey: ["home"], queryFn: getHome, refetchOnMount: "always" })
-    const stats = useQuery({ queryKey: ["home-stats", HEATMAP_WEEKS], queryFn: () => getHomeStats(HEATMAP_WEEKS * 7), refetchOnMount: "always" })
+    const home = useQuery({ queryKey: ["home", workspaceId], queryFn: () => getHome(workspaceId), refetchOnMount: "always", placeholderData: keepPreviousData })
+    const stats = useQuery({ queryKey: ["home-stats", HEATMAP_WEEKS, workspaceId], queryFn: () => getHomeStats(HEATMAP_WEEKS * 7, workspaceId), refetchOnMount: "always", placeholderData: keepPreviousData })
 
     const results = useInfiniteQuery({
-        queryKey: ["home-search", query, tags, date, blockKinds],
-        queryFn: ({ pageParam }) => searchHome({ query, tags, filters, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
+        queryKey: ["home-search", workspaceId, query, tags, date, blockKinds],
+        queryFn: ({ pageParam }) => searchHome({ workspaceId, query, tags, filters, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
         getNextPageParam: (last, all) => last.notes.length === SEARCH_PAGE_SIZE ? all.length + 1 : undefined,
         initialPageParam: 1,
         enabled: filtering && view === "list",
@@ -177,12 +191,23 @@ const HomePage = () => {
 
     const unselectedTags = (stats.data?.tags ?? []).filter(({ tag }) => !tags.some((s) => sameTag(s, tag)))
 
+    // On a phone the switch is an icon, so the picked workspace is named by a chip like the other filters.
+    const workspaceChip = !isLg && workspace
+    const workspaceSwitch = (floating?: boolean) => workspaces.length > 1 && (
+        <WorkspaceSwitch workspaces={workspaces} value={workspaceId} onChange={setWorkspace} floating={floating} />
+    )
+
     const searchControls = (floating?: boolean) => (
         <div className="flex flex-wrap items-center gap-2">
-            <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.home.searchPlaceholder")} floating={floating} className="flex-1 min-w-0" />
+            {isLg && workspaceSwitch(floating)}
+            <NoteSearchInput value={search} onChange={setSearch} placeholder={workspace ? t("pages.home.searchWorkspace", { name: workspace.name }) : t("pages.home.searchPlaceholder")} floating={floating} className="flex-1 min-w-0" />
+            {!isLg && workspaceSwitch(floating)}
             <NoteViewSwitch value={view} onChange={setView} floating={floating} boxed />
-            {(tags.length > 0 || date || blockKinds.length > 0) && (
+            {(workspaceChip || tags.length > 0 || date || blockKinds.length > 0) && (
                 <div className="basis-full min-w-0 flex flex-wrap items-center gap-1.5">
+                    {workspaceChip && (
+                        <FilterChip icon={Layers} label={workspaceChip.name} removeLabel={t("common.clear")} onRemove={() => setWorkspace("")} />
+                    )}
                     {date && (
                         <FilterChip
                             label={new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(`${date}T00:00`))}
@@ -203,8 +228,8 @@ const HomePage = () => {
         return (
             <div className="h-full">
                 <NoteMapView
-                    queryKey={["home-map", query, tags, date, blockKinds]}
-                    fetchNotes={(bbox) => searchHome({ query, tags, filters, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                    queryKey={["home-map", workspaceId, query, tags, date, blockKinds]}
+                    fetchNotes={(bbox) => searchHome({ workspaceId, query, tags, filters, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                     getLinkTo={noteLink}
                     controls={searchControls(true)}
                 />
@@ -217,7 +242,11 @@ const HomePage = () => {
     ) : (
         home.isLoading ? <NoteListSkeleton count={4} />
             : pinnedAndRecentNotes.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
-            : <NoteList notes={pinnedAndRecentNotes} {...listProps} showPinned />
+            : (
+                <div className={cn("transition-opacity", home.isPlaceholderData && "opacity-50")} aria-busy={home.isPlaceholderData}>
+                    <NoteList notes={pinnedAndRecentNotes} {...listProps} showPinned />
+                </div>
+            )
     )
 
     const searchResults = (
@@ -252,9 +281,9 @@ const HomePage = () => {
                     {view === "calendar" ? (
                         <div className="px-4">
                             <NoteCalendarView
-                                queryKey={["home-calendar", query, tags, date, blockKinds]}
+                                queryKey={["home-calendar", workspaceId, query, tags, date, blockKinds]}
                                 // A picked creation day in the filters wins over the visible range.
-                                fetchNotes={(range) => searchHome({ query, tags, filters: { ...range, ...filters }, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                                fetchNotes={(range) => searchHome({ workspaceId, query, tags, filters: { ...range, ...filters }, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                                 getLinkTo={noteLink}
                             />
                         </div>

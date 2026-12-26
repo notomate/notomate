@@ -21,7 +21,7 @@ const NoteSearchInput = ({ value, onChange, placeholder, floating, className = "
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder ?? t("placeholder.search")}
-                className={`w-full ps-9 pe-9 py-2.5 text-sm rounded-lg text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 ${floating ? "shadow-md" : ""}`}
+                className={`w-full ps-9 ${value ? "pe-9" : "pe-3"} py-2.5 text-sm text-ellipsis rounded-lg text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-neutral-400 outline-none border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 ${floating ? "shadow-md" : ""}`}
             />
             {value && (
                 <button

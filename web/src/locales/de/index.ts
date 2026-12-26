@@ -226,6 +226,9 @@ export default {
     },
     home: {
       searchPlaceholder: "Alle Arbeitsbereiche durchsuchen…",
+      searchWorkspace: "{{name}} durchsuchen…",
+      allWorkspaces: "Alle Arbeitsbereiche",
+      switchWorkspace: "Arbeitsbereich wechseln",
       searchResults: "Suchergebnisse",
       noSearchResults: "Keine Notizen entsprechen deiner Suche.",
       recent: "Zuletzt bearbeitet",

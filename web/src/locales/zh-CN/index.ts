@@ -227,6 +227,9 @@ export default {
     },
     home: {
       searchPlaceholder: "搜索所有工作区…",
+      searchWorkspace: "搜索{{name}}…",
+      allWorkspaces: "全部工作区",
+      switchWorkspace: "切换工作区",
       searchResults: "搜索结果",
       noSearchResults: "没有符合搜索的笔记。",
       recent: "最近编辑",

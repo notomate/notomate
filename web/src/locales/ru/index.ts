@@ -226,6 +226,9 @@ export default {
     },
     home: {
       searchPlaceholder: "Искать во всех рабочих пространствах…",
+      searchWorkspace: "Искать в {{name}}…",
+      allWorkspaces: "Все рабочие пространства",
+      switchWorkspace: "Сменить рабочее пространство",
       searchResults: "Результаты поиска",
       noSearchResults: "Нет заметок, соответствующих запросу.",
       recent: "Недавно изменённые",
