@@ -142,7 +142,7 @@ const MessagingPage: FC = () => {
 
   return (
     <div className="flex h-full min-h-0">
-      <div className="hidden lg:flex w-56 shrink-0 border-r dark:border-neutral-700 flex-col overflow-hidden">
+      <div className="hidden lg:flex w-56 shrink-0 border-x dark:border-neutral-700 flex-col overflow-hidden">
         {channelListContent}
       </div>
 

@@ -6,6 +6,7 @@ import AppLayout from './components/applayout/AppLayout';
 import TopLevelPageLayout from './components/applayout/TopLevelPageLayout';
 import RedirectIfSignedIn from './components/requireauth/RedirectIfSignedIn';
 import WorkspacePageLayout from './components/workspacepagelayout/WorkspacePageLayout';
+import WorkspaceNavLayout from './components/workspacepagelayout/WorkspaceNavLayout';
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useScrollToTop from '@/hooks/use-scrolltotop';
@@ -105,20 +106,22 @@ function App() {
               <Route index element={<SearchPage />} />
               <Route path='notes' element={<Navigate to=".." replace />} />
               <Route path='notes/search' element={<Navigate to=".." replace />} />
-              <Route path='files' element={<FilesPage />} />
-              <Route path='views' element={<ViewsPage />} />
+              <Route element={<WorkspaceNavLayout />}>
+                <Route path='files' element={<FilesPage />} />
+                <Route path='views' element={<ViewsPage />} />
+                <Route path='settings' element={<Settings />} />
+                <Route path='workflows' element={<WorkflowsPage />} />
+                <Route path='workflows/settings' element={<WorkflowSettingsPage />} />
+                <Route path='workflows/marketplace' element={<MarketplacePage />} />
+                <Route path='messaging' element={<MessagingPage />} />
+                <Route path='messaging/:channelId' element={<MessagingPage />} />
+              </Route>
               <Route path='calendar' element={<Navigate to="..?view=calendar" replace />} />
               <Route path='map' element={<Navigate to="..?view=map" replace />} />
-              <Route path='settings' element={<Settings />} />
-              <Route path='workflows' element={<WorkflowsPage />} />
               <Route path='workflows/new' element={<WorkflowEditPage />} />
-              <Route path='workflows/settings' element={<WorkflowSettingsPage />} />
-              <Route path='workflows/marketplace' element={<MarketplacePage />} />
               <Route path='workflows/:workflowId' element={<WorkflowEditPage />} />
               <Route path='workflows/:workflowId/runs' element={<RunsPage />} />
               <Route path='workflows/:workflowId/runs/:runId' element={<RunDetailPage />} />
-              <Route path='messaging' element={<MessagingPage />} />
-              <Route path='messaging/:channelId' element={<MessagingPage />} />
               <Route path='calendar/:calendarId' element={<CalendarPage />}>
                 <Route path='slot/:slotId' element={<CalendarSlotDetailPage />} />
               </Route>

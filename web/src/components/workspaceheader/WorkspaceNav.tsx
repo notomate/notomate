@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { Link, NavLink } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import { Edit, Folder, LayoutGrid, MessageSquare, Pin, Settings, Workflow, type LucideIcon } from "lucide-react"
@@ -18,19 +18,21 @@ const itemClass = (active = false) => cn(
         : "max-lg:border-neutral-200 max-lg:dark:border-neutral-700 max-lg:bg-white max-lg:dark:bg-neutral-900 max-lg:text-gray-700 max-lg:dark:text-gray-200 max-lg:hover:bg-neutral-100 lg:text-muted-foreground lg:hover:bg-neutral-200/40 dark:hover:bg-neutral-800",
 )
 
-interface WorkspaceHomeHeaderProps {
+interface WorkspaceNavProps {
     workspaceId: string
-    /** Whether the note list shows only pinned notes. */
-    pinnedOnly: boolean
-    onPinnedOnlyChange: (pinnedOnly: boolean) => void
+    /**
+     * On the workspace home: whether the note list shows only pinned notes, and
+     * how to change it. Elsewhere Pinned links to the pinned notes on the home.
+     */
+    pinned?: { active: boolean, onChange: (active: boolean) => void }
 }
 
 /**
- * The workspace home's name with a settings icon, New note, links to the workspace's
- * other pages, and a Pinned button that narrows the note list to pinned notes.
- * Tiles above the notes; from `lg` a list in the column beside them.
+ * The workspace's name with a settings icon, New note, Pinned and links to the
+ * workspace's pages. On the workspace home it is tiles above the notes; from `lg`,
+ * there and on the pages it links to, a list in the column beside the content.
  */
-const WorkspaceHomeHeader = ({ workspaceId, pinnedOnly, onPinnedOnlyChange }: WorkspaceHomeHeaderProps) => {
+const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
     const { t } = useTranslation()
     const { getWorkspaceById } = useWorkspaceStore()
     const workspaceName = getWorkspaceById(workspaceId)?.name
@@ -53,50 +55,72 @@ const WorkspaceHomeHeader = ({ workspaceId, pinnedOnly, onPinnedOnlyChange }: Wo
         { to: `${base}/messaging`, label: t("menu.messaging"), icon: MessageSquare },
     ]
 
+    const pinnedLabel = (
+        <>
+            <Pin size={16} className={cn("shrink-0", !pinned?.active && "text-muted-foreground")} />
+            <span className="truncate">{t("common.pinned")}</span>
+            <span className={cn(
+                "ms-auto shrink-0 rounded-full px-1.5 text-xs tabular-nums",
+                pinned?.active ? "max-lg:bg-blue-100 max-lg:dark:bg-blue-800/60 lg:bg-white lg:dark:bg-neutral-900" : "bg-neutral-100 dark:bg-neutral-800 text-muted-foreground",
+            )}>
+                {pinnedCount}
+            </span>
+        </>
+    )
+
     return (
         <div className="px-4 pt-4 lg:pe-0 lg:pb-4">
             {/* Below lg the name and settings link live in the mobile top bar. */}
             <div className="hidden lg:flex items-center gap-1 mb-3 ps-3">
                 {workspaceName && (
-                    <h1 className="flex-1 min-w-0 text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
+                    <Link to={base} className="flex-1 min-w-0 text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
                         {workspaceName}
-                    </h1>
+                    </Link>
                 )}
-                <Link
+                <NavLink
                     to={`${base}/settings`}
                     title={t("menu.workspaceSettings")}
                     aria-label={t("menu.workspaceSettings")}
-                    className="shrink-0 p-1.5 rounded-md text-muted-foreground transition-colors hover:bg-neutral-100 hover:text-gray-700 dark:hover:bg-neutral-800 dark:hover:text-gray-200"
+                    className={({ isActive }) => cn(
+                        "shrink-0 p-1.5 rounded-md transition-colors",
+                        isActive
+                            ? "bg-neutral-200/70 dark:bg-neutral-700 text-heading"
+                            : "text-muted-foreground hover:bg-neutral-100 hover:text-gray-700 dark:hover:bg-neutral-800 dark:hover:text-gray-200",
+                    )}
                 >
                     <Settings size={18} />
-                </Link>
+                </NavLink>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 lg:flex lg:flex-col lg:gap-0.5">
                 <button onClick={handleCreateNote} disabled={isCreatingNote} className={itemClass()}>
                     <Edit size={16} className="shrink-0" />
                     <span className="truncate">{t("actions.newNote")}</span>
                 </button>
-                <button
-                    type="button"
-                    onClick={() => onPinnedOnlyChange(!pinnedOnly)}
-                    aria-pressed={pinnedOnly}
-                    className={itemClass(pinnedOnly)}
-                >
-                    <Pin size={16} className={pinnedOnly ? "shrink-0" : "shrink-0 text-muted-foreground"} />
-                    <span className="truncate">{t("common.pinned")}</span>
-                    <span className={`ml-auto shrink-0 rounded-full px-1.5 text-xs tabular-nums ${pinnedOnly ? "max-lg:bg-blue-100 max-lg:dark:bg-blue-800/60 lg:bg-white lg:dark:bg-neutral-900" : "bg-neutral-100 dark:bg-neutral-800 text-muted-foreground"}`}>
-                        {pinnedCount}
-                    </span>
-                </button>
+                {pinned ? (
+                    <button
+                        type="button"
+                        onClick={() => pinned.onChange(!pinned.active)}
+                        aria-pressed={pinned.active}
+                        className={itemClass(pinned.active)}
+                    >
+                        {pinnedLabel}
+                    </button>
+                ) : (
+                    <Link to={`${base}?pinned=1`} className={itemClass()}>{pinnedLabel}</Link>
+                )}
                 {links.map(({ to, label, icon: Icon }) => (
-                    <Link key={to} to={to} className={itemClass()}>
-                        <Icon size={16} className="shrink-0 text-muted-foreground" />
-                        <span className="truncate">{label}</span>
-                    </Link>
+                    <NavLink key={to} to={to} className={({ isActive }) => itemClass(isActive)}>
+                        {({ isActive }) => (
+                            <>
+                                <Icon size={16} className={cn("shrink-0", !isActive && "text-muted-foreground")} />
+                                <span className="truncate">{label}</span>
+                            </>
+                        )}
+                    </NavLink>
                 ))}
             </div>
         </div>
     )
 }
 
-export default WorkspaceHomeHeader
+export default WorkspaceNav

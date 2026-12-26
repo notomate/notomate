@@ -18,7 +18,7 @@ import { FilteredNoteListLayout } from "@/components/notefilter/FilteredNoteList
 import { TagChip } from "@/components/notefilter/FilterChip"
 import TagFilterInput from "@/components/notefilter/TagFilterInput"
 import { readFiltersFromUrl, useNoteFilters, writeFiltersToUrl } from "@/components/notefilter/note-filters"
-import WorkspaceHomeHeader from "@/components/workspaceheader/WorkspaceHomeHeader"
+import WorkspaceNav from "@/components/workspaceheader/WorkspaceNav"
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
 import NoteMapView from "@/components/noteviews/NoteMapView"
 import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
@@ -201,10 +201,12 @@ const WorkspaceNotes = () => {
             actions={<NoteViewSwitch value={view} onChange={setView} />}
             scrollRef={scrollRef}
             header={
-                <WorkspaceHomeHeader
+                <WorkspaceNav
                     workspaceId={currentWorkspaceId}
-                    pinnedOnly={pinnedOnly}
-                    onPinnedOnlyChange={(v) => { setPinnedOnly(v); scrollRef.current?.scrollTo({ top: 0 }) }}
+                    pinned={{
+                        active: pinnedOnly,
+                        onChange: (v) => { setPinnedOnly(v); scrollRef.current?.scrollTo({ top: 0 }) },
+                    }}
                 />
             }
             query={query}
