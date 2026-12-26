@@ -6,6 +6,7 @@ import NoteTime from "../notetime/NoteTime"
 import Renderer from "@/components/renderer/Renderer"
 import Avatar from "@/components/avatar/Avatar"
 import NoteCardComments from "@/components/commentsidebar/NoteCardComments"
+import { useNoteTodos } from "@/hooks/use-note-todos"
 import NoteCardMenu from "./NoteCardMenu"
 import { SquarePen, CornerDownRight, ArrowUpRight, Layers, Pin } from "lucide-react"
 
@@ -31,6 +32,8 @@ interface NoteCardProps {
 
 const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showComments = true, showActions = false, onCreatorClick, workspaceBadge, showPinned }) => {
     const { t } = useTranslation()
+    // Cards that open the note read-only, or don't open it at all, keep their to-dos read-only too.
+    const { content, onToggleTodo } = useNoteTodos(note, showLink && linkKind === "edit")
     const commentsWorkspaceId = workspaceId || note.workspace_id
     return (
         <div className="relative bg-white dark:bg-neutral-800 border sm:shadow-sm dark:border-none rounded-lg flex flex-col gap-3 p-4">
@@ -99,8 +102,8 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                     )}
                 </div>
                 <div className="break-all w-full flex flex-col m-auto overflow-auto">
-                    {note.content && (
-                        <Renderer content={note.content} workspaceId={note.workspace_id} />
+                    {content && (
+                        <Renderer content={content} workspaceId={note.workspace_id} onToggleTodo={onToggleTodo} />
                     )}
                 </div>
                 {showComments && commentsWorkspaceId && note.id && (

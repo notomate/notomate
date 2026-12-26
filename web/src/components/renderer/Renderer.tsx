@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { FileText, ChevronDown, LoaderCircle, CalendarDays, ExternalLink, Star, Map, MapPin, Navigation, Store } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { getNote, NoteData } from '@/api/note'
+import { listTaskItems } from '@/lib/note-todos'
+import { extractTextFromTipTapJSON } from '@/utils/tiptap'
 import { ViewType } from '@/types/view'
 import { MapContainer, TileLayer, Marker } from 'react-leaflet'
 import { Icon } from 'leaflet'
@@ -578,15 +580,19 @@ interface Node {
 interface RendererProps {
     content: string
     workspaceId?: string
+    /** Makes the to-dos tickable. `index` is the to-do's place among the note's to-dos (see `listTaskItems`). */
+    onToggleTodo?: (index: number, checked: boolean) => void
 }
 
-const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdProp }) => {
+const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdProp, onToggleTodo }) => {
     let json: Node
     try {
         json = JSON.parse(content)
     } catch (error) {
         return <div className='text-red-500 dark:text-red-400'>Error parsing content</div>
     }
+
+    const taskItems = onToggleTodo ? listTaskItems(json) : []
 
     /** A list or to-do item's own text (its first paragraph) and its nested blocks. */
     const splitItem = (node: Node): [Node | null, Node[]] => {
@@ -621,13 +627,17 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                 const [text, children] = splitItem(node)
                 return <div key={key}>
                     <div className='flex gap-1 items-start'>
-                        <input
-                            type='checkbox'
-                            className="size-4 rounded bg-white mt-1 shrink-0"
-                            checked={node.attrs?.checked}
-                            disabled={true}
-                            aria-label='checkbox'
-                        />
+                        {/* The label widens the area to hit beyond the small box. */}
+                        <label className={`relative flex shrink-0 mt-1 ${onToggleTodo ? "cursor-pointer before:absolute before:-inset-x-2 before:-inset-y-1 before:content-['']" : ''}`}>
+                            <input
+                                type='checkbox'
+                                className={`relative size-4 rounded bg-white ${onToggleTodo ? 'cursor-pointer accent-primary' : ''}`}
+                                checked={!!node.attrs?.checked}
+                                disabled={!onToggleTodo}
+                                onChange={(e) => onToggleTodo?.(taskItems.indexOf(node), e.target.checked)}
+                                aria-label={extractTextFromTipTapJSON(JSON.stringify(text)) || 'checkbox'}
+                            />
+                        </label>
                         {text && renderNode(text)}
                     </div>
                     {renderChildren(children)}

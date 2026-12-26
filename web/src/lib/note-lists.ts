@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 
 /** Query keys of the lists that can show a note. */
-const LIST_KEYS = ['notes', 'notes-search', 'notes-calendar', 'notes-map', 'home-calendar', 'home-map', 'home', 'home-stats', 'home-search']
+export const LIST_KEYS = ['notes', 'notes-search', 'notes-calendar', 'notes-map', 'home-calendar', 'home-map', 'home', 'home-stats', 'home-search']
 
 /** Refetch every note list after one of its notes changed or went away. */
 export const invalidateNoteLists = (queryClient: QueryClient) =>
