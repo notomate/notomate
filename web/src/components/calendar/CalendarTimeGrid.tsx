@@ -23,6 +23,8 @@ interface CalendarTimeGridProps {
     /** Makes the events clickable. */
     onEventClick?: (id: string) => void
     selectedEventId?: string
+    /** Keeps the small-screen height at any width. */
+    embedded?: boolean
 }
 
 interface Placed {
@@ -88,7 +90,7 @@ const layOutDay = (day: string, entries: CalendarEntry[]) => {
  * A week or a day by the hour. Events without a time, and the days in the middle of a
  * longer one, sit in the all-day row; notes are dots at the time they were created.
  */
-const CalendarTimeGrid = ({ days, byDay, selectedDay, onSelectDay, onEventClick, selectedEventId }: CalendarTimeGridProps) => {
+const CalendarTimeGrid = ({ days, byDay, selectedDay, onSelectDay, onEventClick, selectedEventId, embedded }: CalendarTimeGridProps) => {
     const { t, i18n } = useTranslation()
     const scrollRef = useRef<HTMLDivElement>(null)
     const headerRef = useRef<HTMLDivElement>(null)
@@ -122,7 +124,7 @@ const CalendarTimeGrid = ({ days, byDay, selectedDay, onSelectDay, onEventClick,
 
     return (
         // One scroller for the header and the hours, so their columns stay aligned.
-        <div ref={scrollRef} className="isolate h-80 lg:h-[40.5rem] overflow-y-auto">
+        <div ref={scrollRef} className={cn("isolate h-80 overflow-y-auto", !embedded && "lg:h-[40.5rem]")}>
             <div ref={headerRef} className="sticky top-0 z-10 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700">
                 <div className="grid" style={gridStyle}>
                     <div />

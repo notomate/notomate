@@ -15,7 +15,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.ne-root button {
+/* :where, so a host's own classes on a button in a node view win over it. */
+:where(.ne-root) button {
   font: inherit;
   color: inherit;
 }

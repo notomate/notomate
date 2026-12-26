@@ -7,7 +7,8 @@ import { useTranslation } from "react-i18next"
 import { ViewType } from "@/types/view"
 import { getView } from "@/api/view"
 import { LazySpreadsheetView, LazyTierListView, LazyKanbanView, LazyWhiteboardView } from "@/components/views/lazy-views"
-import { MapInlinePreview, CalendarInlinePreview } from "./ViewNodeInlinePreview"
+import CalendarEmbed from "@/components/views/calendar/CalendarEmbed"
+import { MapInlinePreview } from "./ViewNodeInlinePreview"
 import { VIEW_TYPE_INFO, viewPath } from "@/components/views/view-types"
 import ViewPicker from "./ViewPicker"
 
@@ -102,8 +103,8 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                             </button>
                         </div>
                     </div>
-                    {/* Tier lists and kanbans are read as a whole, so they grow with their content instead of scrolling. */}
-                    <div className={viewType === 'tierlist' || viewType === 'kanban' ? 'w-full' : 'h-80 w-full'}>
+                    {/* Tier lists, kanbans and calendars are read as a whole, so they grow with their content instead of scrolling. */}
+                    <div className={['tierlist', 'kanban', 'calendar'].includes(viewType) ? 'w-full' : 'h-80 w-full'}>
                         {viewType === 'spreadsheet' && (
                             <LazySpreadsheetView viewId={viewId} workspaceId={workspaceId} readOnly={true} />
                         )}
@@ -114,7 +115,11 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                             <MapInlinePreview viewId={viewId} workspaceId={workspaceId} />
                         )}
                         {viewType === 'calendar' && (
-                            <CalendarInlinePreview viewId={viewId} workspaceId={workspaceId} />
+                            <CalendarEmbed
+                                viewId={viewId}
+                                workspaceId={workspaceId}
+                                onSlotClick={(slotId) => navigate(`${viewPath(workspaceId, 'calendar', viewId)}/slot/${slotId}`)}
+                            />
                         )}
                         {viewType === 'kanban' && (
                             <LazyKanbanView viewId={viewId} workspaceId={workspaceId} readOnly={true} />

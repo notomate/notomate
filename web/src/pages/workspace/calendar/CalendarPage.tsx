@@ -8,8 +8,8 @@ import { getView, getViewObjects, createViewObject, deleteViewObject } from "@/a
 import { useToastStore } from "@/stores/toast"
 import CalendarWithList from "@/components/calendar/CalendarWithList"
 import { useCalendarPeriod } from "@/components/calendar/use-calendar-period"
-import CalendarSlotsList, { type CalendarSlot } from "@/components/views/calendar/CalendarSlotsList"
-import { parseSlot } from "@/components/views/calendar/calendar-slot"
+import CalendarSlotsList from "@/components/views/calendar/CalendarSlotsList"
+import { slotEntries, toSlots } from "@/components/views/calendar/calendar-slot"
 import CreateViewObjectModal from "@/components/views/CreateViewObjectModal"
 import ViewHeader from "@/components/views/common/ViewHeader"
 import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
@@ -46,17 +46,8 @@ const CalendarPage = () => {
         enabled: !!currentWorkspaceId && !!calendarId,
     })
 
-    // In the order they start.
-    const slots = useMemo(() => (viewObjects ?? [])
-        .flatMap((object): CalendarSlot[] => {
-            const data = parseSlot(object.data)
-            return data ? [{ object, data }] : []
-        })
-        .sort((a, b) => `${a.data.date} ${a.data.start_time ?? ""}`.localeCompare(`${b.data.date} ${b.data.start_time ?? ""}`)),
-    [viewObjects])
-    const entries = useMemo(() => slots.map(({ object, data }) => (
-        { id: object.id, title: object.name, times: data, color: data.color }
-    )), [slots])
+    const slots = useMemo(() => toSlots(viewObjects ?? []), [viewObjects])
+    const entries = useMemo(() => slotEntries(slots), [slots])
 
     // Turns to the opened slot when it isn't on screen, also after its date was changed.
     const opened = slots.find((s) => s.object.id === slotId)

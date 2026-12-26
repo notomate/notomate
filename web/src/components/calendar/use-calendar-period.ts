@@ -22,11 +22,14 @@ const store = (key: string, value: string) => {
     }
 }
 
-/** What a calendar shows: its mode, its month, week or day, and the day picked in it. */
-export function useCalendarPeriod() {
+/**
+ * What a calendar shows: its mode, its month, week or day, and the day picked in it.
+ * One embedded in a note always starts by month and leaves the remembered mode alone.
+ */
+export function useCalendarPeriod({ embedded = false, initialDate }: { embedded?: boolean; initialDate?: Date } = {}) {
     const { i18n } = useTranslation()
-    const [mode, setMode] = useState<CalendarMode>(() => parseCalendarMode(readStored(MODE_KEY)))
-    const [date, setDate] = useState(() => new Date())
+    const [mode, setMode] = useState<CalendarMode>(() => (embedded ? "month" : parseCalendarMode(readStored(MODE_KEY))))
+    const [date, setDate] = useState(() => initialDate ?? new Date())
     const [selectedDay, setSelectedDay] = useState<string | null>(null)
 
     const changeDate = (d: Date) => {
@@ -37,7 +40,7 @@ export function useCalendarPeriod() {
     const changeMode = (m: CalendarMode) => {
         if (m === mode) return
         setMode(m)
-        store(MODE_KEY, m)
+        if (!embedded) store(MODE_KEY, m)
         if (selectedDay) changeDate(parseDay(selectedDay))
     }
 

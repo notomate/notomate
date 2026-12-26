@@ -29,13 +29,15 @@ interface CalendarProps {
     onEventClick?: (id: string) => void
     selectedEventId?: string
     loading?: boolean
+    /** Inside a note's own frame: no border, and the small-screen height at any width. */
+    embedded?: boolean
 }
 
 /**
  * Events, and notes on the day they were created, by month, week or day;
  * clicking a day of a month or week narrows the list beside it to that day.
  */
-const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay, onSelectDay, onEventClick, selectedEventId, loading }: CalendarProps) => {
+const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay, onSelectDay, onEventClick, selectedEventId, loading, embedded }: CalendarProps) => {
     const { t, i18n } = useTranslation()
     const days = useMemo(() => visibleDays(mode, date), [mode, date])
     const today = dayKey(new Date())
@@ -47,7 +49,7 @@ const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay
     const activeClass = "bg-neutral-200 dark:bg-neutral-700 text-gray-900 dark:text-gray-100"
 
     return (
-        <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
+        <div className={cn("bg-white dark:bg-neutral-900 overflow-hidden", !embedded && "rounded-lg border border-neutral-200 dark:border-neutral-700")}>
             {/* The label on the left and every control on the right; the label is cut short when they do not all fit. */}
             <div className="flex items-center gap-2 ps-3 pe-2 py-2 border-b border-neutral-200 dark:border-neutral-700">
                 <h2 className="flex-1 min-w-0 flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100">
@@ -103,6 +105,7 @@ const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay
                     onSelectDay={mode === "week" ? onSelectDay : undefined}
                     onEventClick={onEventClick}
                     selectedEventId={selectedEventId}
+                    embedded={embedded}
                 />
             ) : (
                 <>
@@ -126,7 +129,7 @@ const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay
                                     key={key}
                                     onClick={() => onSelectDay(selected ? null : key)}
                                     title={dayEntries.map((e) => e.title).join("\n") || undefined}
-                                    className={`cursor-pointer min-h-16 lg:min-h-[6.5rem] p-1 flex flex-col items-stretch gap-0.5 border-neutral-100 dark:border-neutral-700/60 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${selected ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"}`}
+                                    className={`cursor-pointer min-h-16 ${embedded ? "" : "lg:min-h-[6.5rem]"} p-1 flex flex-col items-stretch gap-0.5 border-neutral-100 dark:border-neutral-700/60 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${selected ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"}`}
                                 >
                                     <button
                                         type="button"

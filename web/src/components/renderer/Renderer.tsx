@@ -22,7 +22,8 @@ const rendererMarkerIcon = new Icon({
     popupAnchor: [1, -34],
     shadowSize: [41, 41],
 })
-import { MapInlinePreview, CalendarInlinePreview } from '@/components/editor/extensions/viewnode/ViewNodeInlinePreview'
+import CalendarEmbed from '@/components/views/calendar/CalendarEmbed'
+import { MapInlinePreview } from '@/components/editor/extensions/viewnode/ViewNodeInlinePreview'
 import { StaticRouteMap, RouteSummary } from '@/components/editor/extensions/googlemaps/shared/MapParts'
 import { useLocalizedMarkers, useLocalizedPlaces, useLocalizedWaypoints } from '@/components/editor/extensions/googlemaps/shared/useLocalizedPlaces'
 import { useRouteChoice } from '@/components/editor/extensions/googlemaps/shared/useRouteChoice'
@@ -429,12 +430,12 @@ const ViewNodeRenderer: React.FC<{ viewId: string; viewType: string; name?: stri
                 <span className="text-blue-500 dark:text-blue-400 flex-shrink-0"><TypeIcon size={16} /></span>
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{name || typeLabel}</span>
             </div>
-            {/* Tier lists and kanbans are read as a whole, so they grow with their content instead of scrolling. */}
-            <div className={viewType === 'tierlist' || viewType === 'kanban' ? 'w-full' : 'h-80 w-full'}>
+            {/* Tier lists, kanbans and calendars are read as a whole, so they grow with their content instead of scrolling. */}
+            <div className={['tierlist', 'kanban', 'calendar'].includes(viewType) ? 'w-full' : 'h-80 w-full'}>
                 {viewType === 'spreadsheet' && <LazySpreadsheetView viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
                 {viewType === 'whiteboard' && <LazyWhiteboardView viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
                 {viewType === 'map' && <MapInlinePreview viewId={viewId} workspaceId={workspaceId} />}
-                {viewType === 'calendar' && <CalendarInlinePreview viewId={viewId} workspaceId={workspaceId} />}
+                {viewType === 'calendar' && <CalendarEmbed viewId={viewId} workspaceId={workspaceId} />}
                 {viewType === 'kanban' && <LazyKanbanView viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
                 {viewType === 'tierlist' && <LazyTierListView viewId={viewId} workspaceId={workspaceId} readOnly={true} />}
             </div>

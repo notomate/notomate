@@ -2,36 +2,33 @@ import { useTranslation } from "react-i18next"
 import { Trash2, MoreVertical } from "lucide-react"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import { formatEventTimes } from "@/lib/event-times"
-import type { CalendarSlotData, ViewObject } from "@/types/view"
-
-export interface CalendarSlot {
-    object: ViewObject
-    data: CalendarSlotData
-}
+import type { CalendarSlot } from "./calendar-slot"
 
 interface CalendarSlotsListProps {
     slots: CalendarSlot[]
-    onSlotClick: (slotId: string) => void
-    onDelete: (slotId: string) => void
+    /** Makes the slots clickable. */
+    onSlotClick?: (slotId: string) => void
+    /** Adds a menu to delete a slot. */
+    onDelete?: (slotId: string) => void
     isDeleting?: boolean
 }
 
-/** The slots beside the calendar, each with its time. */
+/** The slots beside or below a calendar, each with its time. */
 const CalendarSlotsList = ({ slots, onSlotClick, onDelete, isDeleting }: CalendarSlotsListProps) => {
     const { t, i18n } = useTranslation()
 
     return (
         <ul className="px-4 pb-4 space-y-2">
             {slots.map(({ object, data }) => (
-                <li key={object.id} className="flex items-start rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors">
-                    <button type="button" onClick={() => onSlotClick(object.id)} className="flex-1 min-w-0 p-3 flex gap-2.5 text-start">
+                <li key={object.id} className="flex items-start rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 has-[button:enabled]:hover:bg-neutral-50 dark:has-[button:enabled]:hover:bg-neutral-800 transition-colors">
+                    <button type="button" disabled={!onSlotClick} onClick={() => onSlotClick?.(object.id)} className="flex-1 min-w-0 p-3 flex gap-2.5 text-start">
                         <span className="shrink-0 mt-1.5 w-2.5 h-2.5 rounded-full bg-blue-500" style={data.color ? { backgroundColor: data.color } : undefined} />
                         <span className="min-w-0">
                             <span className="block text-sm font-medium truncate">{object.name}</span>
                             <span className="block text-xs text-muted-foreground tabular-nums">{formatEventTimes(data, i18n.language)}</span>
                         </span>
                     </button>
-                    <DropdownMenu.Root>
+                    {onDelete && <DropdownMenu.Root>
                         <DropdownMenu.Trigger asChild>
                             <button type="button" aria-label={object.name} className="m-2 p-1.5 rounded text-muted-foreground hover:bg-neutral-100 dark:hover:bg-neutral-700">
                                 <MoreVertical size={16} />
@@ -53,7 +50,7 @@ const CalendarSlotsList = ({ slots, onSlotClick, onDelete, isDeleting }: Calenda
                                 </DropdownMenu.Item>
                             </DropdownMenu.Content>
                         </DropdownMenu.Portal>
-                    </DropdownMenu.Root>
+                    </DropdownMenu.Root>}
                 </li>
             ))}
         </ul>
