@@ -2,12 +2,12 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { Layers } from "lucide-react"
+import { BookmarkPlus, Layers, Pin } from "lucide-react"
 import { getHome, getHomeStats } from "@/api/home"
 import { searchHome } from "@/api/search"
 import type { NoteData } from "@/api/note"
 import { cn } from "@/lib/utils"
-import useMediaQuery from "@/hooks/use-media-query"
+import useMediaQuery, { useIsLg } from "@/hooks/use-media-query"
 import useDocumentTitle from "@/hooks/use-document-title"
 import CreatorFilterChip from "@/components/notecard/CreatorFilterChip"
 import { SelectField } from "@/components/ui/select-field"
@@ -27,6 +27,10 @@ import { DEFAULT_NOTE_FILTERS, countActiveFilters, readFiltersFromUrl, toFilterP
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
 import NoteMapView from "@/components/noteviews/NoteMapView"
 import HomeNav from "./HomeNav"
+import { CustomizeViewsDialog, SaveViewDialog } from "./HomeViewDialogs"
+import { applyFilters, captureFilters, isApplied } from "./home-views"
+import { useHomeViews } from "./use-home-views"
+import { useCurrentUserStore } from "@/stores/current-user"
 import WorkspaceSwitch from "./WorkspaceSwitch"
 import { useWorkspaceStore } from "@/stores/workspace"
 import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/noteviews/note-views"
@@ -48,6 +52,8 @@ const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
  */
 const HomePage = () => {
     const { t } = useTranslation()
+    const isLg = useIsLg()
+    const { user } = useCurrentUserStore()
     const isXl = useMediaQuery("(min-width: 1280px)")
     useDocumentTitle(t("menu.home"))
     const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -65,10 +71,21 @@ const HomePage = () => {
     const creatorId = searchParams.get("creator") ?? ""
     const noteFilters = readFiltersFromUrl(searchParams)
     const filters = toFilterParams(noteFilters)
+    const now = new Date()
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+    // Upcoming events: the nearest first, unless the panel picks another order.
+    const byEvent = noteFilters.eventFrom === today && noteFilters.sort === DEFAULT_NOTE_FILTERS.sort && noteFilters.order === DEFAULT_NOTE_FILTERS.order
+    const listFilters = { ...filters, ...(byEvent && { sort: "event_date", order: "asc" }) }
     const { sort, order } = noteFilters
-    const activeCount = countActiveFilters(noteFilters) + tags.length + (creatorId ? 1 : 0)
+    const pinnedOnly = searchParams.has("pinned")
+    const activeCount = countActiveFilters(noteFilters) + tags.length + (creatorId ? 1 : 0) + (pinnedOnly ? 1 : 0)
     const canReset = activeCount > 0 || sort !== DEFAULT_NOTE_FILTERS.sort || order !== DEFAULT_NOTE_FILTERS.order
     const filtering = query !== "" || canReset
+
+    // The left column's entries are sets of these filters; the overview has none.
+    const { views, save: saveViews } = useHomeViews(user?.id ?? "")
+    const activeView = ["", ...(views ?? []).map((v) => v.filters)].find((f) => isApplied(f, searchParams, today))
+    const [dialog, setDialog] = useState<"save" | "customize" | null>(null)
     const [filterOpen, setFilterOpen] = useState(false)
 
     // ?workspace=id narrows the page to one workspace; one the user is no longer in is ignored.
@@ -101,14 +118,23 @@ const HomePage = () => {
         updateParams((p) => writeFiltersToUrl({ ...noteFilters, ...patch }, p))
         scrollToTop()
     }
+    const selectView = (f: string) => {
+        updateParams((p) => applyFilters(f, p, today))
+        scrollToTop()
+    }
     const setCreator = (id: string) => {
         updateParams((p) => id ? p.set("creator", id) : p.delete("creator"))
+        scrollToTop()
+    }
+    const setPinnedOnly = (on: boolean) => {
+        updateParams((p) => on ? p.set("pinned", "1") : p.delete("pinned"))
         scrollToTop()
     }
     const resetFilters = () => {
         updateParams((p) => {
             p.delete("tag")
             p.delete("creator")
+            p.delete("pinned")
             writeFiltersToUrl(DEFAULT_NOTE_FILTERS, p)
         })
         scrollToTop()
@@ -144,8 +170,8 @@ const HomePage = () => {
     })
 
     const results = useInfiniteQuery({
-        queryKey: ["home-search", workspaceId, query, creatorId, tags, filters],
-        queryFn: ({ pageParam }) => searchHome({ workspaceId, query, creatorId, tags, filters, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
+        queryKey: ["home-search", workspaceId, query, creatorId, tags, pinnedOnly, listFilters],
+        queryFn: ({ pageParam }) => searchHome({ workspaceId, query, creatorId, tags, pinned: pinnedOnly, filters: listFilters, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
         getNextPageParam: (last, all) => last.notes.length === SEARCH_PAGE_SIZE ? all.length + 1 : undefined,
         initialPageParam: 1,
         enabled: filtering && view === "list",
@@ -181,8 +207,11 @@ const HomePage = () => {
 
     // The list has the workspaces in its left column; the calendar and map switch them in the search row,
     // where a chip names the picked one when the switch is only an icon.
-    const inlineSwitch = view !== "list" && workspaces.length > 1
+    const inlineSwitch = (view !== "list" || !isLg) && workspaces.length > 1
     const workspaceChip = inlineSwitch && !isXl && workspace
+    // The highlighted view says what its filters are, where the column shows.
+    const unsaved = activeView === undefined
+    const showChips = canReset && (unsaved || view !== "list")
     const creator = members.find((m) => m.user_id === creatorId)
 
     const filterPanel = {
@@ -191,6 +220,8 @@ const HomePage = () => {
         onReset: resetFilters,
         canReset,
         contentFilters: true,
+        pinned: pinnedOnly,
+        onPinnedChange: setPinnedOnly,
         tags: <TagFilterInput tags={tags} onChange={setTags} suggestions={stats.data?.tags ?? []} />,
         creator: (
             <SelectField
@@ -205,6 +236,12 @@ const HomePage = () => {
             />
         ),
     }
+    const dialogs = (
+        <>
+            {views && dialog === "save" && <SaveViewDialog filters={captureFilters(searchParams, today)} views={views} onSave={saveViews} onClose={() => setDialog(null)} />}
+            {views && dialog === "customize" && <CustomizeViewsDialog views={views} onSave={saveViews} onClose={() => setDialog(null)} />}
+        </>
+    )
     const filterOverlay = <NoteFilterOverlay open={filterOpen} onOpenChange={setFilterOpen} {...filterPanel} />
 
     const searchControls = (floating?: boolean) => (
@@ -218,19 +255,28 @@ const HomePage = () => {
             workspaceSwitch={inlineSwitch && (
                 <WorkspaceSwitch workspaces={workspaces} value={workspaceId} onChange={setWorkspace} floating={floating} />
             )}
-            chips={(workspaceChip || activeCount > 0) && (
+            chips={(workspaceChip || showChips) && (
                 <>
                     {workspaceChip && (
                         <FilterChip icon={Layers} label={workspaceChip.name} removeLabel={t("common.clear")} onRemove={() => setWorkspace("")} />
                     )}
-                    {creator && (
+                    {showChips && pinnedOnly && (
+                        <FilterChip icon={Pin} label={t("common.pinned")} removeLabel={t("common.clear")} onRemove={() => setPinnedOnly(false)} />
+                    )}
+                    {showChips && creator && (
                         <CreatorFilterChip
                             creator={{ id: creator.user_id, name: creator.user_name, avatarUrl: creator.user_avatar_url }}
                             onClear={() => setCreator("")}
                         />
                     )}
                     {tags.map((tag) => <TagChip key={tag} tag={tag} onRemove={() => toggleTag(tag)} />)}
-                    <NoteFilterChips filters={noteFilters} onChange={setFilters} />
+                    {showChips && <NoteFilterChips filters={noteFilters} onChange={setFilters} />}
+                    {views && unsaved && (
+                        <button type="button" onClick={() => setDialog("save")} className="inline-flex items-center gap-1 max-w-full px-2 py-1 rounded-full text-xs font-medium text-primary hover:bg-neutral-200/60 dark:hover:bg-neutral-800">
+                            <BookmarkPlus size={12} className="shrink-0" />
+                            <span className="truncate">{t("pages.home.saveView")}</span>
+                        </button>
+                    )}
                 </>
             )}
             floating={floating}
@@ -241,13 +287,14 @@ const HomePage = () => {
         return (
             <div className="h-full">
                 <NoteMapView
-                    queryKey={["home-map", workspaceId, query, creatorId, tags, filters]}
-                    fetchNotes={(bbox) => searchHome({ workspaceId, query, creatorId, tags, filters, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                    queryKey={["home-map", workspaceId, query, creatorId, tags, pinnedOnly, filters]}
+                    fetchNotes={(bbox) => searchHome({ workspaceId, query, creatorId, tags, pinned: pinnedOnly, filters, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                     getLinkTo={noteLink}
                     listProps={listProps}
                     controls={searchControls(true)}
                 />
                 {filterOverlay}
+                {dialogs}
             </div>
         )
     }
@@ -258,17 +305,18 @@ const HomePage = () => {
                 <div className="w-full max-w-6xl mx-auto px-4 pt-4 pb-8">
                     <div className="pb-2">{searchControls()}</div>
                     <NoteCalendarView
-                        queryKey={["home-calendar", workspaceId, query, creatorId, tags, filters]}
+                        queryKey={["home-calendar", workspaceId, query, creatorId, tags, pinnedOnly, filters]}
                         fetchNotes={async (range) => {
                             const inRange = withinRange(range, filters)
                             if (!inRange) return { notes: [], pending: 0 }
-                            return searchHome({ workspaceId, query, creatorId, tags, filters: inRange, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })
+                            return searchHome({ workspaceId, query, creatorId, tags, pinned: pinnedOnly, filters: inRange, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })
                         }}
                         getLinkTo={noteLink}
                         listProps={listProps}
                     />
                 </div>
                 {filterOverlay}
+                {dialogs}
             </div>
         )
     }
@@ -293,7 +341,7 @@ const HomePage = () => {
         <Empty>{t("pages.home.noSearchResults")}</Empty>
     ) : (
         <div className={`transition-opacity ${results.isPlaceholderData ? "opacity-50" : ""}`} aria-busy={results.isPlaceholderData}>
-            <NoteList notes={searchNotes} getLinkTo={noteLink} {...listProps} />
+            <NoteList notes={searchNotes} getLinkTo={noteLink} {...listProps} showPinned />
             {results.isFetchNextPageError && !results.isFetchingNextPage
                 ? <LoadError onRetry={() => results.fetchNextPage()} />
                 : <div ref={loadMoreRef} className="h-px" />}
@@ -304,7 +352,7 @@ const HomePage = () => {
     return (
         <FilteredNoteListLayout
             scrollRef={scrollRef}
-            nav={<HomeNav workspaces={workspaces} value={workspaceId} onChange={setWorkspace} />}
+            nav={<HomeNav workspaces={workspaces} workspaceId={workspaceId} onWorkspaceChange={setWorkspace} views={views ?? []} active={activeView} onSelect={selectView} onCustomize={views && (() => setDialog("customize"))} />}
             controls={searchControls()}
             panel={filterPanel}
             filterOpen={filterOpen}
@@ -312,6 +360,7 @@ const HomePage = () => {
             side={<NoteStats stats={stats} tags={tags} onToggleTag={toggleTag} filters={noteFilters} onFiltersChange={setFilters} />}
         >
             {filtering ? searchResults : pinnedAndRecent}
+            {dialogs}
         </FilteredNoteListLayout>
     )
 }

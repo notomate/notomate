@@ -228,6 +228,13 @@ export default {
     home: {
       searchPlaceholder: "搜索所有工作区…",
       searchWorkspace: "搜索{{name}}…",
+      overview: "总览",
+      saveView: "保存这组筛选",
+      newView: "新增为一个选项",
+      updateView: "替换“{{name}}”",
+      customize: "自定义",
+      customizeViews: "自定义侧边栏",
+      customizeHint: "要新增选项，请先在首页设置想要的筛选条件，再点击搜索框下方的“保存这组筛选”。",
       allWorkspaces: "全部工作区",
       switchWorkspace: "切换工作区",
       noSearchResults: "没有符合搜索的笔记。",

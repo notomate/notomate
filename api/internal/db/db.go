@@ -31,6 +31,7 @@ type DB interface {
 	WorkflowFileRepository
 	RunnerRepository
 	SettingRepository
+	HomeViewRepository
 	WorkspaceIntegrationRepository
 	GoogleMapsCacheRepository
 	ActionSourceRepository
@@ -48,6 +49,12 @@ type UserRepository interface {
 	UpdateUserWithDisabled(u model.User) error
 	UpdateUserAvatar(u model.User) error
 	DeleteUser(id string) error
+}
+type HomeViewRepository interface {
+	// FindHomeViews returns the user's views in order.
+	FindHomeViews(userID string) ([]model.HomeView, error)
+	// ReplaceHomeViews sets the user's views, in the order given.
+	ReplaceHomeViews(userID string, views []model.HomeView) error
 }
 type NoteRepository interface {
 	CreateNote(n model.Note) error

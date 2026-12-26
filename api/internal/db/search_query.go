@@ -5,6 +5,7 @@ import (
 
 	"github.com/notomate/notomate/internal/model"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // The search index queries are plain SQL that MySQL, PostgreSQL and SQLite
@@ -263,6 +264,7 @@ func SearchNotes(g *gorm.DB, f model.SearchFilter) ([]model.Note, error) {
 	if len(f.BlockTypes) > 0 { // any of them
 		q = q.Where("EXISTS (SELECT 1 FROM note_blocks b WHERE b.note_id = notes.id AND b.type IN ?)", f.BlockTypes)
 	}
+	var eventDate *clause.Expr // the first event within EventFrom and EventTo
 	if f.EventFrom != "" || f.EventTo != "" {
 		cond, args := "e.note_id = notes.id", []any{}
 		if f.EventFrom != "" {
@@ -274,6 +276,7 @@ func SearchNotes(g *gorm.DB, f model.SearchFilter) ([]model.Note, error) {
 			args = append(args, f.EventTo)
 		}
 		q = q.Where("EXISTS (SELECT 1 FROM note_events e WHERE "+cond+")", args...)
+		eventDate = &clause.Expr{SQL: "(SELECT MIN(e.date) FROM note_events e WHERE " + cond + ")", Vars: args}
 	}
 	switch f.Tasks {
 	case "open":
@@ -305,9 +308,16 @@ func SearchNotes(g *gorm.DB, f model.SearchFilter) ([]model.Note, error) {
 	if f.SortAsc {
 		dir = " ASC"
 	}
+	if f.SortBy == "event_date" && eventDate != nil {
+		// One expression: gorm drops the other orders beside it.
+		q = q.Order(clause.OrderBy{Expression: clause.Expr{
+			SQL: eventDate.SQL + dir + ", notes.created_at DESC, notes.id", Vars: eventDate.Vars,
+		}})
+	} else {
+		q = q.Order(sortCol + dir).Order("notes.id")
+	}
 	var notes []model.Note
-	err := q.Order(sortCol + dir).Order("notes.id").
-		Offset((f.PageNumber - 1) * f.PageSize).
+	err := q.Offset((f.PageNumber - 1) * f.PageSize).
 		Limit(f.PageSize).
 		Find(&notes).Error
 	return notes, err

@@ -40,6 +40,7 @@ type SearchNotesResponse struct {
 //	         both inclusive
 //	tasks    "open": notes with an unchecked to-do; "done": all checked
 //	minRating  notes with a rating block of at least this many stars out of 5
+//	sort     also "event_date", with eventFrom or eventTo: by the first event within them
 //	creatorId, parentId, pinned, archived, sort, types, dateField, from, to, pageSize,
 //	pageNumber as in GetNotes; types are matched against the index
 func (h Handler) SearchNotes(c echo.Context) error {
@@ -110,6 +111,9 @@ func parseSearchFilter(c echo.Context) (model.SearchFilter, error) {
 		DateTo:      list.DateTo,
 		PageSize:    20,
 		PageNumber:  1,
+	}
+	if c.QueryParam("sort") == "event_date" {
+		f.SortBy = "event_date"
 	}
 	if len(f.Terms) > maxSearchTerms {
 		return f, echo.NewHTTPError(http.StatusBadRequest, "too many search terms")

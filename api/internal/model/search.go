@@ -115,8 +115,10 @@ type SearchFilter struct {
 	PinnedOnly   bool
 	Archived     string // as in NoteFilter
 	CreatedBy    string
-	SortBy       string // "updated_at" or "created_at" (default)
-	SortAsc      bool   // oldest first; newest first by default
+	// SortBy is "updated_at", "created_at" (default) or, with EventFrom or
+	// EventTo, "event_date": the first calendar block within them.
+	SortBy  string
+	SortAsc bool // oldest first; newest first by default
 	// BlockTypes, DateField, DateFrom and DateTo work as in NoteFilter, but
 	// block types are matched against the index.
 	BlockTypes []string

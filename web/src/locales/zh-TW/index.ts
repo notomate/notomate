@@ -228,6 +228,13 @@ export default {
     home: {
       searchPlaceholder: "搜尋所有工作區…",
       searchWorkspace: "搜尋{{name}}…",
+      overview: "總覽",
+      saveView: "儲存這組篩選",
+      newView: "新增為一個選項",
+      updateView: "取代「{{name}}」",
+      customize: "自訂",
+      customizeViews: "自訂側邊欄",
+      customizeHint: "要新增選項，請先在首頁設定想要的篩選條件，再按搜尋框下方的「儲存這組篩選」。",
       allWorkspaces: "全部工作區",
       switchWorkspace: "切換工作區",
       noSearchResults: "沒有符合搜尋的筆記。",

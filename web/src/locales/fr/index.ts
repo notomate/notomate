@@ -227,6 +227,13 @@ export default {
     home: {
       searchPlaceholder: "Rechercher dans tous les espaces de travail…",
       searchWorkspace: "Rechercher dans {{name}}…",
+      overview: "Vue d'ensemble",
+      saveView: "Enregistrer ces filtres",
+      newView: "Comme nouvel élément",
+      updateView: "Remplacer « {{name}} »",
+      customize: "Personnaliser",
+      customizeViews: "Personnaliser la barre latérale",
+      customizeHint: "Pour ajouter un élément, définissez les filtres voulus sur la page d'accueil, puis choisissez « Enregistrer ces filtres » sous le champ de recherche.",
       allWorkspaces: "Tous les espaces de travail",
       switchWorkspace: "Changer d'espace de travail",
       noSearchResults: "Aucune note ne correspond à votre recherche.",

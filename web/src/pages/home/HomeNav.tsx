@@ -1,61 +1,68 @@
-import { useEffect, useRef } from "react"
-import { Layers } from "lucide-react"
+import { House, Settings2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
+import type { HomeView } from "@/api/home"
+import { SelectField } from "@/components/ui/select-field"
 import { navItemClass, navTitleClass, navTitleRowClass } from "@/components/workspaceheader/nav-item"
 import type { Workspace } from "@/stores/workspace"
+import { homeViewIcon } from "./home-views"
 
-/**
- * The home page's counterpart of WorkspaceNav: which workspace's notes to show.
- * From `lg` a list in the column beside the notes; below it a line of tiles above
- * them that scrolls sideways, hidden when there is only one workspace.
- */
-const HomeNav = ({ workspaces, value, onChange }: {
+// Radix selects can't hold an empty value.
+const ALL = "all"
+
+interface HomeNavProps {
     workspaces: Workspace[]
     /** A workspace id, or "" for all of them. */
-    value: string
-    onChange: (id: string) => void
-}) => {
+    workspaceId: string
+    onWorkspaceChange: (id: string) => void
+    views: HomeView[]
+    /** The filters of the highlighted view, "" for the overview; undefined when the page's match none. */
+    active?: string
+    onSelect: (filters: string) => void
+    /** Undefined while there is nothing to customise yet. */
+    onCustomize?: () => void
+}
+
+/**
+ * The home page's counterpart of WorkspaceNav: the overview, then the user's saved
+ * filters. From `lg` a list in the column beside the notes, titled with the workspace
+ * they come from, which the title also changes; below it a line of tiles that scrolls
+ * sideways.
+ */
+const HomeNav = ({ workspaces, workspaceId, onWorkspaceChange, views, active, onSelect, onCustomize }: HomeNavProps) => {
     const { t } = useTranslation()
-    const rowRef = useRef<HTMLDivElement>(null)
-
-    // Keep the picked tile in view, e.g. when the page opens with one far along the line.
-    // Only sideways: scrollIntoView would also scroll the page.
-    useEffect(() => {
-        const row = rowRef.current
-        const tile = row?.querySelector('[aria-pressed="true"]')
-        if (!row || !tile) return
-        const r = row.getBoundingClientRect()
-        const b = tile.getBoundingClientRect()
-        row.scrollBy({ left: b.left + b.width / 2 - (r.left + r.width / 2) })
-    }, [value, workspaces.length])
-
-    const itemClass = (active: boolean) => cn(navItemClass(active), "max-lg:shrink-0 max-lg:grow max-lg:max-w-[12rem]")
+    const items = [
+        { id: "", label: t("pages.home.overview"), filters: "", icon: House },
+        ...views.map((v) => ({ id: v.id, label: v.name, filters: v.filters, icon: homeViewIcon(v.filters) })),
+    ]
 
     return (
-        <div className={cn("pt-4 lg:ps-4 lg:pb-4", workspaces.length < 2 && "max-lg:hidden")}>
+        <div className="pt-4 lg:ps-4 lg:pb-4">
             <div className={navTitleRowClass}>
-                <h1 className={navTitleClass}>{t("menu.home")}</h1>
+                {workspaces.length > 1 ? (
+                    <SelectField
+                        value={workspaceId || ALL}
+                        onChange={(v) => onWorkspaceChange(v === ALL ? "" : v)}
+                        options={[
+                            { value: ALL, label: t("pages.home.allWorkspaces") },
+                            ...workspaces.map((w) => ({ value: w.id, label: w.name })),
+                        ]}
+                        aria-label={t("pages.home.switchWorkspace")}
+                        className={cn(navTitleClass, "-ms-3 rounded-lg border-0 bg-transparent dark:bg-transparent py-1.5 hover:bg-neutral-200/40 dark:hover:bg-neutral-800")}
+                    />
+                ) : <h1 className={navTitleClass}>{t("menu.home")}</h1>}
             </div>
-            <div
-                ref={rowRef}
-                role="group"
-                aria-label={t("pages.home.switchWorkspace")}
-                className="flex gap-2 max-lg:px-4 max-lg:overflow-x-auto hide-scrollbar lg:flex-col lg:gap-0.5"
-            >
-                <button type="button" aria-pressed={!value} onClick={() => onChange("")} className={itemClass(!value)}>
-                    <Layers size={16} className={cn("shrink-0", value && "text-muted-foreground")} />
-                    <span className="truncate">{t("pages.home.allWorkspaces")}</span>
-                </button>
-                {workspaces.map((w) => (
-                    <button key={w.id} type="button" aria-pressed={value === w.id} onClick={() => onChange(w.id)} className={itemClass(value === w.id)}>
-                        {/* Takes the icon's space, so the names line up. */}
-                        <span className="shrink-0 grid place-items-center size-5 -m-0.5 rounded bg-neutral-200 dark:bg-neutral-700 text-[11px] font-semibold uppercase">
-                            {w.name.slice(0, 1)}
-                        </span>
-                        <span className="truncate">{w.name}</span>
+            <div className="flex gap-2 max-lg:px-4 max-lg:overflow-x-auto hide-scrollbar lg:flex-col lg:gap-0.5">
+                {items.map(({ id, label, filters, icon: Icon }) => (
+                    <button key={id} type="button" aria-pressed={active === filters} onClick={() => onSelect(filters)} className={cn(navItemClass(active === filters), "max-lg:shrink-0 max-lg:grow max-lg:max-w-[12rem]")}>
+                        <Icon size={16} className={cn("shrink-0", active !== filters && "text-muted-foreground")} />
+                        <span className="truncate">{label}</span>
                     </button>
                 ))}
+                {onCustomize && <button type="button" onClick={onCustomize} title={t("pages.home.customizeViews")} className={cn(navItemClass(), "relative max-lg:shrink-0")}>
+                    <Settings2 size={16} className="shrink-0 text-muted-foreground" />
+                    <span className="truncate max-lg:sr-only">{t("pages.home.customize")}</span>
+                </button>}
             </div>
         </div>
     )

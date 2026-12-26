@@ -227,6 +227,13 @@ export default {
     home: {
       searchPlaceholder: "Искать во всех рабочих пространствах…",
       searchWorkspace: "Искать в {{name}}…",
+      overview: "Обзор",
+      saveView: "Сохранить эти фильтры",
+      newView: "Как новый пункт",
+      updateView: "Заменить «{{name}}»",
+      customize: "Настроить",
+      customizeViews: "Настройка боковой панели",
+      customizeHint: "Чтобы добавить пункт, задайте нужные фильтры на главной странице и выберите «Сохранить эти фильтры» под строкой поиска.",
       allWorkspaces: "Все рабочие пространства",
       switchWorkspace: "Сменить рабочее пространство",
       noSearchResults: "Нет заметок, соответствующих запросу.",

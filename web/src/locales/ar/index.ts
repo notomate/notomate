@@ -227,6 +227,13 @@ export default {
     home: {
       searchPlaceholder: "ابحث في جميع مساحات العمل…",
       searchWorkspace: "ابحث في {{name}}…",
+      overview: "نظرة عامة",
+      saveView: "حفظ عوامل التصفية هذه",
+      newView: "كعنصر جديد",
+      updateView: "استبدال «{{name}}»",
+      customize: "تخصيص",
+      customizeViews: "تخصيص الشريط الجانبي",
+      customizeHint: "لإضافة عنصر، اضبط عوامل التصفية المطلوبة في الصفحة الرئيسية، ثم اختر «حفظ عوامل التصفية هذه» أسفل مربع البحث.",
       allWorkspaces: "كل مساحات العمل",
       switchWorkspace: "تبديل مساحة العمل",
       noSearchResults: "لا توجد ملاحظات تطابق بحثك.",

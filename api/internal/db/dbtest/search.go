@@ -138,6 +138,18 @@ func SearchIndex(t *testing.T, s db.DB) {
 		}
 	}
 
+	// By event date: the first event within the range, whatever its order in the note.
+	for _, c := range []struct {
+		asc  bool
+		want string
+	}{{true, "n5,n6"}, {false, "n6,n5"}} {
+		notes, err := s.SearchNotes(model.SearchFilter{WorkspaceID: "ws", UserID: "u1", EventFrom: "2026-07-01",
+			SortBy: "event_date", SortAsc: c.asc, PageSize: 50, PageNumber: 1})
+		if err != nil || len(notes) != 2 || notes[0].ID+","+notes[1].ID != c.want {
+			t.Errorf("sorted by event date, asc %v: got %v err %v, want %s", c.asc, notes, err, c.want)
+		}
+	}
+
 	// Explore searches every workspace's public notes without a viewer.
 	if err := s.CreateWorkspace(model.Workspace{ID: "ws2", Name: "ws2"}); err != nil {
 		t.Fatal(err)

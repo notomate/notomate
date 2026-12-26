@@ -227,6 +227,13 @@ export default {
     home: {
       searchPlaceholder: "모든 워크스페이스 검색…",
       searchWorkspace: "{{name}} 검색…",
+      overview: "개요",
+      saveView: "이 필터 저장",
+      newView: "새 항목으로 추가",
+      updateView: "‘{{name}}’ 바꾸기",
+      customize: "사용자 지정",
+      customizeViews: "사이드바 사용자 지정",
+      customizeHint: "항목을 추가하려면 홈에서 원하는 필터를 설정한 다음 검색창 아래의 ‘이 필터 저장’을 선택하세요.",
       allWorkspaces: "모든 워크스페이스",
       switchWorkspace: "워크스페이스 전환",
       noSearchResults: "검색과 일치하는 노트가 없습니다.",

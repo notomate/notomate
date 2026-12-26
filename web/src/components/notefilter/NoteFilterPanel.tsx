@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { SlidersHorizontal, Star, X } from "lucide-react"
+import { Pin, SlidersHorizontal, Star, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import { useIsLg } from "@/hooks/use-media-query"
@@ -23,6 +23,9 @@ export interface NoteFilterPanelProps {
     /** Whether only archived notes show; pages without `onArchivedChange` have no such filter. */
     archived?: boolean
     onArchivedChange?: (archived: boolean) => void
+    /** Whether only pinned notes show; pages without `onPinnedChange` have no such filter. */
+    pinned?: boolean
+    onPinnedChange?: (pinned: boolean) => void
     /** Touch-sized controls for the bottom sheet. */
     sheet?: boolean
     /** Whether the reset button is enabled; true when anything differs from the defaults. */
@@ -102,7 +105,7 @@ function DateInput({ value, min, max, onChange, sheet }: { value: string; min?: 
     )
 }
 
-export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, contentFilters = false, archived = false, onArchivedChange, sheet = false, canReset, onClose }: NoteFilterPanelProps) {
+export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, contentFilters = false, archived = false, onArchivedChange, pinned = false, onPinnedChange, sheet = false, canReset, onClose }: NoteFilterPanelProps) {
     const { t } = useTranslation()
 
     const toggleKind = (id: string) =>
@@ -281,6 +284,17 @@ export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, con
                         </div>
                     </Section>
                 </>
+            )}
+
+            {onPinnedChange && (
+                <Section title={t("noteFilter.status")}>
+                    <div className="flex">
+                        <button type="button" aria-pressed={pinned} onClick={() => onPinnedChange(!pinned)} className={chipClass(pinned, sheet)}>
+                            <Pin size={sheet ? 15 : 13} className="shrink-0" />
+                            {t("common.pinned")}
+                        </button>
+                    </div>
+                </Section>
             )}
 
             {onArchivedChange && (

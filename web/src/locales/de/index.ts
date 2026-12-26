@@ -227,6 +227,13 @@ export default {
     home: {
       searchPlaceholder: "Alle Arbeitsbereiche durchsuchen…",
       searchWorkspace: "{{name}} durchsuchen…",
+      overview: "Übersicht",
+      saveView: "Diese Filter speichern",
+      newView: "Als neuer Eintrag",
+      updateView: "„{{name}}“ ersetzen",
+      customize: "Anpassen",
+      customizeViews: "Seitenleiste anpassen",
+      customizeHint: "Um einen Eintrag hinzuzufügen, stelle auf der Startseite die gewünschten Filter ein und wähle unter dem Suchfeld „Diese Filter speichern“.",
       allWorkspaces: "Alle Arbeitsbereiche",
       switchWorkspace: "Arbeitsbereich wechseln",
       noSearchResults: "Keine Notizen entsprechen deiner Suche.",

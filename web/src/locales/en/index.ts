@@ -228,6 +228,13 @@ export default {
     home: {
       searchPlaceholder: "Search all workspaces…",
       searchWorkspace: "Search {{name}}…",
+      overview: "Overview",
+      saveView: "Save these filters",
+      newView: "As a new item",
+      updateView: "Replace “{{name}}”",
+      customize: "Customize",
+      customizeViews: "Customize the sidebar",
+      customizeHint: "To add an item, set the filters you want on the home page, then choose “Save these filters” under the search box.",
       allWorkspaces: "All workspaces",
       switchWorkspace: "Switch workspace",
       noSearchResults: "No notes match your search.",

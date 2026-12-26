@@ -36,3 +36,20 @@ export const getHomeStats = async (days: number, workspaceId?: string): Promise<
   const response = await axios.get(`/api/v1/home/stats?${params}`, { withCredentials: true });
   return response.data;
 };
+
+/** An entry of the home page's left column: a set of its filters, as URL parameters. */
+export interface HomeView {
+  id: string;
+  name: string;
+  filters: string;
+}
+
+export const getHomeViews = async (): Promise<HomeView[]> => {
+  const response = await axios.get('/api/v1/home/views', { withCredentials: true });
+  return response.data;
+};
+
+/** Replaces the whole list. */
+export const updateHomeViews = async (views: HomeView[]): Promise<void> => {
+  await axios.put('/api/v1/home/views', { views }, { withCredentials: true });
+};

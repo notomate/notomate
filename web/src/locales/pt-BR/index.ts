@@ -227,6 +227,13 @@ export default {
     home: {
       searchPlaceholder: "Pesquisar em todos os espaços de trabalho…",
       searchWorkspace: "Pesquisar em {{name}}…",
+      overview: "Visão geral",
+      saveView: "Salvar estes filtros",
+      newView: "Como novo item",
+      updateView: "Substituir “{{name}}”",
+      customize: "Personalizar",
+      customizeViews: "Personalizar a barra lateral",
+      customizeHint: "Para adicionar um item, defina os filtros desejados na página inicial e escolha “Salvar estes filtros” abaixo da caixa de pesquisa.",
       allWorkspaces: "Todos os espaços de trabalho",
       switchWorkspace: "Trocar espaço de trabalho",
       noSearchResults: "Nenhuma nota corresponde à sua pesquisa.",

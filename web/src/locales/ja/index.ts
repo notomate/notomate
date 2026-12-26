@@ -227,6 +227,13 @@ export default {
     home: {
       searchPlaceholder: "すべてのワークスペースを検索…",
       searchWorkspace: "{{name}} を検索…",
+      overview: "概要",
+      saveView: "この絞り込みを保存",
+      newView: "新しい項目として追加",
+      updateView: "「{{name}}」を置き換え",
+      customize: "カスタマイズ",
+      customizeViews: "サイドバーをカスタマイズ",
+      customizeHint: "項目を追加するには、ホームで絞り込み条件を設定し、検索ボックスの下の「この絞り込みを保存」を選んでください。",
       allWorkspaces: "すべてのワークスペース",
       switchWorkspace: "ワークスペースを切り替え",
       noSearchResults: "検索に一致するノートはありません。",
