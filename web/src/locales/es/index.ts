@@ -859,6 +859,7 @@ export default {
     day: "Día",
     startTime: "Hora de inicio",
     endTime: "Hora de fin",
+    endBeforeStart: "El final debe ser posterior al inicio",
     calendarTip: "Haz clic en cualquier día para ver o añadir espacios de calendario. Usa la barra lateral para gestionar tus espacios.",
     mapTip: "Los marcadores del mapa aparecen en la barra lateral. Puedes crear nuevos marcadores y gestionar los existentes.",
     hideSidebar: "Ocultar Barra Lateral",

@@ -1,6 +1,4 @@
-/** Local YYYY-MM-DD for a date, matching the calendar block's stored day. */
-export const dayKey = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+import { dayKey } from "@/lib/event-times"
 
 /** The local day a note was created, the date its card shows. */
 export const createdDay = (note: { created_at?: string }) => dayKey(new Date(note.created_at ?? ""))

@@ -859,6 +859,7 @@ export default {
     day: "Jour",
     startTime: "Heure de début",
     endTime: "Heure de fin",
+    endBeforeStart: "La fin doit être après le début",
     calendarTip: "Cliquez sur n'importe quel jour pour afficher ou ajouter des créneaux du calendrier. Utilisez la barre latérale pour gérer vos créneaux.",
     mapTip: "Les marqueurs de carte apparaissent dans la barre latérale. Vous pouvez créer de nouveaux marqueurs et gérer les existants.",
     hideSidebar: "Masquer la barre latérale",

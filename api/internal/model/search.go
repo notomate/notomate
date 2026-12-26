@@ -41,12 +41,17 @@ type NoteBlock struct {
 	Count       int    `json:"count"`
 }
 
-// NoteEvent is the date of a calendar block, as YYYY-MM-DD.
+// NoteEvent is the time of a calendar block: its days as YYYY-MM-DD and, unless
+// it lasts all day, its times as HH:MM. The times are the author's wall clock,
+// with no time zone.
 type NoteEvent struct {
 	WorkspaceID string `json:"-"`
 	NoteID      string `json:"-" gorm:"primaryKey"`
 	Seq         int    `json:"-" gorm:"primaryKey;autoIncrement:false"`
 	Date        string `json:"date"`
+	EndDate     string `json:"end_date"`             // the last day; Date for a single day
+	StartTime   string `json:"start_time,omitempty"` // empty when it lasts all day
+	EndTime     string `json:"end_time,omitempty"`   // on EndDate; empty when open-ended
 	Title       string `json:"title"`
 }
 
@@ -118,7 +123,7 @@ type SearchFilter struct {
 	DateField  string
 	DateFrom   string
 	DateTo     string
-	// EventFrom and EventTo keep notes with a calendar block dated within
+	// EventFrom and EventTo keep notes with a calendar block on any day within
 	// them, inclusive YYYY-MM-DD; either may be empty.
 	EventFrom string
 	EventTo   string

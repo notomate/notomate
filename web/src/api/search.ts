@@ -9,9 +9,13 @@ export interface NoteLocation {
   lng: number;
 }
 
-/** A calendar block's day, YYYY-MM-DD. */
+/** A calendar block's days (YYYY-MM-DD) and, unless it lasts all day, times (HH:MM). */
 export interface NoteEvent {
   date: string;
+  /** The last day; the same as `date` for a single day. */
+  end_date: string;
+  start_time?: string;
+  end_time?: string;
   title: string;
 }
 

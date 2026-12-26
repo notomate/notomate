@@ -189,9 +189,8 @@ func (e *extractor) node(n map[string]any) {
 	}
 	switch typ {
 	case "calendarNode":
-		// The block's date input stores a plain YYYY-MM-DD day.
-		if d := str(attrs["date"]); isDay(d) {
-			e.events = append(e.events, model.NoteEvent{Date: d, Title: str(attrs["title"])})
+		if ev, ok := event(attrs); ok {
+			e.events = append(e.events, ev)
 		}
 	case "viewNode":
 		// Embedded views; one view may appear in many notes, or twice in one.
@@ -350,6 +349,32 @@ func num(v any) (float64, bool) {
 		return 0, false
 	}
 	return f, true
+}
+
+// event reads a calendar block. Only its start day is required; an end before
+// the start is dropped.
+func event(attrs map[string]any) (model.NoteEvent, bool) {
+	ev := model.NoteEvent{Date: str(attrs["date"]), Title: str(attrs["title"])}
+	if !isDay(ev.Date) {
+		return ev, false
+	}
+	ev.EndDate = ev.Date
+	if d := str(attrs["endDate"]); isDay(d) && d > ev.Date {
+		ev.EndDate = d
+	}
+	if s := str(attrs["startTime"]); isTime(s) {
+		ev.StartTime = s
+		if end := str(attrs["endTime"]); isTime(end) && (ev.EndDate > ev.Date || end > s) {
+			ev.EndTime = end
+		}
+	}
+	return ev, true
+}
+
+// isTime reports whether s is a valid HH:MM time.
+func isTime(s string) bool {
+	_, err := time.Parse("15:04", s)
+	return err == nil && len(s) == len("15:04")
 }
 
 // isDay reports whether s is a valid YYYY-MM-DD date.

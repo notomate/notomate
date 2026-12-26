@@ -101,7 +101,7 @@ const FIXTURE: TipTapNode = {
     { type: 'threadsEmbed', attrs: { url: 'https://www.threads.net/@example/post/123' } },
     { type: 'instagramEmbed', attrs: { url: 'https://www.instagram.com/p/example/' } },
     { type: 'tiktokEmbed', attrs: { url: 'https://www.tiktok.com/@example/video/123' } },
-    { type: 'calendarNode', attrs: { date: '2026-07-15', title: 'Team sync', description: 'Weekly planning' } },
+    { type: 'calendarNode', attrs: { date: '2026-07-15', endDate: null, startTime: '09:30', endTime: '10:30', title: 'Team sync', description: 'Weekly planning' } },
     { type: 'locationNode', attrs: { lat: 25.033, lng: 121.5654, name: 'Taipei 101', address: 'Taipei', zoom: 15 } },
     { type: 'tagsNode', attrs: { tags: ['work', 'urgent'] } },
     { type: 'ratingNode', attrs: { rating: 4, maxRating: 5, label: 'Overall' } },

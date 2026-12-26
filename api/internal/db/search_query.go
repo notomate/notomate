@@ -266,7 +266,7 @@ func SearchNotes(g *gorm.DB, f model.SearchFilter) ([]model.Note, error) {
 	if f.EventFrom != "" || f.EventTo != "" {
 		cond, args := "e.note_id = notes.id", []any{}
 		if f.EventFrom != "" {
-			cond += " AND e.date >= ?"
+			cond += " AND e.end_date >= ?"
 			args = append(args, f.EventFrom)
 		}
 		if f.EventTo != "" {

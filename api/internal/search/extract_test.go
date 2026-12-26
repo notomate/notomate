@@ -145,6 +145,28 @@ func TestExtractBlockFacets(t *testing.T) {
 	}
 }
 
+func TestExtractEventTimes(t *testing.T) {
+	for _, c := range []struct{ name, attrs, want string }{
+		{"all day", `"date":"2026-07-15"`, "2026-07-15|2026-07-15||"},
+		{"unset times", `"date":"2026-07-15","endDate":null,"startTime":null,"endTime":null`, "2026-07-15|2026-07-15||"},
+		{"timed", `"date":"2026-07-15","startTime":"09:30","endTime":"10:45"`, "2026-07-15|2026-07-15|09:30|10:45"},
+		{"open-ended", `"date":"2026-07-15","startTime":"09:30"`, "2026-07-15|2026-07-15|09:30|"},
+		{"several days", `"date":"2026-07-15","endDate":"2026-07-17","startTime":"22:00","endTime":"06:00"`, "2026-07-15|2026-07-17|22:00|06:00"},
+		{"end before start", `"date":"2026-07-15","endDate":"2026-07-14","startTime":"09:30","endTime":"08:00"`, "2026-07-15|2026-07-15|09:30|"},
+		{"invalid times", `"date":"2026-07-15","endDate":"soon","startTime":"9:5","endTime":"10:00"`, "2026-07-15|2026-07-15||"},
+	} {
+		idx := Extract("ws", "n1", "", `{"type":"doc","content":[{"type":"calendarNode","attrs":{`+c.attrs+`}}]}`, nil)
+		if len(idx.Events) != 1 {
+			t.Errorf("%s: events: %+v", c.name, idx.Events)
+			continue
+		}
+		e := idx.Events[0]
+		if got := strings.Join([]string{e.Date, e.EndDate, e.StartTime, e.EndTime}, "|"); got != c.want {
+			t.Errorf("%s: got %s, want %s", c.name, got, c.want)
+		}
+	}
+}
+
 func TestExtractViewRefs(t *testing.T) {
 	idx := Extract("ws", "n1", "", `{"type":"doc","content":[
 	 {"type":"viewNode","attrs":{"viewId":"v1","viewType":"map","name":"Trip"}},

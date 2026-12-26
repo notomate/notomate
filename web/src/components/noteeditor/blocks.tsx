@@ -213,8 +213,8 @@ export function noteBlocks(t: TFunction, { googleMapsEnabled }: NoteBlockOptions
       menu: { label: t('editor.SubPage'), icon: icon(FileText), keywords: 'page sub child nested note', group: advanced },
     }),
     nodeSpec('calendarNode', CalendarNodeComponent, {
-      defaults: { date: null, title: '', description: '' },
-      menu: { label: t('editor.CalendarNode'), icon: icon(CalendarDays), keywords: 'calendar date event schedule', group: advanced },
+      defaults: { date: null, endDate: null, startTime: null, endTime: null, title: '', description: '' },
+      menu: { label: t('editor.CalendarNode'), icon: icon(CalendarDays), keywords: 'calendar date time event schedule', group: advanced },
     }),
     nodeSpec('locationNode', LocationNodeComponent, {
       defaults: { lat: null, lng: null, name: '', address: '', zoom: 15 },

@@ -1,3 +1,5 @@
+import type { EventTimes } from '@/lib/event-times';
+
 export type ViewType = 'map' | 'calendar' | 'kanban' | 'whiteboard' | 'spreadsheet' | 'tierlist';
 export type ViewObjectType = 'calendar_slot' | 'map_marker' | 'kanban_column' | 'whiteboard_stroke' | 'whiteboard_shape' | 'whiteboard_text' | 'whiteboard_note' | 'whiteboard_view' | 'whiteboard_edge' | 'tier_card';
 
@@ -103,12 +105,7 @@ export interface UpdateViewRequest {
 }
 
 // View object data structures
-export interface CalendarSlotData {
-  date: string; // YYYY-MM-DD format (start date)
-  end_date?: string; // YYYY-MM-DD format (optional, for multi-day events)
-  start_time?: string; // HH:MM format (optional, for timed events)
-  end_time?: string; // HH:MM format (optional, for timed events)
-  is_all_day?: boolean; // true for all-day events, false or undefined for timed events
+export interface CalendarSlotData extends EventTimes {
   color?: string;
 }
 

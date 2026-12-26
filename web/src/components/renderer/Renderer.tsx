@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useId, useCallback } from 'react'
 import MediaView from '@/components/mediaviewer/MediaView'
 import MediaViewerProvider from '@/components/mediaviewer/MediaViewerProvider'
 import { useTranslation } from 'react-i18next'
-import { FileText, ChevronDown, LoaderCircle, CalendarDays, ExternalLink, Star, Map, MapPin, Navigation, Store } from 'lucide-react'
+import { FileText, ChevronDown, LoaderCircle, ExternalLink, Star, Map, MapPin, Navigation, Store } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { getNote, NoteData } from '@/api/note'
 import { listTaskItems } from '@/lib/note-todos'
@@ -34,6 +34,8 @@ import type { WikipediaArticle } from '@/api/wikipedia'
 import { WikipediaCard } from '@/components/editor/extensions/wikipedianode/WikipediaCard'
 import ProgressiveImage from "@/components/image/ProgressiveImage"
 import { CarouselItem } from '@/components/editor/extensions/carouselnode/types'
+import CalendarEventChip from '@/components/calendar/CalendarEventChip'
+import { timesFromAttrs } from '@/lib/event-times'
 import InstagramPost from '@/components/editor/extensions/instagramembed/InstagramPost'
 import CarouselTile from './CarouselTile'
 import { computeCarouselLayout, itemRatios } from './carouselLayout'
@@ -166,74 +168,6 @@ const ThreadsRendererEmbed: React.FC<{ url: string }> = ({ url }) => {
                 </div>
             )}
             <div ref={containerRef} className={loading ? 'h-0 overflow-hidden' : ''} />
-        </div>
-    )
-}
-
-const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-const WEEKDAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
-
-// ── Mini month calendar with the event day highlighted ───────────────────────
-function MiniCalendar({ date }: { date: string }) {
-    const d = new Date(date)
-    if (isNaN(d.getTime())) return null
-    const year = d.getFullYear()
-    const month = d.getMonth()
-    const eventDay = d.getDate()
-    const firstWeekday = new Date(year, month, 1).getDay()
-    const daysInMonth = new Date(year, month + 1, 0).getDate()
-    const cells: (number | null)[] = [
-        ...Array(firstWeekday).fill(null),
-        ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-    ]
-
-    return (
-        <div className="w-56 rounded-md border dark:border-neutral-700 bg-white dark:bg-neutral-900 p-2">
-            <div className="text-center text-xs font-medium text-gray-700 dark:text-gray-200 mb-1.5">
-                {MONTH_NAMES[month]} {year}
-            </div>
-            <div className="grid grid-cols-7 gap-0.5 text-center">
-                {WEEKDAYS.map(w => (
-                    <div key={w} className="text-[10px] text-muted-foreground font-medium py-0.5">{w[0]}</div>
-                ))}
-                {cells.map((day, i) => (
-                    <div key={i} className="flex items-center justify-center">
-                        {day !== null && (
-                            <span className={`flex items-center justify-center w-6 h-6 text-xs rounded-full ${
-                                day === eventDay
-                                    ? 'bg-blue-600 text-white font-semibold'
-                                    : 'text-muted-foreground dark:text-gray-300'
-                            }`}>
-                                {day}
-                            </span>
-                        )}
-                    </div>
-                ))}
-            </div>
-        </div>
-    )
-}
-
-const CalendarEventRenderer: React.FC<{ date?: string; title?: string }> = ({ date, title }) => {
-    const [showCalendar, setShowCalendar] = useState(false)
-    return (
-        <div className="">
-            <div
-                className="flex flex-wrap items-center gap-1.5 py-1 cursor-pointer"
-                onClick={() => setShowCalendar(s => !s)}
-            >
-                {title && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-neutral-700 text-muted-foreground dark:text-gray-300 select-none">
-                        <CalendarDays size={12} className="shrink-0" />
-                        {title}
-                    </span>
-                )}
-            </div>
-            {showCalendar && date && (
-                <div className="py-1">
-                    <MiniCalendar date={date} />
-                </div>
-            )}
         </div>
     )
 }
@@ -739,7 +673,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                 return <TagsRenderer key={key} tags={tags} />
             }
             case 'calendarNode':
-                return <CalendarEventRenderer key={key} date={node.attrs?.date} title={node.attrs?.title} />
+                return <CalendarEventChip key={key} title={node.attrs?.title} times={timesFromAttrs(node.attrs)} />
             case 'locationNode': {
                 const { lat, lng } = node.attrs ?? {}
                 if (lat == null || lng == null) return null

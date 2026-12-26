@@ -859,6 +859,7 @@ export default {
     day: "Giorno",
     startTime: "Ora di inizio",
     endTime: "Ora di fine",
+    endBeforeStart: "La fine deve essere successiva all'inizio",
     calendarTip: "Fai clic su qualsiasi giorno per visualizzare o aggiungere slot calendario. Usa la barra laterale per gestire i tuoi slot.",
     mapTip: "I marcatori della mappa appaiono nella barra laterale. Puoi creare nuovi marcatori e gestire quelli esistenti.",
     hideSidebar: "Nascondi barra laterale",

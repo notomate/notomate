@@ -178,8 +178,8 @@ export function buildServer({ apiUrl, collabUrl, token, canWrite }) {
             'Only notes containing a block of any of these editor node types, e.g. image, taskList, table, codeBlock, ' +
               'calendarNode, ratingNode, locationNode, attachment.',
           ),
-        event_from: day.optional().describe('Only notes with a calendar block dated on or after this day (YYYY-MM-DD).'),
-        event_to: day.optional().describe('Only notes with a calendar block dated on or before this day (YYYY-MM-DD).'),
+        event_from: day.optional().describe('Only notes with a calendar block on this day (YYYY-MM-DD) or later.'),
+        event_to: day.optional().describe('Only notes with a calendar block on this day (YYYY-MM-DD) or earlier.'),
         tasks: z
           .enum(['open', 'done'])
           .optional()

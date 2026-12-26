@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react'
 import { MapContainer, TileLayer, Marker } from 'react-leaflet'
 import { Icon } from 'leaflet'
 import { CalendarDays, LoaderCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { getView, getViewObjects } from '@/api/view'
-import { View, ViewObject, CalendarSlotData, MapMarkerData } from '@/types/view'
+import { View, ViewObject, MapMarkerData } from '@/types/view'
+import { formatEventTimes, parseDay } from '@/lib/event-times'
+import { parseSlot } from '@/components/views/calendar/calendar-slot'
 
 const markerIcon = new Icon({
     iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -85,6 +88,7 @@ export const MapInlinePreview: React.FC<PreviewProps> = ({ viewId, workspaceId }
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
 export const CalendarInlinePreview: React.FC<PreviewProps> = ({ viewId, workspaceId }) => {
+    const { i18n } = useTranslation()
     const { viewObjects, loading } = useViewPreviewData(workspaceId, viewId)
 
     if (loading) return <LoadingState />
@@ -92,13 +96,11 @@ export const CalendarInlinePreview: React.FC<PreviewProps> = ({ viewId, workspac
     const events = viewObjects
         .filter(obj => obj.type === 'calendar_slot')
         .map(obj => {
-            try {
-                const data = JSON.parse(obj.data) as CalendarSlotData
-                return { id: obj.id, name: obj.name, date: data.date, startTime: data.start_time, color: data.color }
-            } catch { return null }
+            const data = parseSlot(obj.data)
+            return data && { id: obj.id, name: obj.name, date: data.date, startTime: data.start_time ?? '', when: formatEventTimes(data, i18n.language), color: data.color }
         })
-        .filter((e): e is NonNullable<typeof e> => e !== null && !!e.date)
-        .sort((a, b) => a.date.localeCompare(b.date))
+        .filter((e): e is NonNullable<typeof e> => e !== null)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
         .slice(0, 20)
 
     if (events.length === 0) {
@@ -113,7 +115,7 @@ export const CalendarInlinePreview: React.FC<PreviewProps> = ({ viewId, workspac
     return (
         <div className="h-full w-full overflow-y-auto bg-white dark:bg-neutral-900 p-3 flex flex-col gap-1">
             {events.map(ev => {
-                const d = new Date(ev.date)
+                const d = parseDay(ev.date)
                 const isValid = !isNaN(d.getTime())
                 return (
                     <div key={ev.id} className="flex items-center gap-3 px-3 py-2 rounded-lg border dark:border-neutral-700 bg-gray-50 dark:bg-neutral-800">
@@ -129,7 +131,7 @@ export const CalendarInlinePreview: React.FC<PreviewProps> = ({ viewId, workspac
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{ev.name || 'Untitled'}</p>
-                            {ev.startTime && <p className="text-xs text-muted-foreground">{ev.startTime}</p>}
+                            <p className="text-xs text-muted-foreground truncate">{ev.when}</p>
                         </div>
                         {ev.color && <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: ev.color }} />}
                     </div>

@@ -36,7 +36,7 @@ type SearchNotesResponse struct {
 //	tags     comma-separated tags; with tagMode=any one is enough, otherwise all
 //	bbox     minLng,minLat,maxLng,maxLat: notes with a location inside; a box
 //	         with minLng > maxLng crosses the antimeridian
-//	eventFrom, eventTo  notes with a calendar block dated within, YYYY-MM-DD,
+//	eventFrom, eventTo  notes with a calendar block on a day within, YYYY-MM-DD,
 //	         both inclusive
 //	tasks    "open": notes with an unchecked to-do; "done": all checked
 //	minRating  notes with a rating block of at least this many stars out of 5

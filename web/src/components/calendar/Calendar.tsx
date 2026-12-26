@@ -1,11 +1,12 @@
 import { useMemo } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import type { SearchNote } from "@/api/search"
 import { cn } from "@/lib/utils"
-import NoteTimeGrid from "./NoteTimeGrid"
-import { entriesByDay, eventClass, noteDotClass } from "./calendar-entries"
-import { dayKey, periodLabel, shiftDate, visibleDays, type CalendarMode } from "./calendar-grid"
+import { dayKey } from "@/lib/event-times"
+import CalendarEvent from "./CalendarEvent"
+import CalendarTimeGrid from "./CalendarTimeGrid"
+import { entriesByDay, noteDotClass, type CalendarEntry } from "./calendar-entries"
+import { periodLabel, shiftDate, visibleDays, type CalendarMode } from "./calendar-grid"
 
 /** The most events and notes a day of the month shows; the rest are counted. */
 const MAX_EVENTS = 3
@@ -15,27 +16,30 @@ const MODES: CalendarMode[] = ["month", "week", "day"]
 const PREV_LABEL = { month: "noteViews.prevMonth", week: "views.previousWeek", day: "noteViews.prevDay" }
 const NEXT_LABEL = { month: "noteViews.nextMonth", week: "views.nextWeek", day: "noteViews.nextDay" }
 
-interface NoteCalendarProps {
+interface CalendarProps {
     mode: CalendarMode
     onModeChange: (mode: CalendarMode) => void
     /** Any day in the month or week shown, or the day itself. */
     date: Date
     onDateChange: (date: Date) => void
-    notes: SearchNote[]
+    entries: CalendarEntry[]
     selectedDay: string | null
     onSelectDay: (day: string | null) => void
+    /** Makes the events clickable, apart from the day they are on. */
+    onEventClick?: (id: string) => void
+    selectedEventId?: string
     loading?: boolean
 }
 
 /**
- * The notes' calendar blocks and creation dates by month, week or
- * day; clicking a day of a month or week narrows the note list to it.
+ * Events, and notes on the day they were created, by month, week or day;
+ * clicking a day of a month or week narrows the list beside it to that day.
  */
-const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedDay, onSelectDay, loading }: NoteCalendarProps) => {
+const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay, onSelectDay, onEventClick, selectedEventId, loading }: CalendarProps) => {
     const { t, i18n } = useTranslation()
     const days = useMemo(() => visibleDays(mode, date), [mode, date])
     const today = dayKey(new Date())
-    const byDay = useMemo(() => entriesByDay(notes, t("editor.titlePlaceholder")), [notes, t])
+    const byDay = useMemo(() => entriesByDay(entries, days), [entries, days])
 
     const label = periodLabel(mode, date, i18n.language)
     const weekdayFmt = new Intl.DateTimeFormat(i18n.language, { weekday: "short" })
@@ -92,11 +96,13 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedD
                 </div>
             </div>
             {mode !== "month" ? (
-                <NoteTimeGrid
+                <CalendarTimeGrid
                     days={days}
                     byDay={byDay}
                     selectedDay={selectedDay}
                     onSelectDay={mode === "week" ? onSelectDay : undefined}
+                    onEventClick={onEventClick}
+                    selectedEventId={selectedEventId}
                 />
             ) : (
                 <>
@@ -108,38 +114,39 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedD
                     <div className="grid grid-cols-7">
                         {days.map((d, i) => {
                             const key = dayKey(d)
-                            const entries = byDay.get(key) ?? []
+                            const dayEntries = byDay.get(key) ?? []
                             const inMonth = d.getMonth() === date.getMonth()
                             const selected = key === selectedDay
-                            const events = entries.filter((e) => !e.byNoteDate)
-                            const dots = entries.filter((e) => e.byNoteDate).slice(0, MAX_DOTS)
-                            const hidden = entries.length - Math.min(events.length, MAX_EVENTS) - dots.length
+                            const events = dayEntries.filter((e) => !e.createdAt)
+                            const dots = dayEntries.filter((e) => e.createdAt).slice(0, MAX_DOTS)
+                            const hidden = dayEntries.length - Math.min(events.length, MAX_EVENTS) - dots.length
                             return (
-                                <button
+                                // The date's button does the same for the keyboard; events may be buttons too.
+                                <div
                                     key={key}
-                                    type="button"
                                     onClick={() => onSelectDay(selected ? null : key)}
-                                    aria-pressed={selected}
-                                    title={entries.map((e) => e.title).join("\n") || undefined}
-                                    className={`min-h-16 lg:min-h-[6.5rem] p-1 flex flex-col items-stretch gap-0.5 border-neutral-100 dark:border-neutral-700/60 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${selected ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"}`}
+                                    title={dayEntries.map((e) => e.title).join("\n") || undefined}
+                                    className={`cursor-pointer min-h-16 lg:min-h-[6.5rem] p-1 flex flex-col items-stretch gap-0.5 border-neutral-100 dark:border-neutral-700/60 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${selected ? "bg-blue-50 dark:bg-blue-900/30" : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"}`}
                                 >
-                                    <span
+                                    <button
+                                        type="button"
+                                        aria-pressed={selected}
                                         className={`self-center text-xs leading-5 w-5 text-center rounded-full tabular-nums ${key === today ? "bg-blue-600 text-white" : inMonth ? "text-gray-800 dark:text-gray-200" : "text-gray-400 dark:text-neutral-500"}`}
                                     >
                                         {d.getDate()}
-                                    </span>
-                                    {events.slice(0, MAX_EVENTS).map((e, j) => (
-                                        <span key={`${e.note.id}-${j}`} className={eventClass}>{e.title}</span>
+                                    </button>
+                                    {events.slice(0, MAX_EVENTS).map((e) => (
+                                        <CalendarEvent key={e.id} entry={e} onClick={onEventClick} selected={e.id === selectedEventId} />
                                     ))}
                                     {(dots.length > 0 || hidden > 0) && (
                                         <span className="h-2.5 flex items-center justify-center gap-0.5 lg:gap-1">
-                                            {dots.map((e) => <span key={e.note.id} className={noteDotClass} />)}
+                                            {dots.map((e) => <span key={e.id} className={noteDotClass} />)}
                                             {hidden > 0 && (
                                                 <span className="text-[10px] leading-none text-muted-foreground tabular-nums">+{hidden}</span>
                                             )}
                                         </span>
                                     )}
-                                </button>
+                                </div>
                             )
                         })}
                     </div>
@@ -149,4 +156,4 @@ const NoteCalendar = ({ mode, onModeChange, date, onDateChange, notes, selectedD
     )
 }
 
-export default NoteCalendar
+export default Calendar

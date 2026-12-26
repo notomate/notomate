@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { ViewType } from '@/types/view'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
+import EventTimeFields from '@/components/calendar/EventTimeFields'
+import { cleanTimes, isComplete, type EventTimes } from '@/lib/event-times'
 
 interface CreateViewObjectModalProps {
     open: boolean
@@ -14,6 +16,8 @@ interface CreateViewObjectModalProps {
     setData: (value: string) => void
     onSubmit: () => void
     isSubmitting?: boolean
+    /** The day a new calendar slot starts with, YYYY-MM-DD. */
+    defaultDate?: string
     /** If true, renders the form inline (no dialog overlay) */
     inline?: boolean
 }
@@ -28,25 +32,20 @@ const CreateViewObjectModal = ({
     setData,
     onSubmit,
     isSubmitting = false,
+    defaultDate = '',
     inline = false,
 }: CreateViewObjectModalProps) => {
     const { t } = useTranslation()
 
     // Parse / build structured data for each view type
-    const [calendarDate, setCalendarDate] = useState('')
-    const [calendarIsAllDay, setCalendarIsAllDay] = useState(true)
-    const [calendarStartTime, setCalendarStartTime] = useState('')
-    const [calendarEndTime, setCalendarEndTime] = useState('')
+    const [times, setTimes] = useState<EventTimes>({ date: defaultDate, is_all_day: true })
     const [mapLat, setMapLat] = useState('')
     const [mapLng, setMapLng] = useState('')
 
     // Sync structured fields into the `data` JSON string
     useEffect(() => {
         if (viewType === 'calendar') {
-            const d: any = { date: calendarDate, is_all_day: calendarIsAllDay }
-            if (!calendarIsAllDay && calendarStartTime) d.start_time = calendarStartTime
-            if (!calendarIsAllDay && calendarEndTime) d.end_time = calendarEndTime
-            setData(JSON.stringify(d))
+            setData(JSON.stringify(cleanTimes(times)))
         } else if (viewType === 'map') {
             const lat = parseFloat(mapLat)
             const lng = parseFloat(mapLng)
@@ -54,11 +53,11 @@ const CreateViewObjectModal = ({
                 setData(JSON.stringify({ lat, lng }))
             }
         }
-    }, [viewType, calendarDate, calendarIsAllDay, calendarStartTime, calendarEndTime, mapLat, mapLng])
+    }, [viewType, times, mapLat, mapLng])
 
     const isValid = () => {
         if (!name.trim()) return false
-        if (viewType === 'calendar' && !calendarDate) return false
+        if (viewType === 'calendar' && !isComplete(times)) return false
         if (viewType === 'map' && (isNaN(parseFloat(mapLat)) || isNaN(parseFloat(mapLng)))) return false
         return true
     }
@@ -66,7 +65,7 @@ const CreateViewObjectModal = ({
     const form = (
         <div className="space-y-4">
             <div>
-                <label className="block text-sm font-medium mb-1">{t('views.name', 'Name')}</label>
+                <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
                 <input
                     type="text"
                     value={name}
@@ -76,44 +75,7 @@ const CreateViewObjectModal = ({
                 />
             </div>
 
-            {viewType === 'calendar' && (
-                <>
-                    <div>
-                        <label className="block text-sm font-medium mb-1">{t('views.date', 'Date')}</label>
-                        <input
-                            type="date"
-                            value={calendarDate}
-                            onChange={(e) => setCalendarDate(e.target.value)}
-                            className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800"
-                        />
-                    </div>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={calendarIsAllDay}
-                            onChange={(e) => setCalendarIsAllDay(e.target.checked)}
-                            className="w-4 h-4 rounded border-gray-300"
-                        />
-                        <span className="text-sm">{t('views.allDay', 'All day')}</span>
-                    </label>
-                    {!calendarIsAllDay && (
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">{t('views.startTime', 'Start time')}</label>
-                                <input type="text" inputMode="numeric" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="HH:mm"
-                                    value={calendarStartTime} onChange={(e) => setCalendarStartTime(e.target.value)}
-                                    className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">{t('views.endTime', 'End time')}</label>
-                                <input type="text" inputMode="numeric" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="HH:mm"
-                                    value={calendarEndTime} onChange={(e) => setCalendarEndTime(e.target.value)}
-                                    className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800" />
-                            </div>
-                        </div>
-                    )}
-                </>
-            )}
+            {viewType === 'calendar' && <EventTimeFields value={times} onChange={setTimes} />}
 
             {viewType === 'map' && (
                 <div className="grid grid-cols-2 gap-3">

@@ -65,7 +65,7 @@ func SearchIndex(t *testing.T, s db.DB) {
 			`{"type":"ratingNode","attrs":{"rating":4,"maxRating":5,"label":""}},` +
 			`{"type":"taskList","content":[{"type":"taskItem","attrs":{"checked":true}},{"type":"taskItem","attrs":{"checked":false}}]}]}`},
 		{ID: "n6", Title: "Review", Visibility: "public", CreatedBy: "u1", Content: `{"type":"doc","content":[` +
-			`{"type":"calendarNode","attrs":{"date":"2026-08-01","title":"Retro"}},` +
+			`{"type":"calendarNode","attrs":{"date":"2026-08-01","endDate":"2026-08-03","startTime":"09:30","endTime":"17:00","title":"Retro"}},` +
 			`{"type":"ratingNode","attrs":{"rating":7,"maxRating":10,"label":"ok"}},` +
 			`{"type":"taskList","content":[{"type":"taskItem","attrs":{"checked":true}}]}]}`},
 	} {
@@ -124,6 +124,8 @@ func SearchIndex(t *testing.T, s db.DB) {
 		{"event in range", model.SearchFilter{EventFrom: "2026-07-01", EventTo: "2026-07-31"}, "n5"},
 		{"event range is inclusive", model.SearchFilter{EventFrom: "2026-07-15", EventTo: "2026-08-01"}, "n5,n6"},
 		{"event from only", model.SearchFilter{EventFrom: "2026-07-16"}, "n6"},
+		{"event still running", model.SearchFilter{EventFrom: "2026-08-02", EventTo: "2026-08-02"}, "n6"},
+		{"event ended", model.SearchFilter{EventFrom: "2026-08-04"}, ""},
 		{"open tasks", model.SearchFilter{Tasks: "open"}, "n5"},
 		{"all tasks done", model.SearchFilter{Tasks: "done"}, "n6"},
 		{"rating at least 4", model.SearchFilter{MinRating: 4}, "n5"},
@@ -182,6 +184,10 @@ func SearchIndex(t *testing.T, s db.DB) {
 	eventRows, err := s.FindNoteEvents([]string{"n5"})
 	if err != nil || len(eventRows) != 1 || eventRows[0].Date != "2026-07-15" || eventRows[0].Title != "Launch" {
 		t.Fatalf("event rows: %+v err %v", eventRows, err)
+	}
+	if rows, err := s.FindNoteEvents([]string{"n6"}); err != nil || len(rows) != 1 ||
+		rows[0].EndDate != "2026-08-03" || rows[0].StartTime != "09:30" || rows[0].EndTime != "17:00" {
+		t.Fatalf("event times: %+v err %v", rows, err)
 	}
 
 	for _, c := range []model.Comment{{ID: "c1", NoteID: "n1"}, {ID: "c2", NoteID: "n1"}, {ID: "c3", NoteID: "n2"}} {

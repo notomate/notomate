@@ -1,87 +1,47 @@
 import { NodeViewProps, NodeViewWrapper } from "@/components/noteeditor/nodeView"
 import { Edit3, CalendarDays } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
+import { useTranslation } from "react-i18next"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
-
-const MONTH_NAMES = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-]
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-// ── Mini month calendar with the event day highlighted ───────────────────────
-function MiniCalendar({ date }: { date: string }) {
-  const d = new Date(date)
-  if (isNaN(d.getTime())) return null
-  const year = d.getFullYear()
-  const month = d.getMonth()
-  const eventDay = d.getDate()
-  const firstWeekday = new Date(year, month, 1).getDay()
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const cells: (number | null)[] = [
-    ...Array(firstWeekday).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ]
-
-  return (
-    <div className="w-56 rounded-md border dark:border-neutral-700 bg-white dark:bg-neutral-900 p-2">
-      <div className="text-center text-xs font-medium text-gray-700 dark:text-gray-200 mb-1.5">
-        {MONTH_NAMES[month]} {year}
-      </div>
-      <div className="grid grid-cols-7 gap-0.5 text-center">
-        {WEEKDAYS.map(w => (
-          <div key={w} className="text-[10px] text-muted-foreground font-medium py-0.5">{w[0]}</div>
-        ))}
-        {cells.map((day, i) => (
-          <div key={i} className="flex items-center justify-center">
-            {day !== null && (
-              <span className={`flex items-center justify-center w-6 h-6 text-xs rounded-full ${
-                day === eventDay
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-muted-foreground dark:text-gray-300'
-              }`}>
-                {day}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
+import CalendarEventChip from "@/components/calendar/CalendarEventChip"
+import EventTimeFields from "@/components/calendar/EventTimeFields"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { cleanTimes, isComplete, timesFromAttrs, timesToAttrs } from "@/lib/event-times"
 
 const CalendarNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos }) => {
+  const { t } = useTranslation()
   const { date, title, description } = node.attrs
   const isEditable = editor.isEditable
   const isTouchDevice = window.matchMedia("(pointer: coarse)").matches
+  const saved = () => ({ title: title ?? '', description: description ?? '', times: cleanTimes(timesFromAttrs(node.attrs)) })
   const [isEditing, setIsEditing] = useState(!date && !title)
-  const [showCalendar, setShowCalendar] = useState(false)
-  const [inputDate, setInputDate] = useState(date ?? '')
-  const [inputTitle, setInputTitle] = useState(title ?? '')
-  const [inputDescription, setInputDescription] = useState(description ?? '')
+  const [draft, setDraft] = useState(saved)
   const titleRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (isEditing) setTimeout(() => titleRef.current?.focus(), 0)
   }, [isEditing])
 
+  // A block may have only a title, or only a day.
+  const canSave = draft.times.date ? isComplete(draft.times) : !!draft.title.trim()
+
+  const startEditing = () => { setDraft(saved()); setIsEditing(true) }
+
   const handleSubmit = () => {
-    updateAttributes({ date: inputDate || null, title: inputTitle, description: inputDescription })
+    if (!canSave) return
+    updateAttributes({ ...timesToAttrs(draft.times), title: draft.title, description: draft.description })
     setIsEditing(false)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit() }
-    if (e.key === 'Escape' && (date || title)) {
-      setInputDate(date ?? ''); setInputTitle(title ?? ''); setInputDescription(description ?? ''); setIsEditing(false)
-    }
+    // Enter also picks a word in an input method.
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleSubmit() }
+    if (e.key === 'Escape' && (date || title)) setIsEditing(false)
   }
 
-
-
   const nodeActions = [
-    { label: 'Edit', icon: <Edit3 size={14} />, onClick: () => { setInputDate(date ?? ''); setInputTitle(title ?? ''); setInputDescription(description ?? ''); setIsEditing(true) } },
+    { label: t('common.edit'), icon: <Edit3 size={14} />, onClick: startEditing },
   ]
 
   useDragMenu(getPos, () => nodeActions)
@@ -89,19 +49,17 @@ const CalendarNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
   if (isEditing || (!date && !title)) {
     return (
       <NodeViewWrapper className="calendar-node select-none border dark:border-neutral-700 rounded p-3 bg-gray-100 dark:bg-neutral-800">
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 text-muted-foreground">
             <CalendarDays size={18} />
-            <span className="text-sm font-medium">Calendar Event</span>
+            <span className="text-sm font-medium">{t('editor.CalendarNode')}</span>
           </div>
-          <input ref={titleRef} type="text" className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Event title..." value={inputTitle} onChange={e => setInputTitle(e.target.value)} onKeyDown={handleKeyDown} />
-          <input type="date" className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500" value={inputDate} onChange={e => setInputDate(e.target.value)} onKeyDown={handleKeyDown} />
-          <textarea className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none" placeholder="Description (optional)..." rows={2} value={inputDescription} onChange={e => setInputDescription(e.target.value)} onKeyDown={handleKeyDown} />
+          <Input ref={titleRef} type="text" className="rounded-lg" placeholder={t('views.enterName')} aria-label={t('views.enterName')} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} onKeyDown={handleKeyDown} />
+          <EventTimeFields value={draft.times} onChange={times => setDraft({ ...draft, times })} onKeyDown={handleKeyDown} />
+          <textarea className="w-full rounded-lg border border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none" placeholder={t('views.details')} aria-label={t('views.details')} rows={2} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} onKeyDown={handleKeyDown} />
           <div className="flex gap-2">
-            <button className="px-3 py-2 text-sm rounded bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50" onClick={handleSubmit} disabled={!inputTitle.trim() && !inputDate}>Save</button>
-            {(date || title) && (
-              <button className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-gray-300 transition-colors" onClick={() => { setInputDate(date ?? ''); setInputTitle(title ?? ''); setInputDescription(description ?? ''); setIsEditing(false) }}>Cancel</button>
-            )}
+            <Button size="sm" onClick={handleSubmit} disabled={!canSave}>{t('common.save')}</Button>
+            {(date || title) && <Button size="sm" variant="outline" onClick={() => setIsEditing(false)}>{t('common.cancel')}</Button>}
           </div>
         </div>
       </NodeViewWrapper>
@@ -110,23 +68,8 @@ const CalendarNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
 
   return (
     <NodeViewWrapper>
-      <div className="relative group my-1">
-        <div
-          className="flex flex-wrap items-center gap-1.5 px-1 py-1 cursor-pointer"
-          onClick={() => setShowCalendar(s => !s)}
-        >
-          {title && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-neutral-700 text-muted-foreground dark:text-gray-300 select-none">
-              <CalendarDays size={12} className="shrink-0" />
-              {title}
-            </span>
-          )}
-        </div>
-        {showCalendar && date && (
-          <div className="px-1 py-1">
-            <MiniCalendar date={date} />
-          </div>
-        )}
+      <div className="relative group my-1 px-1">
+        <CalendarEventChip title={title} times={timesFromAttrs(node.attrs)} />
         {isTouchDevice && isEditable && (
           <NodeTouchMenu visible={selected} actions={nodeActions} />
         )}
