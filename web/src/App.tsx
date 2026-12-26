@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import RequireAuth from './components/requireauth/RequireAuth';
 import { Toast } from './components/toast/Toast'
 import { useToastStore } from './stores/toast';
@@ -53,7 +53,6 @@ const FullPageLoader = () => (
 );
 
 function App() {
-  const location = useLocation();
   const toasts = useToastStore((s) => s.toasts);
   const { i18n } = useTranslation();
 
@@ -78,7 +77,8 @@ function App() {
   return (
     <>
       <Suspense fallback={<FullPageLoader />}>
-      <Routes location={location}>
+      {/* No `location` prop: with one, useNavigationType() inside always says POP. */}
+      <Routes>
         <Route element={<RedirectIfSignedIn />}>
           <Route path='signin' element={<SignIn />}></Route>
           <Route path='signup' element={<SignUp />}></Route>

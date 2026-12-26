@@ -163,10 +163,12 @@ const NoteCardMenu: FC<NoteCardMenuProps> = ({ note, workspaceId }) => {
                     {note.archived_at ? t("actions.unarchive") : t("actions.archive")}
                 </button>
             )}
-            <button className={menuItemClass(sheet, true)} onClick={handleDelete}>
-                <span className={menuIconClass(true)}><Trash2 size={16} /></span>
-                {t('actions.delete')}
-            </button>
+            {isCreator && (
+                <button className={menuItemClass(sheet, true)} onClick={handleDelete}>
+                    <span className={menuIconClass(true)}><Trash2 size={16} /></span>
+                    {t('actions.delete')}
+                </button>
+            )}
         </>
     )
 
