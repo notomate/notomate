@@ -52,6 +52,9 @@ type UserRepository interface {
 type NoteRepository interface {
 	CreateNote(n model.Note) error
 	UpdateNote(n model.Note) error
+	// SetNoteArchivedAt archives the note, or restores it with nil, and
+	// changes nothing else.
+	SetNoteArchivedAt(id string, archivedAt *string) error
 	DeleteNote(n model.Note) error
 	FindNote(n model.Note) (model.Note, error)
 	FindNotes(f model.NoteFilter) ([]model.Note, error)

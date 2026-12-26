@@ -105,4 +105,69 @@ func FindNotes(t *testing.T, s db.DB) {
 			t.Errorf("order %s: got %q want %q", c.name, got, c.want)
 		}
 	}
+
+	archivedNotes(t, s)
+}
+
+// archivedNotes archives "todo" of FindNotes' notes and restores it.
+func archivedNotes(t *testing.T, s db.DB) {
+	t.Helper()
+	check := func(step, archived, wantNotes string, wantOpen int) {
+		t.Helper()
+		list, err := s.FindNotes(model.NoteFilter{WorkspaceID: "ws", UserID: "u1", Archived: archived, PageSize: 10, PageNumber: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found, err := s.SearchNotes(model.SearchFilter{WorkspaceID: "ws", UserID: "u1", Archived: archived, PageSize: 10, PageNumber: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ids(list) != wantNotes || ids(found) != wantNotes {
+			t.Errorf("%s, archived %q: FindNotes %q, SearchNotes %q, want %q", step, archived, ids(list), ids(found), wantNotes)
+		}
+		tasks, err := s.CountTasks([]string{"ws"}, "u1")
+		if err != nil || tasks.Open != wantOpen {
+			t.Errorf("%s: CountTasks %+v, %v, want %d open", step, tasks, err, wantOpen)
+		}
+		blocks, err := s.CountBlocks([]string{"ws"}, "u1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		lists := 0
+		for _, b := range blocks {
+			if b.Type == "taskList" {
+				lists = b.Blocks
+			}
+		}
+		if lists != wantOpen {
+			t.Errorf("%s: %d taskList blocks, want %d", step, lists, wantOpen)
+		}
+	}
+
+	before, err := s.FindNote(model.Note{ID: "todo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := "2026-04-01T00:00:00Z"
+	if err := s.SetNoteArchivedAt("todo", &at); err != nil {
+		t.Fatal(err)
+	}
+	check("archived", model.ArchivedExclude, "img,view", 0)
+	check("archived", model.ArchivedOnly, "todo", 0)
+	check("archived", model.ArchivedInclude, "img,todo,view", 0)
+
+	n, err := s.FindNote(model.Note{ID: "todo"})
+	if err != nil || n.ArchivedAt == nil || *n.ArchivedAt != at || n.UpdatedAt != before.UpdatedAt || n.SearchIndexedAt == nil {
+		t.Errorf("archived note: %+v, %v", n, err)
+	}
+	// A save that read the note before it was archived doesn't restore it.
+	if err := s.UpdateNote(before); err != nil {
+		t.Fatal(err)
+	}
+	check("saved", model.ArchivedOnly, "todo", 0)
+
+	if err := s.SetNoteArchivedAt("todo", nil); err != nil {
+		t.Fatal(err)
+	}
+	check("restored", model.ArchivedExclude, "img,todo,view", 1)
 }

@@ -23,6 +23,10 @@ func (s PostgresDB) UpdateNote(n model.Note) error {
 	return err
 }
 
+func (s PostgresDB) SetNoteArchivedAt(id string, archivedAt *string) error {
+	return db.SetNoteArchivedAt(s.getDB(), id, archivedAt)
+}
+
 func (s PostgresDB) DeleteNote(n model.Note) error {
 	_, err := gorm.G[model.Note](s.getDB()).Where("id = ?", n.ID).Delete(context.Background())
 	return err

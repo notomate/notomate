@@ -255,6 +255,7 @@ func SearchNotes(g *gorm.DB, f model.SearchFilter) ([]model.Note, error) {
 	if f.PinnedOnly {
 		q = q.Where("notes.pinned = ?", true)
 	}
+	q = archivedNote(q, "notes", f.Archived)
 	if f.CreatedBy != "" {
 		q = q.Where("notes.created_by = ?", f.CreatedBy)
 	}
@@ -361,7 +362,7 @@ func CountNoteComments(g *gorm.DB, noteIDs []string) (map[string]int64, error) {
 }
 
 // FindTags lists the workspaces' tags visible to the user, most used first,
-// optionally only those starting with prefix (normalized).
+// not counting archived notes, optionally only those starting with prefix (normalized).
 func FindTags(g *gorm.DB, workspaceIDs []string, userID, prefix string, limit int) ([]model.TagCount, error) {
 	var out []model.TagCount
 	if len(workspaceIDs) == 0 {
@@ -371,7 +372,7 @@ func FindTags(g *gorm.DB, workspaceIDs []string, userID, prefix string, limit in
 		Select("MIN(t.tag) AS tag, COUNT(*) AS count").
 		Joins("JOIN notes n ON n.id = t.note_id").
 		Where("t.workspace_id IN ?", workspaceIDs)
-	q = visibleNote(q, "n", userID)
+	q = archivedNote(visibleNote(q, "n", userID), "n", model.ArchivedExclude)
 	if prefix != "" {
 		q = q.Where("t.tag_norm LIKE ? ESCAPE '"+likeEscape+"'", EscapeLike(prefix)+"%")
 	}
@@ -383,7 +384,7 @@ func FindTags(g *gorm.DB, workspaceIDs []string, userID, prefix string, limit in
 }
 
 // CountBlocks counts, per node type, the blocks in the workspaces' notes the
-// user may see, most blocks first.
+// user may see and hasn't archived, most blocks first.
 func CountBlocks(g *gorm.DB, workspaceIDs []string, userID string) ([]model.BlockCount, error) {
 	var out []model.BlockCount
 	if len(workspaceIDs) == 0 {
@@ -393,13 +394,13 @@ func CountBlocks(g *gorm.DB, workspaceIDs []string, userID string) ([]model.Bloc
 		Select("b.type AS type, SUM(b.count) AS blocks, COUNT(*) AS notes").
 		Joins("JOIN notes n ON n.id = b.note_id").
 		Where("b.workspace_id IN ?", workspaceIDs)
-	q = visibleNote(q, "n", userID)
+	q = archivedNote(visibleNote(q, "n", userID), "n", model.ArchivedExclude)
 	err := q.Group("b.type").Order("blocks DESC").Order("b.type").Scan(&out).Error
 	return out, err
 }
 
 // CountTasks adds up the open and done to-do items in the workspaces' notes
-// the user may see.
+// the user may see, archived ones aside.
 func CountTasks(g *gorm.DB, workspaceIDs []string, userID string) (model.TaskCount, error) {
 	var out model.TaskCount
 	if len(workspaceIDs) == 0 {
@@ -409,7 +410,7 @@ func CountTasks(g *gorm.DB, workspaceIDs []string, userID string) (model.TaskCou
 		Select("COALESCE(SUM(s.tasks_open), 0) AS open, COALESCE(SUM(s.tasks_done), 0) AS done").
 		Joins("JOIN notes n ON n.id = s.note_id").
 		Where("s.workspace_id IN ?", workspaceIDs)
-	q = visibleNote(q, "n", userID)
+	q = archivedNote(visibleNote(q, "n", userID), "n", model.ArchivedExclude)
 	err := q.Scan(&out).Error
 	return out, err
 }

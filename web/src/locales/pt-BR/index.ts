@@ -464,6 +464,8 @@ export default {
     makePrivate: "Tornar Privado",
     pin: "Fixar",
     unpin: "Desafixar",
+    archive: "Arquivar",
+    unarchive: "Desarquivar",
     private: "Privado",
     workspace: "Workspace",
     public: "Público",
@@ -508,6 +510,9 @@ export default {
     visibilityUpdated: "Visibilidade atualizada com sucesso",
     updateVisibilityFailed: "Falha ao atualizar a visibilidade",
     updatePinnedFailed: "Falha ao atualizar o status de fixado",
+    noteArchived: "Nota arquivada",
+    noteUnarchived: "Nota desarquivada",
+    updateArchivedFailed: "Falha ao atualizar o arquivamento",
     confirmDelete: "Tem certeza de que deseja excluir esta nota?",
     noteDeleted: "Nota excluída com sucesso",
     deleteNoteFailed: "Falha ao excluir nota",
@@ -542,6 +547,8 @@ export default {
     addTag: "Adicionar Tag"
   },
   noteFilter: {
+    status: "Status",
+    statusActive: "Ativas",
     title: "Filtros",
     reset: "Redefinir",
     done: "Concluído",
@@ -615,6 +622,7 @@ export default {
     created: "Criado",
     lastUpdated: "Última Atualização",
     pinned: "Fixado",
+    archived: "Arquivadas",
     creator: "Criador",
     allCreators: "Todos os criadores",
     tagFilter: "Filtrar por tag",
@@ -1139,6 +1147,7 @@ export default {
     style: "Estilo"
   },
   notes: {
+    archivedBanner: "Esta nota está arquivada. Ela não aparece mais nas listas nem na pesquisa.",
     contentPlaceholder: "Comece a escrever...",
     quickCreate: "Criação Rápida",
     createNew: "Criar Novo",

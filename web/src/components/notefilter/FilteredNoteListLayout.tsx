@@ -23,6 +23,9 @@ interface FilteredNoteListLayoutProps {
     tags?: ReactNode
     /** Shows the block content filters, for pages backed by the search index. */
     contentFilters?: boolean
+    /** The archived filter, for pages that have one. */
+    archived?: boolean
+    onArchivedChange?: (archived: boolean) => void
     /** Shown under the search bar while the panel is closed (e.g. a clicked-creator chip). */
     chips?: ReactNode
     /** Page heading and links: above the search bar, scrolling with the list; from `lg` a left column that stays in view. */
@@ -39,14 +42,14 @@ interface FilteredNoteListLayoutProps {
  */
 export function FilteredNoteListLayout({
     scrollRef, query, onQueryChange, placeholder, filters, onFiltersChange, onReset,
-    activeCount, canReset, creator, tags, contentFilters, chips, header, actions, children,
+    activeCount, canReset, creator, tags, contentFilters, archived, onArchivedChange, chips, header, actions, children,
 }: FilteredNoteListLayoutProps) {
     const { t } = useTranslation()
     const [open, setOpen] = useState(false)
     const isLg = useIsLg()
     const isXl = useMediaQuery("(min-width: 1280px)")
 
-    const panel = { filters, onChange: onFiltersChange, onReset, creator, tags, contentFilters, canReset }
+    const panel = { filters, onChange: onFiltersChange, onReset, creator, tags, contentFilters, archived, onArchivedChange, canReset }
     const close = () => setOpen(false)
     const showColumn = open && isXl
 

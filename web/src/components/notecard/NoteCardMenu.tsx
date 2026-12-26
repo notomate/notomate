@@ -2,8 +2,9 @@ import { FC, useRef, useState, useEffect } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { deleteNote, NoteData, updateNotePinned, updateNoteVisibility } from "@/api/note"
 import { useTranslation } from "react-i18next"
-import { Trash2, Ellipsis, Globe2, Lock, Building, Pin, PinOff, History } from "lucide-react"
+import { Archive, ArchiveRestore, Trash2, Ellipsis, Globe2, Lock, Building, Pin, PinOff, History } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import useArchiveNote from "@/hooks/use-archive-note"
 import { useToastStore } from "@/stores/toast"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { Visibility } from "@/types/visibility"
@@ -46,6 +47,8 @@ const NoteCardMenu: FC<NoteCardMenuProps> = ({ note, workspaceId }) => {
             addToast({ title: t('messages.deleteNoteFailed'), type: 'error' })
         },
     })
+
+    const archiveMutation = useArchiveNote(workspaceId, note, () => setIsMenuOpened(false))
 
     const updatePinnedMutation = useMutation({
         mutationFn: (pinned: boolean) => {
@@ -154,6 +157,12 @@ const NoteCardMenu: FC<NoteCardMenuProps> = ({ note, workspaceId }) => {
                 <span className={menuIconClass()}><History size={16} /></span>
                 {t("actions.versionHistory")}
             </button>
+            {isCreator && (
+                <button className={menuItemClass(sheet)} disabled={archiveMutation.isPending} onClick={() => archiveMutation.mutate(!note.archived_at)}>
+                    <span className={menuIconClass()}>{note.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}</span>
+                    {note.archived_at ? t("actions.unarchive") : t("actions.archive")}
+                </button>
+            )}
             <button className={menuItemClass(sheet, true)} onClick={handleDelete}>
                 <span className={menuIconClass(true)}><Trash2 size={16} /></span>
                 {t('actions.delete')}

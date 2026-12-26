@@ -459,6 +459,8 @@ export default {
     makePrivate: "设为私密",
     pin: "固定",
     unpin: "取消固定",
+    archive: "归档",
+    unarchive: "取消归档",
     private: "私密",
     workspace: "工作区",
     public: "公开",
@@ -503,6 +505,9 @@ export default {
     visibilityUpdated: "可见性更新成功",
     updateVisibilityFailed: "更新可见性失败",
     updatePinnedFailed: "更新固定状态失败",
+    noteArchived: "已归档笔记",
+    noteUnarchived: "已取消归档笔记",
+    updateArchivedFailed: "更新归档状态失败",
     confirmDelete: "确定要删除此笔记吗？",
     noteDeleted: "笔记删除成功",
     deleteNoteFailed: "删除笔记失败",
@@ -537,6 +542,8 @@ export default {
     addTag: "添加标签"
   },
   noteFilter: {
+    status: "状态",
+    statusActive: "使用中",
     title: "筛选",
     reset: "重置",
     done: "完成",
@@ -610,6 +617,7 @@ export default {
     created: "创建",
     lastUpdated: "最后更新",
     pinned: "已固定",
+    archived: "已归档",
     creator: "创建者",
     allCreators: "所有创建者",
     tagFilter: "按标签筛选",
@@ -1134,6 +1142,7 @@ export default {
     style: "样式"
   },
   notes: {
+    archivedBanner: "这篇笔记已归档，不会出现在列表和搜索中。",
     contentPlaceholder: "开始写...",
     quickCreate: "快速创建",
     createNew: "新建",

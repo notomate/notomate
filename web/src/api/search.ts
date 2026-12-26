@@ -36,6 +36,8 @@ export interface SearchNotesParams {
   creatorId?: string;
   /** Only pinned notes. */
   pinned?: boolean;
+  /** Only archived notes; they are left out otherwise. */
+  archived?: boolean;
   /** Sort, block types and date range, as for the note list endpoints. */
   filters?: NoteListFilterParams;
   pageNumber: number;
@@ -50,6 +52,7 @@ const searchParams = (p: SearchNotesParams) => {
   if (p.bbox) params.set('bbox', p.bbox.join(','));
   if (p.creatorId) params.set('creatorId', p.creatorId);
   if (p.pinned) params.set('pinned', 'true');
+  if (p.archived) params.set('archived', 'true');
   for (const [key, value] of Object.entries(p.filters ?? {})) {
     if (value) params.set(key, value);
   }
@@ -69,7 +72,7 @@ export const searchHome = async ({ workspaceId, ...p }: SearchNotesParams & { wo
   return response.data;
 };
 
-export type PublicSearchParams = Omit<SearchNotesParams, 'pinned'>;
+export type PublicSearchParams = Omit<SearchNotesParams, 'pinned' | 'archived'>;
 
 /** Public root notes of every workspace, for Explore; `pending` is always 0. */
 export const searchPublicNotes = async (p: PublicSearchParams): Promise<SearchNotesResult> => {

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import NoteEditor from "../noteeditor/NoteEditor"
 import type { NoteRoom } from "@/hooks/use-note-collab"
+import ArchivedBanner from "./ArchivedBanner"
 import EditableDiv from "@/components/editablediv/EditableDiv"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 
@@ -100,6 +101,7 @@ const NoteDetailView: FC<NoteDetailViewProps> = ({
                             <div className="inline-flex flex-shrink-0">{menu}</div>
                         </div>
                     </div>
+                    {note.archived_at && <ArchivedBanner note={note} workspaceId={currentWorkspaceId} />}
                     {/* Stable gutter: a long note's scrollbar must not shift the centered column (or the skeleton). */}
                     <div className="flex-1 overflow-x-auto overflow-y-auto [scrollbar-gutter:stable]">
                         <div className="lg:max-w-3xl w-full m-auto">

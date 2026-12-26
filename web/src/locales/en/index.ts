@@ -462,6 +462,8 @@ export default {
     makePrivate: "Make Private",
     pin: "Pin",
     unpin: "Unpin",
+    archive: "Archive",
+    unarchive: "Unarchive",
     private: "Private",
     workspace: "Workspace",
     public: "Public",
@@ -506,6 +508,9 @@ export default {
     visibilityUpdated: "Visibility updated successfully",
     updateVisibilityFailed: "Failed to update visibility",
     updatePinnedFailed: "Failed to update pinned status",
+    noteArchived: "Note archived",
+    noteUnarchived: "Note restored from the archive",
+    updateArchivedFailed: "Failed to update the archive",
     confirmDelete: "Are you sure you want to delete this note?",
     noteDeleted: "Note deleted successfully",
     deleteNoteFailed: "Failed to delete note",
@@ -540,6 +545,8 @@ export default {
     addTag: "Add Tag"
   },
   noteFilter: {
+    status: "Status",
+    statusActive: "Active",
     title: "Filters",
     reset: "Reset",
     done: "Done",
@@ -613,6 +620,7 @@ export default {
     created: "Created",
     lastUpdated: "Last Updated",
     pinned: "Pinned",
+    archived: "Archived",
     creator: "Creator",
     allCreators: "All creators",
     tagFilter: "Filter by tag",
@@ -1137,6 +1145,7 @@ export default {
     style: "Style"
   },
   notes: {
+    archivedBanner: "This note is archived. It no longer shows in lists or search.",
     contentPlaceholder: "Start writing...",
     quickCreate: "Quick Create",
     createNew: "Create New",

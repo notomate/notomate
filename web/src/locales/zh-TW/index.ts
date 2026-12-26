@@ -459,6 +459,8 @@ export default {
     makePrivate: "設為私人",
     pin: "釘選",
     unpin: "取消釘選",
+    archive: "封存",
+    unarchive: "取消封存",
     private: "私人",
     workspace: "工作區可見",
     public: "公開",
@@ -503,6 +505,9 @@ export default {
     visibilityUpdated: "可見性更新成功",
     updateVisibilityFailed: "可見性更新失敗",
     updatePinnedFailed: "釘選狀態更新失敗",
+    noteArchived: "已封存筆記",
+    noteUnarchived: "已取消封存筆記",
+    updateArchivedFailed: "封存狀態更新失敗",
     confirmDelete: "確定要刪除這個筆記嗎？",
     noteDeleted: "筆記刪除成功",
     deleteNoteFailed: "筆記刪除失敗",
@@ -537,6 +542,8 @@ export default {
     addTag: "新增標籤"
   },
   noteFilter: {
+    status: "狀態",
+    statusActive: "使用中",
     title: "篩選",
     reset: "重設",
     done: "完成",
@@ -610,6 +617,7 @@ export default {
     created: "建立時間",
     lastUpdated: "最後更新",
     pinned: "已釘選",
+    archived: "已封存",
     creator: "建立者",
     allCreators: "所有建立者",
     tagFilter: "依標籤篩選",
@@ -1134,6 +1142,7 @@ export default {
     style: "樣式"
   },
   notes: {
+    archivedBanner: "這篇筆記已封存，不會出現在列表和搜尋中。",
     contentPlaceholder: "開始撰寫...",
     quickCreate: "快速建立",
     createNew: "建立",

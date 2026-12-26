@@ -19,6 +19,9 @@ interface NoteFilterPanelProps {
     tags?: ReactNode
     /** Shows the filters on block content (event date, to-dos, rating), which need the search index. */
     contentFilters?: boolean
+    /** Whether only archived notes show; pages without `onArchivedChange` have no such filter. */
+    archived?: boolean
+    onArchivedChange?: (archived: boolean) => void
     /** Touch-sized controls for the bottom sheet. */
     sheet?: boolean
     /** Whether the reset button is enabled; true when anything differs from the defaults. */
@@ -98,7 +101,7 @@ function DateInput({ value, min, max, onChange, sheet }: { value: string; min?: 
     )
 }
 
-export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, contentFilters = false, sheet = false, canReset, onClose }: NoteFilterPanelProps) {
+export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, contentFilters = false, archived = false, onArchivedChange, sheet = false, canReset, onClose }: NoteFilterPanelProps) {
     const { t } = useTranslation()
 
     const toggleKind = (id: string) =>
@@ -277,6 +280,20 @@ export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, con
                         </div>
                     </Section>
                 </>
+            )}
+
+            {onArchivedChange && (
+                <Section title={t("noteFilter.status")}>
+                    <Segmented<"active" | "archived">
+                        sheet={sheet}
+                        value={archived ? "archived" : "active"}
+                        onChange={(v) => onArchivedChange(v === "archived")}
+                        options={[
+                            { value: "active", label: t("noteFilter.statusActive") },
+                            { value: "archived", label: t("common.archived") },
+                        ]}
+                    />
+                </Section>
             )}
 
             {tags && <Section title={t("common.tagFilter")}>{tags}</Section>}

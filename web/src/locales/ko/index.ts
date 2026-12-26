@@ -458,6 +458,8 @@ export default {
     makePrivate: "비공개로 변경",
     pin: "고정",
     unpin: "고정 해제",
+    archive: "보관",
+    unarchive: "보관 해제",
     private: "비공개",
     workspace: "워크스페이스",
     public: "공개",
@@ -502,6 +504,9 @@ export default {
     visibilityUpdated: "공개 상태가 성공적으로 업데이트되었습니다",
     updateVisibilityFailed: "공개 상태 업데이트 실패",
     updatePinnedFailed: "고정 상태 업데이트 실패",
+    noteArchived: "노트를 보관했습니다",
+    noteUnarchived: "노트 보관을 해제했습니다",
+    updateArchivedFailed: "보관 상태 업데이트 실패",
     confirmDelete: "이 노트를 정말로 삭제하시겠습니까?",
     noteDeleted: "노트가 성공적으로 삭제되었습니다",
     deleteNoteFailed: "노트 삭제 실패",
@@ -536,6 +541,8 @@ export default {
     addTag: "태그 추가"
   },
   noteFilter: {
+    status: "상태",
+    statusActive: "사용 중",
     title: "필터",
     reset: "초기화",
     done: "완료",
@@ -609,6 +616,7 @@ export default {
     created: "생성됨",
     lastUpdated: "마지막 업데이트",
     pinned: "고정됨",
+    archived: "보관됨",
     creator: "작성자",
     allCreators: "모든 작성자",
     tagFilter: "태그로 필터링",
@@ -1133,6 +1141,7 @@ export default {
     style: "스타일"
   },
   notes: {
+    archivedBanner: "보관된 노트입니다. 목록과 검색에 표시되지 않습니다.",
     contentPlaceholder: "작성해보세요...",
     quickCreate: "빠른 생성",
     createNew: "새로 생성",

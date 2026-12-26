@@ -40,7 +40,7 @@ type SearchNotesResponse struct {
 //	         both inclusive
 //	tasks    "open": notes with an unchecked to-do; "done": all checked
 //	minRating  notes with a rating block of at least this many stars out of 5
-//	creatorId, parentId, pinned, sort, types, dateField, from, to, pageSize,
+//	creatorId, parentId, pinned, archived, sort, types, dateField, from, to, pageSize,
 //	pageNumber as in GetNotes; types are matched against the index
 func (h Handler) SearchNotes(c echo.Context) error {
 	user := c.Get("user").(model.User)
@@ -52,6 +52,7 @@ func (h Handler) SearchNotes(c echo.Context) error {
 	f.UserID = user.ID
 	f.ParentID = c.QueryParam("parentId")
 	f.PinnedOnly = c.QueryParam("pinned") == "true"
+	f.Archived = archivedParam(c)
 
 	notes, err := h.db.SearchNotes(f)
 	if err != nil {
@@ -70,7 +71,7 @@ func (h Handler) SearchNotes(c echo.Context) error {
 
 // SearchPublicNotes searches every workspace's public root notes, for
 // Explore's calendar and map, to anyone signed in or not. It takes the same
-// parameters as SearchNotes except parentId and pinned; pending is always 0.
+// parameters as SearchNotes except parentId, pinned and archived; pending is always 0.
 func (h Handler) SearchPublicNotes(c echo.Context) error {
 	f, err := parseSearchFilter(c)
 	if err != nil {
@@ -212,6 +213,7 @@ func (h Handler) searchNoteResponses(notes []model.Note) ([]SearchNoteResponse, 
 				ParentID:           n.ParentID,
 				Visibility:         n.Visibility,
 				Pinned:             n.Pinned,
+				ArchivedAt:         n.ArchivedAt,
 				Title:              n.Title,
 				Content:            n.Content,
 				Tags:               noteTags,

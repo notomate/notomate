@@ -58,6 +58,11 @@ func TestDeleteBlankNote(t *testing.T) {
 		{name: "child", extra: func(id string) error {
 			return db.CreateNote(model.Note{ID: "kid", WorkspaceID: "ws1", ParentID: id, Visibility: "private", CreatedBy: env.member.ID})
 		}},
+		{name: "archived", edit: func(n *model.Note) { at := "2026-01-01T00:00:00Z"; n.ArchivedAt = &at }},
+		{name: "archived-child", extra: func(id string) error {
+			at := "2026-01-01T00:00:00Z"
+			return db.CreateNote(model.Note{ID: "archived-kid", WorkspaceID: "ws1", ParentID: id, Visibility: "private", CreatedBy: env.member.ID, ArchivedAt: &at})
+		}},
 		{name: "comment", extra: func(id string) error {
 			return db.CreateComment(model.Comment{ID: "c1", WorkspaceID: "ws1", NoteID: id, Body: "hey"})
 		}},

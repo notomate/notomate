@@ -125,6 +125,7 @@ func (h Handler) SearchHome(c echo.Context) error {
 	f.UserID = user.ID
 	f.ParentID = c.QueryParam("parentId")
 	f.PinnedOnly = c.QueryParam("pinned") == "true"
+	f.Archived = archivedParam(c)
 
 	notes, err := h.db.SearchNotes(f)
 	if err != nil {

@@ -476,6 +476,8 @@ export default {
     makePrivate: "جعل خاص",
     pin: "تثبيت",
     unpin: "إلغاء التثبيت",
+    archive: "أرشفة",
+    unarchive: "إلغاء الأرشفة",
     private: "خاص",
     workspace: "مساحة العمل",
     public: "عام",
@@ -520,6 +522,9 @@ export default {
     visibilityUpdated: "تم تحديث الرؤية بنجاح",
     updateVisibilityFailed: "فشل تحديث الرؤية",
     updatePinnedFailed: "فشل تحديث حالة التثبيت",
+    noteArchived: "تمت أرشفة الملاحظة",
+    noteUnarchived: "تم إلغاء أرشفة الملاحظة",
+    updateArchivedFailed: "فشل تحديث حالة الأرشفة",
     confirmDelete: "هل أنت متأكد من رغبتك في حذف هذه الملاحظة؟",
     noteDeleted: "تم حذف الملاحظة بنجاح",
     deleteNoteFailed: "فشل حذف الملاحظة",
@@ -554,6 +559,8 @@ export default {
     addTag: "إضافة وسم"
   },
   noteFilter: {
+    status: "الحالة",
+    statusActive: "نشطة",
     title: "عوامل التصفية",
     reset: "إعادة تعيين",
     done: "تم",
@@ -627,6 +634,7 @@ export default {
     created: "تم الإنشاء",
     lastUpdated: "آخر تحديث",
     pinned: "مثبت",
+    archived: "مؤرشفة",
     creator: "المنشئ",
     allCreators: "كل المنشئين",
     tagFilter: "تصفية حسب الوسم",
@@ -1151,6 +1159,7 @@ export default {
     style: "النمط"
   },
   notes: {
+    archivedBanner: "هذه الملاحظة مؤرشفة، ولا تظهر في القوائم أو البحث.",
     contentPlaceholder: "ابدأ في الكتابة...",
     quickCreate: "إنشاء سريع",
     createNew: "إنشاء جديد",

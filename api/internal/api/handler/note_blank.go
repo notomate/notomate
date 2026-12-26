@@ -54,10 +54,10 @@ func isBlank(title, content string) bool {
 // and nothing hangs on it. Shared notes are out, since someone else may be
 // about to write in them, and sub-pages, since their parent links to them.
 func (h Handler) isDisposable(n model.Note, userID string) (bool, error) {
-	if n.CreatedBy != userID || n.Visibility != "private" || n.ParentID != "" || n.Pinned || !isBlank(n.Title, n.Content) {
+	if n.CreatedBy != userID || n.Visibility != "private" || n.ParentID != "" || n.Pinned || n.ArchivedAt != nil || !isBlank(n.Title, n.Content) {
 		return false, nil
 	}
-	children, err := h.db.FindNotes(model.NoteFilter{WorkspaceID: n.WorkspaceID, UserID: userID, ParentID: n.ID, PageNumber: 1, PageSize: 1})
+	children, err := h.db.FindNotes(model.NoteFilter{WorkspaceID: n.WorkspaceID, UserID: userID, ParentID: n.ID, Archived: model.ArchivedInclude, PageNumber: 1, PageSize: 1})
 	if err != nil || len(children) > 0 {
 		return false, err
 	}

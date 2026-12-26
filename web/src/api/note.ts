@@ -15,6 +15,8 @@ export interface NoteData {
   content: string;
   visibility?: Visibility;
   pinned?: boolean;
+  /** When the note was archived; null or absent if it is not. */
+  archived_at?: string | null;
   /** Only in list and search results. */
   comment_count?: number;
 }
@@ -86,5 +88,11 @@ export const updateNoteVisibility = async (workspaceId: string, id: string, visi
 
 export const updateNotePinned = async (workspaceId: string, id: string, pinned: boolean) => {
   const response = await axios.patch(`/api/v1/workspaces/${workspaceId}/notes/${id}/pin/${pinned}`);
+  return response.data;
+};
+
+/** Archived notes leave every list but the archived filter; their links keep working. */
+export const updateNoteArchived = async (workspaceId: string, id: string, archived: boolean) => {
+  const response = await axios.patch(`/api/v1/workspaces/${workspaceId}/notes/${id}/archive/${archived}`);
   return response.data;
 };

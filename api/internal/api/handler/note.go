@@ -39,6 +39,7 @@ type GetNoteResponse struct {
 	ParentID           string   `json:"parent_id"`
 	Visibility         string   `json:"visibility"`
 	Pinned             bool     `json:"pinned"`
+	ArchivedAt         *string  `json:"archived_at"` // null unless archived
 	Title              string   `json:"title"`
 	Content            string   `json:"content"`
 	Tags               []string `json:"tags"`
@@ -257,6 +258,15 @@ func (h Handler) GetPublicNote(c echo.Context) error {
 	return c.JSON(http.StatusOK, res)
 }
 
+// archivedParam reads the archived parameter: "true" lists the archived notes
+// only; they are left out otherwise.
+func archivedParam(c echo.Context) string {
+	if c.QueryParam("archived") == "true" {
+		return model.ArchivedOnly
+	}
+	return model.ArchivedExclude
+}
+
 func (h Handler) GetNotes(c echo.Context) error {
 	workspaceId := c.Param("workspaceId")
 	pageSize := 20
@@ -286,6 +296,7 @@ func (h Handler) GetNotes(c echo.Context) error {
 		Terms:       search.Terms(query),
 		ParentID:    parentID,
 		PinnedOnly:  pinnedOnly,
+		Archived:    archivedParam(c),
 	}
 	if err := applyNoteListFilters(c, &filter); err != nil {
 		return err
@@ -311,6 +322,7 @@ func (h Handler) GetNotes(c echo.Context) error {
 			ParentID:           b.ParentID,
 			Visibility:         b.Visibility,
 			Pinned:             b.Pinned,
+			ArchivedAt:         b.ArchivedAt,
 			Title:              b.Title,
 			Content:            b.Content,
 			CreatedAt:          b.CreatedAt,
@@ -364,6 +376,7 @@ func (h Handler) GetNote(c echo.Context) error {
 		ParentID:           b.ParentID,
 		Visibility:         b.Visibility,
 		Pinned:             b.Pinned,
+		ArchivedAt:         b.ArchivedAt,
 		Title:              b.Title,
 		Content:            b.Content,
 		CreatedAt:          b.CreatedAt,
@@ -678,5 +691,34 @@ func (h Handler) UpdateNotePin(c echo.Context) error {
 
 	h.notifyNoteEvent(model.WorkflowEventNoteUpdated, n, user.ID)
 
+	return c.JSON(http.StatusOK, n)
+}
+
+// UpdateNoteArchived archives the note or restores it. It is not an edit: the
+// note keeps its updated time and no workflow runs.
+func (h Handler) UpdateNoteArchived(c echo.Context) error {
+	var archivedAt *string
+	switch c.Param("archived") {
+	case "true":
+		now := time.Now().UTC().Format(time.RFC3339)
+		archivedAt = &now
+	case "false":
+	default:
+		return echo.NewHTTPError(http.StatusBadRequest, "Note archived value is invalid")
+	}
+
+	n, err := h.db.FindNote(model.Note{ID: c.Param("id")})
+	if err != nil || n.WorkspaceID != c.Param("workspaceId") {
+		return echo.NewHTTPError(http.StatusNotFound, "Note not found")
+	}
+	user := c.Get("user").(model.User)
+	if n.CreatedBy != user.ID {
+		return echo.NewHTTPError(http.StatusForbidden, "you do not have permission to archive this Note")
+	}
+
+	if err := h.db.SetNoteArchivedAt(n.ID, archivedAt); err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	n.ArchivedAt = archivedAt
 	return c.JSON(http.StatusOK, n)
 }

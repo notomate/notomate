@@ -458,6 +458,8 @@ export default {
     makePrivate: "非公開にする",
     pin: "ピン留め",
     unpin: "ピン留めを解除",
+    archive: "アーカイブ",
+    unarchive: "アーカイブを解除",
     private: "非公開",
     workspace: "ワークスペース",
     public: "公開",
@@ -502,6 +504,9 @@ export default {
     visibilityUpdated: "表示設定が正常に更新されました",
     updateVisibilityFailed: "表示設定の更新に失敗しました",
     updatePinnedFailed: "ピン留め状態の更新に失敗しました",
+    noteArchived: "ノートをアーカイブしました",
+    noteUnarchived: "アーカイブを解除しました",
+    updateArchivedFailed: "アーカイブ状態の更新に失敗しました",
     confirmDelete: "このノートを削除してもよろしいですか？",
     noteDeleted: "ノートが正常に削除されました",
     deleteNoteFailed: "ノートの削除に失敗しました",
@@ -536,6 +541,8 @@ export default {
     addTag: "タグを追加"
   },
   noteFilter: {
+    status: "状態",
+    statusActive: "使用中",
     title: "フィルター",
     reset: "リセット",
     done: "完了",
@@ -609,6 +616,7 @@ export default {
     created: "作成",
     lastUpdated: "最後に更新",
     pinned: "ピン留め",
+    archived: "アーカイブ済み",
     creator: "作成者",
     allCreators: "すべての作成者",
     tagFilter: "タグで絞り込む",
@@ -1133,6 +1141,7 @@ export default {
     style: "スタイル"
   },
   notes: {
+    archivedBanner: "このノートはアーカイブされています。一覧や検索には表示されません。",
     contentPlaceholder: "書き始めます...",
     quickCreate: "クイック作成",
     createNew: "新規作成",

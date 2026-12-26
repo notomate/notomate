@@ -33,6 +33,7 @@ const workflowDefinition = z.string().min(1).max(100_000).describe('The whole wo
 const page = z.number().int().min(1).default(1).describe('Page number, starting at 1.')
 const pageSize = z.number().int().min(1).max(MAX_PAGE_SIZE).default(20).describe('Results per page.')
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.')
+const archived = z.boolean().default(false).describe('List archived notes instead; they are left out otherwise.')
 
 const json = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] })
 const text = (value) => ({ content: [{ type: 'text', text: value }] })
@@ -61,6 +62,7 @@ function noteSummary(note, body = plainText(note.content)) {
     snippet: body.slice(0, SNIPPET_LENGTH),
     visibility: note.visibility,
     pinned: note.pinned,
+    ...(note.archived_at ? { archived_at: note.archived_at } : {}),
     parent_id: note.parent_id || null,
     created_by: note.created_by,
     updated_at: note.updated_at,
@@ -188,12 +190,13 @@ export function buildServer({ apiUrl, collabUrl, token, canWrite }) {
           .max(5)
           .optional()
           .describe('Only notes with a rating block of at least this many stars out of 5 (other scales are converted).'),
+        archived,
         page,
         page_size: pageSize,
       }),
       annotations: READ_ONLY,
     },
-    async ({ workspace_id, query, tags, tag_mode, bbox, block_types, event_from, event_to, tasks, min_rating, page: pageNumber, page_size }) => {
+    async ({ workspace_id, query, tags, tag_mode, bbox, block_types, event_from, event_to, tasks, min_rating, archived, page: pageNumber, page_size }) => {
       const filtered = query?.trim() || tags?.length || bbox || block_types?.length || event_from || event_to || tasks || min_rating
       if (!filtered) return failure('Give at least one of query, tags, bbox, block_types, event_from, event_to, tasks or min_rating.')
       if (event_from && event_to && event_from > event_to) return failure('event_from must not be after event_to.')
@@ -208,6 +211,7 @@ export function buildServer({ apiUrl, collabUrl, token, canWrite }) {
         eventTo: event_to,
         tasks,
         minRating: min_rating,
+        archived: archived ? 'true' : undefined,
         pageNumber,
         pageSize: page_size,
         sort: 'updated_at',
@@ -245,15 +249,17 @@ export function buildServer({ apiUrl, collabUrl, token, canWrite }) {
         workspace_id: workspaceId,
         parent_id: z.string().optional().describe('Only children of this note; "null" for top-level notes.'),
         pinned_only: z.boolean().default(false),
+        archived,
         page,
         page_size: pageSize,
       }),
       annotations: READ_ONLY,
     },
-    async ({ workspace_id, parent_id, pinned_only, page: pageNumber, page_size }) => {
+    async ({ workspace_id, parent_id, pinned_only, archived, page: pageNumber, page_size }) => {
       const notes = await api.listNotes(workspace_id, {
         parentId: parent_id,
         pinned: pinned_only ? 'true' : undefined,
+        archived: archived ? 'true' : undefined,
         pageNumber,
         pageSize: page_size,
         sort: 'updated_at',

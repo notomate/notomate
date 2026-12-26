@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigationType, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
+import { Archive } from "lucide-react"
 import { getSearchTags, searchNotes } from "@/api/search"
 import type { NoteData } from "@/api/note"
 import { getWorkspaceMembers } from "@/api/workspace"
@@ -15,7 +16,7 @@ import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
 import CreatorFilterChip from "@/components/notecard/CreatorFilterChip"
 import { SelectField } from "@/components/ui/select-field"
 import { FilteredNoteListLayout } from "@/components/notefilter/FilteredNoteListLayout"
-import { TagChip } from "@/components/notefilter/FilterChip"
+import FilterChip, { TagChip } from "@/components/notefilter/FilterChip"
 import TagFilterInput from "@/components/notefilter/TagFilterInput"
 import { readFiltersFromUrl, useNoteFilters, writeFiltersToUrl } from "@/components/notefilter/note-filters"
 import WorkspaceNav from "@/components/workspaceheader/WorkspaceNav"
@@ -46,6 +47,7 @@ const WorkspaceNotes = () => {
     const [creatorId, setCreatorId] = useState(() => searchParams.get("creator") ?? "")
     const [tags, setTags] = useState<string[]>(() => searchParams.getAll("tag"))
     const [pinnedOnly, setPinnedOnly] = useState(() => searchParams.has("pinned"))
+    const [archived, setArchived] = useState(() => searchParams.has("archived"))
     const { filters, params, update, reset, activeCount, sortChanged } = useNoteFilters(() => readFiltersFromUrl(searchParams))
     const [view, setView] = useState<NoteView>(() => parseNoteView(searchParams.get("view")))
     const observerRef = useRef<IntersectionObserver | null>(null)
@@ -61,9 +63,10 @@ const WorkspaceNotes = () => {
         if (creatorId) next.set("creator", creatorId)
         tags.forEach((tag) => next.append("tag", tag))
         if (pinnedOnly) next.set("pinned", "1")
+        if (archived) next.set("archived", "1")
         writeFiltersToUrl(filters, next)
         return next.toString()
-    }, [view, debouncedQuery, creatorId, tags, pinnedOnly, filters])
+    }, [view, debouncedQuery, creatorId, tags, pinnedOnly, archived, filters])
 
     // Only when the state changes: SearchPage remounts this on outside navigation.
     // A view switch adds a history entry, so Back returns to the previous view;
@@ -98,13 +101,14 @@ const WorkspaceNotes = () => {
     const removeTag = (tag: string) => setTags(tags.filter((t) => t !== tag))
 
     const { data, isLoading, isError, refetch, isPlaceholderData, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery({
-        queryKey: ["notes-search", currentWorkspaceId, debouncedQuery, creatorId, tags, pinnedOnly, params],
+        queryKey: ["notes-search", currentWorkspaceId, debouncedQuery, creatorId, tags, pinnedOnly, archived, params],
         queryFn: async ({ pageParam = 1 }: { pageParam?: unknown }) =>
             await searchNotes(currentWorkspaceId, {
                 query: debouncedQuery,
                 tags,
                 creatorId,
                 pinned: pinnedOnly,
+                archived,
                 filters: params,
                 pageNumber: Number(pageParam),
                 pageSize: PAGE_SIZE,
@@ -133,10 +137,11 @@ const WorkspaceNotes = () => {
     }, [hasNextPage, isFetchingNextPage, isPlaceholderData, fetchNextPage])
 
     const selectedMember = members.find((m) => m.user_id === creatorId)
-    const totalActive = activeCount + (creatorId ? 1 : 0) + tags.length
+    const totalActive = activeCount + (creatorId ? 1 : 0) + tags.length + (archived ? 1 : 0)
     const hasFilters = totalActive > 0 || sortChanged || pinnedOnly
-    const chips = (selectedMember || tags.length > 0) && (
+    const chips = (archived || selectedMember || tags.length > 0) && (
         <>
+            {archived && <FilterChip icon={Archive} label={t("common.archived")} removeLabel={t("common.clear")} onRemove={() => setArchived(false)} />}
             {selectedMember && (
                 <CreatorFilterChip
                     creator={{ id: selectedMember.user_id, name: selectedMember.user_name, avatarUrl: selectedMember.user_avatar_url }}
@@ -164,8 +169,8 @@ const WorkspaceNotes = () => {
                         <NoteViewSwitch value={view} onChange={setView} />
                     </div>
                     <NoteCalendarView
-                        queryKey={["notes-calendar", currentWorkspaceId, debouncedQuery, creatorId, tags]}
-                        fetchNotes={(filters) => searchNotes(currentWorkspaceId, { query: debouncedQuery, creatorId, tags, filters, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                        queryKey={["notes-calendar", currentWorkspaceId, debouncedQuery, creatorId, tags, archived]}
+                        fetchNotes={(filters) => searchNotes(currentWorkspaceId, { query: debouncedQuery, creatorId, tags, archived, filters, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                         enabled={!!currentWorkspaceId}
                         getLinkTo={linkTo}
                         listProps={viewListProps}
@@ -178,8 +183,8 @@ const WorkspaceNotes = () => {
     if (view === "map") {
         return (
             <NoteMapView
-                queryKey={["notes-map", currentWorkspaceId, debouncedQuery, creatorId, tags]}
-                fetchNotes={(bbox) => searchNotes(currentWorkspaceId, { query: debouncedQuery, creatorId, tags, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                queryKey={["notes-map", currentWorkspaceId, debouncedQuery, creatorId, tags, archived]}
+                fetchNotes={(bbox) => searchNotes(currentWorkspaceId, { query: debouncedQuery, creatorId, tags, archived, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                 enabled={!!currentWorkspaceId}
                 getLinkTo={linkTo}
                 listProps={viewListProps}
@@ -214,10 +219,12 @@ const WorkspaceNotes = () => {
             placeholder={t("placeholder.search")}
             filters={filters}
             onFiltersChange={update}
-            onReset={() => { reset(); setCreatorId(""); setTags([]); setPinnedOnly(false) }}
+            onReset={() => { reset(); setCreatorId(""); setTags([]); setPinnedOnly(false); setArchived(false) }}
             activeCount={totalActive}
             canReset={hasFilters}
             contentFilters
+            archived={archived}
+            onArchivedChange={setArchived}
             creator={
                 <SelectField
                     aria-label={t("common.creator")}

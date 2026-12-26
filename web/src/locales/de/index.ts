@@ -464,6 +464,8 @@ export default {
     makePrivate: "Privat machen",
     pin: "Anheften",
     unpin: "Loslösen",
+    archive: "Archivieren",
+    unarchive: "Archivierung aufheben",
     private: "Privat",
     workspace: "Arbeitsbereich",
     public: "Öffentlich",
@@ -508,6 +510,9 @@ export default {
     visibilityUpdated: "Sichtbarkeit erfolgreich aktualisiert",
     updateVisibilityFailed: "Sichtbarkeit konnte nicht aktualisiert werden",
     updatePinnedFailed: "Anheften konnte nicht aktualisiert werden",
+    noteArchived: "Notiz archiviert",
+    noteUnarchived: "Archivierung der Notiz aufgehoben",
+    updateArchivedFailed: "Archivierung konnte nicht aktualisiert werden",
     confirmDelete: "Sind Sie sicher, dass Sie diese Notiz löschen möchten?",
     noteDeleted: "Notiz erfolgreich gelöscht",
     deleteNoteFailed: "Notiz konnte nicht gelöscht werden",
@@ -542,6 +547,8 @@ export default {
     addTag: "Tag hinzufügen"
   },
   noteFilter: {
+    status: "Status",
+    statusActive: "Aktiv",
     title: "Filter",
     reset: "Zurücksetzen",
     done: "Fertig",
@@ -615,6 +622,7 @@ export default {
     created: "Erstellt",
     lastUpdated: "Zuletzt aktualisiert",
     pinned: "Angeheftet",
+    archived: "Archiviert",
     creator: "Ersteller",
     allCreators: "Alle Ersteller",
     tagFilter: "Nach Tag filtern",
@@ -1139,6 +1147,7 @@ export default {
     style: "Stil"
   },
   notes: {
+    archivedBanner: "Diese Notiz ist archiviert. Sie erscheint nicht mehr in Listen und in der Suche.",
     contentPlaceholder: "Beginnen Sie mit dem Schreiben ...",
     quickCreate: "Schnellerstellung",
     createNew: "Neu erstellen",

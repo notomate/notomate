@@ -5,6 +5,25 @@ import (
 	"gorm.io/gorm"
 )
 
+// SetNoteArchivedAt writes only archived_at: the note's dates and its search
+// index stay as they are.
+func SetNoteArchivedAt(g *gorm.DB, id string, archivedAt *string) error {
+	return g.Model(&model.Note{}).Where("id = ?", id).Update("archived_at", archivedAt).Error
+}
+
+// archivedNote limits notes (by alias) by whether they are archived; see
+// model.ArchivedExclude.
+func archivedNote(g *gorm.DB, alias, archived string) *gorm.DB {
+	switch archived {
+	case model.ArchivedInclude:
+		return g
+	case model.ArchivedOnly:
+		return g.Where(alias + ".archived_at IS NOT NULL")
+	default:
+		return g.Where(alias + ".archived_at IS NULL")
+	}
+}
+
 // FindNotes lists notes for the workspace note list and Explore. Keywords and
 // block types are matched against the search index (see internal/search), so
 // a note edited moments ago matches its new content once it is reindexed.
@@ -30,6 +49,7 @@ func FindNotes(g *gorm.DB, f model.NoteFilter) ([]model.Note, error) {
 	if f.PinnedOnly {
 		q = q.Where("notes.pinned = ?", true)
 	}
+	q = archivedNote(q, "notes", f.Archived)
 	if f.CreatedBy != "" {
 		q = q.Where("notes.created_by = ?", f.CreatedBy)
 	}

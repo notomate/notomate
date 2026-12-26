@@ -458,6 +458,8 @@ export default {
     makePrivate: "Сделать приватной",
     pin: "Закрепить",
     unpin: "Открепить",
+    archive: "Архивировать",
+    unarchive: "Вернуть из архива",
     private: "Приватная",
     workspace: "Рабочее пространство",
     public: "Публичная",
@@ -502,6 +504,9 @@ export default {
     visibilityUpdated: "Видимость обновлена успешно",
     updateVisibilityFailed: "Ошибка обновления видимости",
     updatePinnedFailed: "Не удалось обновить статус закрепления",
+    noteArchived: "Заметка перемещена в архив",
+    noteUnarchived: "Заметка возвращена из архива",
+    updateArchivedFailed: "Не удалось изменить состояние архива",
     confirmDelete: "Вы уверены, что хотите удалить эту заметку?",
     noteDeleted: "Заметка удалена успешно",
     deleteNoteFailed: "Ошибка удаления заметки",
@@ -536,6 +541,8 @@ export default {
     addTag: "Добавить тег"
   },
   noteFilter: {
+    status: "Статус",
+    statusActive: "Активные",
     title: "Фильтры",
     reset: "Сбросить",
     done: "Готово",
@@ -609,6 +616,7 @@ export default {
     created: "Создано",
     lastUpdated: "Последнее обновление",
     pinned: "Закреплено",
+    archived: "В архиве",
     creator: "Создатель",
     allCreators: "Все создатели",
     tagFilter: "Фильтр по тегу",
@@ -1133,6 +1141,7 @@ export default {
     style: "Стиль"
   },
   notes: {
+    archivedBanner: "Эта заметка в архиве. Она не отображается в списках и поиске.",
     contentPlaceholder: "Начните писать...",
     quickCreate: "Быстрое создание",
     createNew: "Создать новое",

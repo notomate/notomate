@@ -108,6 +108,7 @@ type SearchFilter struct {
 	BBox         *BBox
 	ParentID     string // "null" for root notes
 	PinnedOnly   bool
+	Archived     string // as in NoteFilter
 	CreatedBy    string
 	SortBy       string // "updated_at" or "created_at" (default)
 	SortAsc      bool   // oldest first; newest first by default
