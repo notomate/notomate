@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Check, Layers } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
-import { useIsLg } from "@/hooks/use-media-query"
+import useMediaQuery from "@/hooks/use-media-query"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 import { menuIconClass, menuItemClass, menuListClass } from "@/components/ui/menu"
 import { SelectField } from "@/components/ui/select-field"
@@ -19,7 +19,7 @@ const Initial = ({ name }: { name: string }) => (
 
 /**
  * Narrows the home page to one workspace or shows all of them: a select from
- * `lg`; below it, a button that opens a bottom sheet, like the view switch.
+ * `xl`, where the search row has room for it; below it, a button that opens a bottom sheet, like the view switch.
  */
 const WorkspaceSwitch = ({ workspaces, value, onChange, floating }: {
     workspaces: Workspace[]
@@ -30,10 +30,10 @@ const WorkspaceSwitch = ({ workspaces, value, onChange, floating }: {
     floating?: boolean
 }) => {
     const { t } = useTranslation()
-    const isLg = useIsLg()
+    const isXl = useMediaQuery("(min-width: 1280px)")
     const [sheetOpen, setSheetOpen] = useState(false)
 
-    if (isLg) {
+    if (isXl) {
         return (
             <SelectField
                 value={value || ALL}

@@ -78,6 +78,26 @@ const dateInputClass = (sheet: boolean) =>
         sheet ? "px-2.5 py-2 text-base" : "px-2 py-1 text-xs",
     )
 
+/**
+ * A date box that shows its own value while it has focus. A page that keeps the
+ * filters in its URL passes the new value back a moment late, and being set to
+ * the old one in between would wipe the parts typed so far.
+ */
+function DateInput({ value, min, max, onChange, sheet }: { value: string; min?: string; max?: string; onChange: (v: string) => void; sheet: boolean }) {
+    const [draft, setDraft] = useState<string | null>(null)
+    return (
+        <input
+            type="date"
+            value={draft ?? value}
+            min={min}
+            max={max}
+            onChange={(e) => { setDraft(e.target.value); onChange(e.target.value) }}
+            onBlur={() => setDraft(null)}
+            className={dateInputClass(sheet)}
+        />
+    )
+}
+
 export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, contentFilters = false, sheet = false, canReset, onClose }: NoteFilterPanelProps) {
     const { t } = useTranslation()
 
@@ -162,22 +182,20 @@ export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, con
                     <div className="grid grid-cols-2 gap-2">
                         <label className="flex flex-col gap-1 min-w-0">
                             <span className="text-xs text-muted-foreground">{t("noteFilter.from")}</span>
-                            <input
-                                type="date"
+                            <DateInput
                                 value={filters.customFrom}
                                 max={filters.customTo || undefined}
-                                onChange={(e) => onChange({ customFrom: e.target.value })}
-                                className={dateInputClass(sheet)}
+                                onChange={(customFrom) => onChange({ customFrom })}
+                                sheet={sheet}
                             />
                         </label>
                         <label className="flex flex-col gap-1 min-w-0">
                             <span className="text-xs text-muted-foreground">{t("noteFilter.to")}</span>
-                            <input
-                                type="date"
+                            <DateInput
                                 value={filters.customTo}
                                 min={filters.customFrom || undefined}
-                                onChange={(e) => onChange({ customTo: e.target.value })}
-                                className={dateInputClass(sheet)}
+                                onChange={(customTo) => onChange({ customTo })}
+                                sheet={sheet}
                             />
                         </label>
                     </div>
@@ -210,22 +228,20 @@ export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, con
                         <div className="grid grid-cols-2 gap-2">
                             <label className="flex flex-col gap-1 min-w-0">
                                 <span className="text-xs text-muted-foreground">{t("noteFilter.from")}</span>
-                                <input
-                                    type="date"
+                                <DateInput
                                     value={filters.eventFrom}
                                     max={filters.eventTo || undefined}
-                                    onChange={(e) => onChange({ eventFrom: e.target.value })}
-                                    className={dateInputClass(sheet)}
+                                    onChange={(eventFrom) => onChange({ eventFrom })}
+                                    sheet={sheet}
                                 />
                             </label>
                             <label className="flex flex-col gap-1 min-w-0">
                                 <span className="text-xs text-muted-foreground">{t("noteFilter.to")}</span>
-                                <input
-                                    type="date"
+                                <DateInput
                                     value={filters.eventTo}
                                     min={filters.eventFrom || undefined}
-                                    onChange={(e) => onChange({ eventTo: e.target.value })}
-                                    className={dateInputClass(sheet)}
+                                    onChange={(eventTo) => onChange({ eventTo })}
+                                    sheet={sheet}
                                 />
                             </label>
                         </div>
@@ -270,7 +286,15 @@ export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, con
 }
 
 /** Toggles the filter panel; shows how many filters are active. */
-export function NoteFilterButton({ activeCount, pressed, onClick }: { activeCount: number; pressed: boolean; onClick: () => void }) {
+export function NoteFilterButton({ activeCount, pressed, onClick, floating, boxed = floating }: {
+    activeCount: number
+    pressed: boolean
+    onClick: () => void
+    /** Floating over a map: gives the button a surface and a shadow. */
+    floating?: boolean
+    /** A bordered button as tall as the search box beside it. Implied by `floating`. */
+    boxed?: boolean
+}) {
     const { t } = useTranslation()
     return (
         <button
@@ -280,8 +304,11 @@ export function NoteFilterButton({ activeCount, pressed, onClick }: { activeCoun
             aria-pressed={pressed}
             title={t("noteFilter.title")}
             className={cn(
-                "relative shrink-0 p-2.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-gray-100 transition-colors",
+                "relative shrink-0 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-gray-100 transition-colors",
                 pressed ? "bg-neutral-100 dark:bg-neutral-800 text-gray-900 dark:text-gray-100" : "text-muted-foreground",
+                boxed ? "p-3 border border-neutral-200 dark:border-neutral-700" : "p-2.5",
+                boxed && !pressed && "bg-white dark:bg-neutral-900",
+                floating && "shadow-md",
             )}
         >
             <SlidersHorizontal size={16} />
@@ -321,7 +348,7 @@ export function NoteFilterSheet({ open, onOpenChange, ...panel }: NoteFilterShee
 
 const DRAWER_TRANSITION_MS = 200
 
-/** Right-side drawer for the panel between `lg` and `xl`. */
+/** Right-side drawer for the panel, where it has no column beside the notes. */
 export function NoteFilterDrawer({ open, onOpenChange, ...panel }: NoteFilterSheetProps) {
     // Stay mounted through the closing transition; `visible` drives the slide.
     const [mounted, setMounted] = useState(open)

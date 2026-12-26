@@ -139,6 +139,31 @@ export function toFilterParams(f: NoteFilters, now = new Date()): NoteFilterPara
     return params
 }
 
+type DateRangeParams = Partial<Record<"dateField" | "from" | "to" | "eventFrom" | "eventTo", string>>
+
+/**
+ * Narrows a calendar's visible range by the filters, or null when they don't
+ * overlap. The API takes one date field, so a filter on another field wins and
+ * the calendar leaves out the notes outside its range.
+ */
+export function withinRange(range: DateRangeParams, params: NoteFilterParams): DateRangeParams & Omit<NoteFilterParams, "dateField"> | null {
+    const later = (a?: string, b?: string) => a && b ? (a > b ? a : b) : a ?? b
+    const earlier = (a?: string, b?: string) => a && b ? (a < b ? a : b) : a ?? b
+    const merged = { ...range, ...params }
+    if (!params.dateField || params.dateField === range.dateField) {
+        merged.from = later(range.from, params.from)
+        merged.to = earlier(range.to, params.to)
+        if (merged.from && merged.to && merged.from >= merged.to) return null
+    } else {
+        merged.from = params.from
+        merged.to = params.to
+    }
+    merged.eventFrom = later(range.eventFrom, params.eventFrom)
+    merged.eventTo = earlier(range.eventTo, params.eventTo)
+    if (merged.eventFrom && merged.eventTo && merged.eventFrom > merged.eventTo) return null
+    return merged
+}
+
 /** Number of filters that differ from the defaults (sort and order are not counted). */
 export function countActiveFilters(f: NoteFilters): number {
     return (f.datePreset !== "any" ? 1 : 0) + f.blockKinds.length +
@@ -149,11 +174,12 @@ const oneOf = <T extends string>(value: string | null, allowed: readonly T[], fa
     allowed.includes(value as T) ? (value as T) : fallback
 const dateOrEmpty = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "")
 
-/** Adds the filters that differ from the defaults to a page URL's query. */
+/** Sets the filters that differ from the defaults in a page URL's query, and drops the others. */
 export function writeFiltersToUrl(f: NoteFilters, url: URLSearchParams) {
     for (const key of Object.keys(DEFAULT_NOTE_FILTERS) as (keyof NoteFilters)[]) {
         const value = String(f[key])
         if (value !== String(DEFAULT_NOTE_FILTERS[key])) url.set(key, value)
+        else url.delete(key)
     }
 }
 

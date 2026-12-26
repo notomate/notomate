@@ -1,14 +1,17 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { Activity, BarChart3, Hash, Layers, ListTodo, type LucideIcon } from "lucide-react"
 import { getHome, getHomeStats } from "@/api/home"
 import { searchHome, type TagCount } from "@/api/search"
 import type { NoteData } from "@/api/note"
 import { cn } from "@/lib/utils"
-import { useIsLg } from "@/hooks/use-media-query"
+import useMediaQuery, { useIsLg } from "@/hooks/use-media-query"
 import useDocumentTitle from "@/hooks/use-document-title"
+import CreatorFilterChip from "@/components/notecard/CreatorFilterChip"
+import { SelectField } from "@/components/ui/select-field"
+import { getWorkspaceMembers } from "@/api/workspace"
 import LoadError from "@/components/loaderror/LoadError"
 import NoteList from "@/components/notecard/NoteList"
 import NoteListSkeleton from "@/components/notecard/NoteListSkeleton"
@@ -16,16 +19,21 @@ import { Skeleton } from "@/components/ui/skeleton"
 import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
 import ActivityHeatmap, { HEATMAP_WEEKS } from "@/components/homestats/ActivityHeatmap"
 import FilterChip, { TagChip } from "@/components/notefilter/FilterChip"
-import { BLOCK_KINDS, readFiltersFromUrl, toFilterParams } from "@/components/notefilter/note-filters"
+import { NoteFilterButton, NoteFilterDrawer, NoteFilterPanel, NoteFilterSheet } from "@/components/notefilter/NoteFilterPanel"
+import TagFilterInput from "@/components/notefilter/TagFilterInput"
+import { DEFAULT_NOTE_FILTERS, countActiveFilters, readFiltersFromUrl, toFilterParams, withinRange, writeFiltersToUrl, type NoteFilters } from "@/components/notefilter/note-filters"
 import { BlockKindBars, TaskMeter } from "@/components/homestats/BlockStats"
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
 import NoteMapView from "@/components/noteviews/NoteMapView"
+import HomeFilterChips from "./HomeFilterChips"
 import WorkspaceSwitch from "./WorkspaceSwitch"
 import { useWorkspaceStore } from "@/stores/workspace"
 import NoteViewSwitch from "@/components/noteviews/NoteViewSwitch"
 import { VIEW_PAGE_SIZE, parseNoteView, type NoteView } from "@/components/noteviews/note-views"
 
 const SEARCH_PAGE_SIZE = 20
+/** SelectField value for "no creator filter"; Radix reserves "". */
+const ALL_CREATORS = "__all__"
 
 const Section = ({ icon: Icon, title, className, headerClassName, children }: { icon: LucideIcon, title: string, className?: string, headerClassName?: string, children: ReactNode }) => (
     <section className={cn("flex flex-col gap-2 min-w-0", className)}>
@@ -78,12 +86,13 @@ const TagShortcuts = ({ tags, selected, onToggle, row }: { tags: TagCount[], sel
 
 /**
  * The home page: recent and pinned notes of every workspace the user belongs
- * to, or of a picked one, and a search across them by keyword, tag, day or kind
- * of block.
+ * to, or of a picked one, and a search across them by keyword and by a
+ * workspace's filters.
  */
 const HomePage = () => {
-    const { t, i18n } = useTranslation()
+    const { t } = useTranslation()
     const isLg = useIsLg()
+    const isXl = useMediaQuery("(min-width: 1280px)")
     useDocumentTitle(t("menu.home"))
     const scrollRef = useRef<HTMLDivElement | null>(null)
     const observerRef = useRef<IntersectionObserver | null>(null)
@@ -94,16 +103,19 @@ const HomePage = () => {
     const query = searchParams.get("q")?.trim() ?? ""
     // The view lives in the URL too (?view=calendar|map), like a workspace's notes.
     const view = parseNoteView(searchParams.get("view"))
-    // So do the filters: ?tag=a&tag=b, all required; ?date=YYYY-MM-DD, the day created;
-    // and ?blocks=image,todo, at least one of them, as in a workspace's filters.
+    // So do the filters, under the names a workspace's notes use: ?tag=a&tag=b, all
+    // required, ?creator=id and those of the filter panel.
     const tags = searchParams.getAll("tag")
-    const noteFilters = readFiltersFromUrl(new URLSearchParams({
-        customFrom: searchParams.get("date") ?? "",
-        blockKinds: searchParams.get("blocks") ?? "",
-    }))
-    const { customFrom: date, blockKinds } = noteFilters
-    const filters = toFilterParams({ ...noteFilters, datePreset: date ? "custom" : "any", customTo: date })
-    const filtering = query !== "" || tags.length > 0 || date !== "" || blockKinds.length > 0
+    const creatorId = searchParams.get("creator") ?? ""
+    const noteFilters = readFiltersFromUrl(searchParams)
+    const filters = toFilterParams(noteFilters)
+    // The day picked in the heatmap: a custom range of one day of creation.
+    const { sort, order, datePreset, dateField, customFrom, customTo, blockKinds } = noteFilters
+    const date = datePreset === "custom" && dateField === "created" && customFrom === customTo ? customFrom : ""
+    const activeCount = countActiveFilters(noteFilters) + tags.length + (creatorId ? 1 : 0)
+    const canReset = activeCount > 0 || sort !== DEFAULT_NOTE_FILTERS.sort || order !== DEFAULT_NOTE_FILTERS.order
+    const filtering = query !== "" || canReset
+    const [filterOpen, setFilterOpen] = useState(false)
 
     // ?workspace=id narrows the page to one workspace; one the user is no longer in is ignored.
     const { workspaces, isFetched } = useWorkspaceStore()
@@ -121,26 +133,44 @@ const HomePage = () => {
     const setView = (v: NoteView) => {
         if (v !== view) updateParams((p) => v === "list" ? p.delete("view") : p.set("view", v), false)
     }
-    const toggleTag = (tag: string) => {
-        const next = tags.some((s) => sameTag(s, tag)) ? tags.filter((s) => !sameTag(s, tag)) : [...tags, tag]
+    const scrollToTop = () => scrollRef.current?.scrollTo({ top: 0 })
+    const setTags = (next: string[]) => {
         updateParams((p) => {
             p.delete("tag")
             next.forEach((s) => p.append("tag", s))
         })
-        scrollRef.current?.scrollTo({ top: 0 })
+        scrollToTop()
     }
-    const setDate = (day: string | null) => {
-        updateParams((p) => day ? p.set("date", day) : p.delete("date"))
-        scrollRef.current?.scrollTo({ top: 0 })
+    const toggleTag = (tag: string) =>
+        setTags(tags.some((s) => sameTag(s, tag)) ? tags.filter((s) => !sameTag(s, tag)) : [...tags, tag])
+    const setFilters = (patch: Partial<NoteFilters>) => {
+        updateParams((p) => writeFiltersToUrl({ ...noteFilters, ...patch }, p))
+        scrollToTop()
     }
-    const toggleBlockKind = (kind: string) => {
-        const next = blockKinds.includes(kind) ? blockKinds.filter((k) => k !== kind) : [...blockKinds, kind]
-        updateParams((p) => next.length ? p.set("blocks", next.join(",")) : p.delete("blocks"))
-        scrollRef.current?.scrollTo({ top: 0 })
+    const setDate = (day: string | null) =>
+        setFilters({ dateField: "created", datePreset: day ? "custom" : "any", customFrom: day ?? "", customTo: day ?? "" })
+    const toggleBlockKind = (kind: string) =>
+        setFilters({ blockKinds: blockKinds.includes(kind) ? blockKinds.filter((k) => k !== kind) : [...blockKinds, kind] })
+    const setCreator = (id: string) => {
+        updateParams((p) => id ? p.set("creator", id) : p.delete("creator"))
+        scrollToTop()
+    }
+    const resetFilters = () => {
+        updateParams((p) => {
+            p.delete("tag")
+            p.delete("creator")
+            writeFiltersToUrl(DEFAULT_NOTE_FILTERS, p)
+        })
+        scrollToTop()
     }
     const setWorkspace = (id: string) => {
-        updateParams((p) => id ? p.set("workspace", id) : p.delete("workspace"))
-        scrollRef.current?.scrollTo({ top: 0 })
+        updateParams((p) => {
+            if (id) p.set("workspace", id)
+            else p.delete("workspace")
+            // Someone from the other workspaces may not be in this one.
+            if (id) p.delete("creator")
+        })
+        scrollToTop()
     }
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -153,9 +183,19 @@ const HomePage = () => {
     const home = useQuery({ queryKey: ["home", workspaceId], queryFn: () => getHome(workspaceId), refetchOnMount: "always", placeholderData: keepPreviousData })
     const stats = useQuery({ queryKey: ["home-stats", HEATMAP_WEEKS, workspaceId], queryFn: () => getHomeStats(HEATMAP_WEEKS * 7, workspaceId), refetchOnMount: "always", placeholderData: keepPreviousData })
 
+    // The creators to pick from: the members of the workspaces shown.
+    const members = useQueries({
+        queries: (workspaceId ? [workspaceId] : workspaces.map((w) => w.id)).map((id) => ({
+            queryKey: ["workspaceMembers", id],
+            queryFn: () => getWorkspaceMembers(id),
+            enabled: filterOpen || creatorId !== "",
+        })),
+        combine: (all) => [...new Map(all.flatMap((r) => r.data ?? []).map((m) => [m.user_id, m])).values()],
+    })
+
     const results = useInfiniteQuery({
-        queryKey: ["home-search", workspaceId, query, tags, date, blockKinds],
-        queryFn: ({ pageParam }) => searchHome({ workspaceId, query, tags, filters, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
+        queryKey: ["home-search", workspaceId, query, creatorId, tags, filters],
+        queryFn: ({ pageParam }) => searchHome({ workspaceId, query, creatorId, tags, filters, pageNumber: Number(pageParam), pageSize: SEARCH_PAGE_SIZE }),
         getNextPageParam: (last, all) => last.notes.length === SEARCH_PAGE_SIZE ? all.length + 1 : undefined,
         initialPageParam: 1,
         enabled: filtering && view === "list",
@@ -174,7 +214,7 @@ const HomePage = () => {
     }, [results])
 
     const noteLink = (note: NoteData) => `/workspaces/${note.workspace_id}/notes/${note.id}`
-    const listProps = { getLinkTo: noteLink }
+    const listProps = { onCreatorClick: (note: NoteData) => setCreator(note.created_by_id ?? "") }
 
     if (home.data && home.data.workspaces.length === 0) {
         return <Navigate to="/workspace-setup" replace />
@@ -191,34 +231,63 @@ const HomePage = () => {
 
     const unselectedTags = (stats.data?.tags ?? []).filter(({ tag }) => !tags.some((s) => sameTag(s, tag)))
 
-    // On a phone the switch is an icon, so the picked workspace is named by a chip like the other filters.
-    const workspaceChip = !isLg && workspace
+    // Where the switch is an icon, the picked workspace is named by a chip like the other filters.
+    const workspaceChip = !isXl && workspace
+    const creator = members.find((m) => m.user_id === creatorId)
+
+    const filterPanel = {
+        filters: noteFilters,
+        onChange: setFilters,
+        onReset: resetFilters,
+        canReset,
+        contentFilters: true,
+        tags: <TagFilterInput tags={tags} onChange={setTags} suggestions={stats.data?.tags ?? []} />,
+        creator: (
+            <SelectField
+                aria-label={t("common.creator")}
+                value={creatorId || ALL_CREATORS}
+                onChange={(v) => setCreator(v === ALL_CREATORS ? "" : v)}
+                className="text-sm py-1.5"
+                options={[
+                    { value: ALL_CREATORS, label: t("common.allCreators") },
+                    ...members.map((m) => ({ value: m.user_id, label: m.user_name })),
+                ]}
+            />
+        ),
+    }
+    // Beside the notes list the panel takes the place of the stats; elsewhere it slides over the page.
+    const filterColumn = filterOpen && isLg && view === "list"
+    const filterOverlay = (
+        <>
+            <NoteFilterDrawer open={filterOpen && isLg && view !== "list"} onOpenChange={setFilterOpen} {...filterPanel} />
+            <NoteFilterSheet open={filterOpen && !isLg} onOpenChange={setFilterOpen} {...filterPanel} />
+        </>
+    )
+
     const workspaceSwitch = (floating?: boolean) => workspaces.length > 1 && (
         <WorkspaceSwitch workspaces={workspaces} value={workspaceId} onChange={setWorkspace} floating={floating} />
     )
 
     const searchControls = (floating?: boolean) => (
         <div className="flex flex-wrap items-center gap-2">
-            {isLg && workspaceSwitch(floating)}
-            <NoteSearchInput value={search} onChange={setSearch} placeholder={workspace ? t("pages.home.searchWorkspace", { name: workspace.name }) : t("pages.home.searchPlaceholder")} floating={floating} className={cn("flex-1", floating ? "min-w-[10rem]" : "min-w-0")} />
-            {!isLg && workspaceSwitch(floating)}
+            {isXl && workspaceSwitch(floating)}
+            <NoteSearchInput value={search} onChange={setSearch} placeholder={workspace ? t("pages.home.searchWorkspace", { name: workspace.name }) : t("pages.home.searchPlaceholder")} floating={floating} className={cn("flex-1", floating ? "min-w-[8rem]" : "min-w-0")} />
+            {!isXl && workspaceSwitch(floating)}
             <NoteViewSwitch value={view} onChange={setView} floating={floating} boxed />
-            {(workspaceChip || tags.length > 0 || date || blockKinds.length > 0) && (
+            <NoteFilterButton activeCount={activeCount} pressed={filterOpen} onClick={() => setFilterOpen((o) => !o)} floating={floating} boxed />
+            {(workspaceChip || activeCount > 0) && (
                 <div className="basis-full min-w-0 flex flex-wrap items-center gap-1.5">
                     {workspaceChip && (
                         <FilterChip icon={Layers} label={workspaceChip.name} removeLabel={t("common.clear")} onRemove={() => setWorkspace("")} />
                     )}
-                    {date && (
-                        <FilterChip
-                            label={new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(`${date}T00:00`))}
-                            removeLabel={t("common.clear")}
-                            onRemove={() => setDate(null)}
+                    {creator && (
+                        <CreatorFilterChip
+                            creator={{ id: creator.user_id, name: creator.user_name, avatarUrl: creator.user_avatar_url }}
+                            onClear={() => setCreator("")}
                         />
                     )}
                     {tags.map((tag) => <TagChip key={tag} tag={tag} onRemove={() => toggleTag(tag)} />)}
-                    {BLOCK_KINDS.filter((k) => blockKinds.includes(k.id)).map(({ id, icon }) => (
-                        <FilterChip key={id} icon={icon} label={t(`noteFilter.block.${id}`)} removeLabel={t("common.clear")} onRemove={() => toggleBlockKind(id)} />
-                    ))}
+                    <HomeFilterChips filters={noteFilters} onChange={setFilters} />
                 </div>
             )}
         </div>
@@ -228,13 +297,15 @@ const HomePage = () => {
         return (
             <div className="h-full">
                 <NoteMapView
-                    queryKey={["home-map", workspaceId, query, tags, date, blockKinds]}
-                    fetchNotes={(bbox) => searchHome({ workspaceId, query, tags, filters, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                    queryKey={["home-map", workspaceId, query, creatorId, tags, filters]}
+                    fetchNotes={(bbox) => searchHome({ workspaceId, query, creatorId, tags, filters, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                     getLinkTo={noteLink}
+                    listProps={listProps}
                     controls={searchControls(true)}
                     // As wide as the search row of the list view.
                     controlsClassName="sm:w-[568px]"
                 />
+                {filterOverlay}
             </div>
         )
     }
@@ -246,7 +317,7 @@ const HomePage = () => {
             : pinnedAndRecentNotes.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
             : (
                 <div className={cn("transition-opacity", home.isPlaceholderData && "opacity-50")} aria-busy={home.isPlaceholderData}>
-                    <NoteList notes={pinnedAndRecentNotes} {...listProps} showPinned />
+                    <NoteList notes={pinnedAndRecentNotes} getLinkTo={noteLink} {...listProps} showPinned />
                 </div>
             )
     )
@@ -261,7 +332,7 @@ const HomePage = () => {
                 <Empty>{t("pages.home.noSearchResults")}</Empty>
             ) : (
                 <div className={`transition-opacity ${results.isPlaceholderData ? "opacity-50" : ""}`} aria-busy={results.isPlaceholderData}>
-                    <NoteList notes={searchNotes} {...listProps} />
+                    <NoteList notes={searchNotes} getLinkTo={noteLink} {...listProps} />
                     {results.isFetchNextPageError && !results.isFetchingNextPage
                         ? <LoadError onRetry={() => results.fetchNextPage()} />
                         : <div ref={loadMoreRef} className="h-px" />}
@@ -283,10 +354,14 @@ const HomePage = () => {
                     {view === "calendar" ? (
                         <div className="px-4">
                             <NoteCalendarView
-                                queryKey={["home-calendar", workspaceId, query, tags, date, blockKinds]}
-                                // A picked creation day in the filters wins over the visible range.
-                                fetchNotes={(range) => searchHome({ workspaceId, query, tags, filters: { ...range, ...filters }, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                                queryKey={["home-calendar", workspaceId, query, creatorId, tags, filters]}
+                                fetchNotes={async (range) => {
+                                    const inRange = withinRange(range, filters)
+                                    if (!inRange) return { notes: [], pending: 0 }
+                                    return searchHome({ workspaceId, query, creatorId, tags, filters: inRange, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })
+                                }}
                                 getLinkTo={noteLink}
+                                listProps={listProps}
                             />
                         </div>
                     ) : (
@@ -307,7 +382,14 @@ const HomePage = () => {
                     )}
                 </div>
                 {/* Beside the notes from `lg`, staying in view as they scroll; below them otherwise, in two columns from `sm`. */}
-                {view !== "calendar" && (
+                {filterColumn && (
+                    <div className="min-w-0 px-4 pt-4 pb-8 sticky top-0 max-h-svh overflow-y-auto hide-scrollbar">
+                        <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-4">
+                            <NoteFilterPanel {...filterPanel} onClose={() => setFilterOpen(false)} />
+                        </div>
+                    </div>
+                )}
+                {view !== "calendar" && !filterColumn && (
                     <div className="min-w-0 pb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 items-start gap-y-5 lg:pt-4 lg:sticky lg:top-0 lg:max-h-svh lg:overflow-y-auto hide-scrollbar">
                         {/* The heading is as tall as the search box, so the first card lines up with the first note. */}
                         <Section icon={Activity} title={t("pages.home.activity")} headerClassName="lg:h-[42px]">
@@ -336,6 +418,7 @@ const HomePage = () => {
                     </div>
                 )}
             </div>
+            {filterOverlay}
         </div>
     )
 }

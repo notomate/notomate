@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigationType, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query"
-import { Tag } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { getSearchTags, searchNotes } from "@/api/search"
 import type { NoteData } from "@/api/note"
@@ -17,6 +16,7 @@ import CreatorFilterChip from "@/components/notecard/CreatorFilterChip"
 import { SelectField } from "@/components/ui/select-field"
 import { FilteredNoteListLayout } from "@/components/notefilter/FilteredNoteListLayout"
 import { TagChip } from "@/components/notefilter/FilterChip"
+import TagFilterInput from "@/components/notefilter/TagFilterInput"
 import { readFiltersFromUrl, useNoteFilters, writeFiltersToUrl } from "@/components/notefilter/note-filters"
 import WorkspaceHomeHeader from "@/components/workspaceheader/WorkspaceHomeHeader"
 import NoteCalendarView from "@/components/noteviews/NoteCalendarView"
@@ -45,7 +45,6 @@ const WorkspaceNotes = () => {
     const [debouncedQuery, setDebouncedQuery] = useState(() => query.trim())
     const [creatorId, setCreatorId] = useState(() => searchParams.get("creator") ?? "")
     const [tags, setTags] = useState<string[]>(() => searchParams.getAll("tag"))
-    const [tagInput, setTagInput] = useState("")
     const [pinnedOnly, setPinnedOnly] = useState(() => searchParams.has("pinned"))
     const { filters, params, update, reset, activeCount, sortChanged } = useNoteFilters(() => readFiltersFromUrl(searchParams))
     const [view, setView] = useState<NoteView>(() => parseNoteView(searchParams.get("view")))
@@ -96,12 +95,6 @@ const WorkspaceNotes = () => {
         staleTime: 60_000,
     })
 
-    const addTag = (raw: string) => {
-        const tag = raw.trim().replace(/^#+/, "").trim()
-        setTagInput("")
-        if (!tag || tags.some((t) => t.toLowerCase() === tag.toLowerCase())) return
-        setTags([...tags, tag])
-    }
     const removeTag = (tag: string) => setTags(tags.filter((t) => t !== tag))
 
     const { data, isLoading, isError, refetch, isPlaceholderData, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery({
@@ -235,44 +228,7 @@ const WorkspaceNotes = () => {
                     ]}
                 />
             }
-            tags={
-                <div className="flex flex-wrap items-center gap-1.5">
-                    {tags.map((tag) => <TagChip key={tag} tag={tag} onRemove={() => removeTag(tag)} />)}
-                    <label className="inline-flex flex-1 min-w-[8rem] items-center gap-1.5 px-2 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm text-gray-700 dark:text-gray-200">
-                        <Tag size={14} className="shrink-0 text-muted-foreground" />
-                        <input
-                            type="text"
-                            list="search-tag-suggestions"
-                            value={tagInput}
-                            onChange={(e) => {
-                                const value = e.target.value
-                                // Picking a datalist option sets the whole tag at once.
-                                if (tagSuggestions.some((s) => s.tag === value)) addTag(value)
-                                else setTagInput(value)
-                            }}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === ",") {
-                                    e.preventDefault()
-                                    addTag(tagInput)
-                                } else if (e.key === "Backspace" && !tagInput && tags.length) {
-                                    setTags(tags.slice(0, -1))
-                                }
-                            }}
-                            onBlur={() => tagInput && addTag(tagInput)}
-                            placeholder={t("common.addTag")}
-                            aria-label={t("common.tagFilter")}
-                            className="w-full min-w-0 bg-transparent outline-none placeholder:text-gray-400 dark:placeholder:text-neutral-400"
-                        />
-                        <datalist id="search-tag-suggestions">
-                            {tagSuggestions
-                                .filter((s) => !tags.some((t) => t.toLowerCase() === s.tag.toLowerCase()))
-                                .map((s) => (
-                                    <option key={s.tag} value={s.tag} label={`${s.tag} (${s.count})`} />
-                                ))}
-                        </datalist>
-                    </label>
-                </div>
-            }
+            tags={<TagFilterInput tags={tags} onChange={setTags} suggestions={tagSuggestions} />}
             chips={chips}
         >
             {isLoading ? (
