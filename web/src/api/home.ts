@@ -11,7 +11,6 @@ export interface HomeData {
   workspaces: HomeWorkspace[];
   /** Most recently edited first. */
   recent: SearchNote[];
-  pinned: SearchNote[];
 }
 
 /** `workspaceId` narrows the notes to one workspace; every workspace otherwise. */

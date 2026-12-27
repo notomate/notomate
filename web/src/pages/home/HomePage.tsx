@@ -46,7 +46,7 @@ const Empty = ({ children }: { children: ReactNode }) => (
 const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 /**
- * The home page: recent and pinned notes of every workspace the user belongs
+ * The home page: the recently edited notes of every workspace the user belongs
  * to, or of a picked one, and a search across them by keyword and by a
  * workspace's filters.
  */
@@ -197,13 +197,7 @@ const HomePage = () => {
     }
 
     const searchNotes = results.data?.pages.flatMap((p) => p.notes) ?? []
-    const pinned = home.data?.pinned ?? []
-    // Pinned notes first, then the recently edited ones that are not pinned.
-    const pinnedIds = new Set(pinned.map((n) => n.id))
-    const pinnedAndRecentNotes = [
-        ...pinned,
-        ...(home.data?.recent ?? []).filter((n) => !pinnedIds.has(n.id)),
-    ]
+    const recentNotes = home.data?.recent ?? []
 
     // The list has the workspaces in its left column; the calendar and map switch them in the search row,
     // where a chip names the picked one when the switch is only an icon.
@@ -321,14 +315,14 @@ const HomePage = () => {
         )
     }
 
-    const pinnedAndRecent = home.isError && !home.data ? (
+    const recent = home.isError && !home.data ? (
         <LoadError onRetry={() => home.refetch()} />
     ) : (
         home.isLoading ? <NoteListSkeleton count={4} />
-            : pinnedAndRecentNotes.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
+            : recentNotes.length === 0 ? <Empty>{t("pages.home.noRecent")}</Empty>
             : (
                 <div className={cn("transition-opacity", home.isPlaceholderData && "opacity-50")} aria-busy={home.isPlaceholderData}>
-                    <NoteList notes={pinnedAndRecentNotes} getLinkTo={noteLink} {...listProps} showPinned />
+                    <NoteList notes={recentNotes} getLinkTo={noteLink} {...listProps} showPinned />
                 </div>
             )
     )
@@ -359,7 +353,7 @@ const HomePage = () => {
             onFilterOpenChange={setFilterOpen}
             side={<NoteStats stats={stats} tags={tags} onToggleTag={toggleTag} filters={noteFilters} onFiltersChange={setFilters} />}
         >
-            {filtering ? searchResults : pinnedAndRecent}
+            {filtering ? searchResults : recent}
             {dialogs}
         </FilteredNoteListLayout>
     )

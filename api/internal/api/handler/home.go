@@ -13,7 +13,6 @@ import (
 
 const (
 	homeRecentNotes = 12
-	homePinnedNotes = 50
 	homeTags        = 30
 )
 
@@ -25,7 +24,6 @@ type HomeWorkspace struct {
 type HomeResponse struct {
 	Workspaces []HomeWorkspace      `json:"workspaces"`
 	Recent     []SearchNoteResponse `json:"recent"`
-	Pinned     []SearchNoteResponse `json:"pinned"`
 }
 
 // memberWorkspaces lists the workspaces the user belongs to. The home
@@ -58,8 +56,8 @@ func homeScope(c echo.Context, ids []string) ([]string, error) {
 }
 
 // GetHome gathers, across every workspace the user belongs to or the one in
-// workspaceId, the notes edited most recently and the pinned notes. The
-// workspaces listed are always all of them.
+// workspaceId, the notes edited most recently. The workspaces listed are
+// always all of them.
 func (h Handler) GetHome(c echo.Context) error {
 	user := c.Get("user").(model.User)
 	workspaces, ids, err := h.memberWorkspaces(user.ID)
@@ -72,7 +70,6 @@ func (h Handler) GetHome(c echo.Context) error {
 	res := HomeResponse{
 		Workspaces: make([]HomeWorkspace, 0, len(workspaces)),
 		Recent:     []SearchNoteResponse{},
-		Pinned:     []SearchNoteResponse{},
 	}
 	if len(ids) == 0 {
 		return c.JSON(http.StatusOK, res)
@@ -81,22 +78,14 @@ func (h Handler) GetHome(c echo.Context) error {
 		res.Workspaces = append(res.Workspaces, HomeWorkspace{ID: w.ID, Name: w.Name})
 	}
 
-	for _, part := range []struct {
-		dst    *[]SearchNoteResponse
-		filter model.SearchFilter
-	}{
-		{&res.Recent, model.SearchFilter{SortBy: "updated_at", PageSize: homeRecentNotes}},
-		{&res.Pinned, model.SearchFilter{SortBy: "updated_at", PinnedOnly: true, PageSize: homePinnedNotes}},
-	} {
-		f := part.filter
-		f.WorkspaceIDs, f.UserID, f.PageNumber = ids, user.ID, 1
-		notes, err := h.db.SearchNotes(f)
-		if err != nil {
-			return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
-		}
-		if *part.dst, err = h.searchNoteResponses(notes); err != nil {
-			return err
-		}
+	notes, err := h.db.SearchNotes(model.SearchFilter{
+		WorkspaceIDs: ids, UserID: user.ID, SortBy: "updated_at", PageNumber: 1, PageSize: homeRecentNotes,
+	})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	if res.Recent, err = h.searchNoteResponses(notes); err != nil {
+		return err
 	}
 
 	return c.JSON(http.StatusOK, res)
