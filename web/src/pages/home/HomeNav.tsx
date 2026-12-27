@@ -54,7 +54,7 @@ const HomeNav = ({ workspaces, workspaceId, onWorkspaceChange, views, active, on
             </div>
             <div className="flex gap-2 max-lg:px-4 max-lg:overflow-x-auto hide-scrollbar lg:flex-col lg:gap-0.5">
                 {items.map(({ id, label, filters, icon: Icon }) => (
-                    <button key={id} type="button" aria-pressed={active === filters} onClick={() => onSelect(filters)} className={cn(navItemClass(active === filters), "max-lg:shrink-0 max-lg:grow max-lg:max-w-[12rem]")}>
+                    <button key={id} type="button" aria-pressed={active === filters} onClick={() => onSelect(filters)} className={cn(navItemClass(active === filters), "max-lg:shrink-0 max-lg:max-w-[12rem]")}>
                         <Icon size={16} className={cn("shrink-0", active !== filters && "text-muted-foreground")} />
                         <span className="truncate">{label}</span>
                     </button>
