@@ -21,7 +21,8 @@
 ```bash
 git clone https://github.com/notomate/notomate.git
 cd notomate
-cp .env.example .env   # 設定 APP_SECRET 與 MySQL 密碼（DB_DSN 內的也要改）
+# 建立 .env 並產生隨機的 APP_SECRET，接著修改其中的 MySQL 密碼（DB_DSN 內的也要改）
+sed "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" .env.example > .env
 docker compose up -d
 ```
 

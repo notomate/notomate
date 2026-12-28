@@ -21,7 +21,8 @@ Write anything, anywhere — from a quick memo to a full blog post. The block-ba
 ```bash
 git clone https://github.com/notomate/notomate.git
 cd notomate
-cp .env.example .env   # set APP_SECRET and the MySQL passwords (also in DB_DSN)
+# Create .env with a random APP_SECRET, then change the MySQL passwords in it (also in DB_DSN)
+sed "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" .env.example > .env
 docker compose up -d
 ```
 
