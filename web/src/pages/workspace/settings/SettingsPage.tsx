@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { deleteWorkspace, getWorkspaceMembers, updateWorkspace } from "@/api/workspace"
+import { deleteWorkspace, getWorkspaceMembers, updateWorkspace, workspaceExportUrl } from "@/api/workspace"
 import OneColumn from "@/components/onecolumn/OneColumn"
 import SettingsCard from "@/components/settings/SettingsCard"
 import { Button } from "@/components/ui/button"
@@ -102,6 +102,18 @@ const Settings = () => {
                 />
 
                 {(isOwner || currentRole === 'admin') && <GoogleMapsSection workspaceId={workspaceId} />}
+
+                {workspace && (
+                    <SettingsCard
+                        title={t("export.title")}
+                        description={t("export.description")}
+                        action={
+                            <Button asChild variant="outline">
+                                <a href={workspaceExportUrl(workspaceId)} download>{t("export.download")}</a>
+                            </Button>
+                        }
+                    />
+                )}
 
                 {isOwner && (
                     <SettingsCard

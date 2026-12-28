@@ -85,3 +85,6 @@ export const removeMember = async (workspaceId: string, userId: string) => {
   });
   return response.data;
 };
+
+/** Downloads a zip of what the user can see in the workspace. */
+export const workspaceExportUrl = (workspaceId: string) => `/api/v1/workspaces/${workspaceId}/export`;

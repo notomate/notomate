@@ -22,6 +22,11 @@ export default {
     settings: "Settings",
     explore: "Explore",
   },
+  export: {
+    title: "Export workspace",
+    description: "A zip file with every note you can see as Markdown, all attachments, and views as JSON.",
+    download: "Download",
+  },
   trash: {
     hint: "Notes you delete in this workspace. Only you can see them.",
     empty: "The trash is empty",

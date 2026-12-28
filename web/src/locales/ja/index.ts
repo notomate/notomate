@@ -22,6 +22,11 @@ export default {
     settings: "設定",
     explore: "探索",
   },
+  export: {
+    title: "ワークスペースをエクスポート",
+    description: "あなたが閲覧できるすべてのノート（Markdown）、すべての添付ファイル、ビュー（JSON）を含む zip ファイルです。",
+    download: "ダウンロード",
+  },
   trash: {
     hint: "このワークスペースであなたが削除したノートです。あなただけが見られます。",
     empty: "ゴミ箱は空です",

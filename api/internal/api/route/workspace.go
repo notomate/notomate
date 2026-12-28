@@ -48,6 +48,7 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 	g.POST("", h.CreateWorkspace)
 	g.PUT("/:workspaceId", h.UpdateWorkspace)
 	g.DELETE("/:workspaceId", h.DeleteWorkspace)
+	g.GET("/:workspaceId/export", h.ExportWorkspace, member)
 
 	// Structured search over the index built by internal/search. Members
 	// only: unlike the notes list it is not meant for outside visitors.

@@ -22,6 +22,11 @@ export default {
     settings: "设置",
     explore: "浏览",
   },
+  export: {
+    title: "导出工作区",
+    description: "下载一个 zip 文件，包含你能看到的所有笔记（Markdown）、全部附件，以及视图（JSON）。",
+    download: "下载",
+  },
   trash: {
     hint: "你在此工作区删除的笔记，只有你能看到。",
     empty: "回收站是空的",

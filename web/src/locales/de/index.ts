@@ -22,6 +22,11 @@ export default {
     settings: "Einstellungen",
     explore: "Erkunden",
   },
+  export: {
+    title: "Arbeitsbereich exportieren",
+    description: "Eine ZIP-Datei mit allen für Sie sichtbaren Notizen als Markdown, allen Anhängen und den Ansichten als JSON.",
+    download: "Herunterladen",
+  },
   trash: {
     hint: "Notizen, die Sie in diesem Arbeitsbereich gelöscht haben. Nur Sie können sie sehen.",
     empty: "Der Papierkorb ist leer",

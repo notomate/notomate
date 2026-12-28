@@ -22,6 +22,11 @@ export default {
     settings: "설정",
     explore: "탐색",
   },
+  export: {
+    title: "워크스페이스 내보내기",
+    description: "볼 수 있는 모든 노트(Markdown), 모든 첨부 파일, 보기(JSON)가 담긴 zip 파일입니다.",
+    download: "다운로드",
+  },
   trash: {
     hint: "이 워크스페이스에서 삭제한 노트입니다. 본인만 볼 수 있습니다.",
     empty: "휴지통이 비어 있습니다",

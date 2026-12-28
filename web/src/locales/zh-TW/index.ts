@@ -22,6 +22,11 @@ export default {
     settings: "設定",
     explore: "探索",
   },
+  export: {
+    title: "匯出工作區",
+    description: "下載一個 zip 檔，包含你看得到的所有筆記（Markdown）、全部附件，以及視圖（JSON）。",
+    download: "下載",
+  },
   trash: {
     hint: "你在這個工作區刪除的筆記，只有你看得到。",
     empty: "垃圾桶是空的",

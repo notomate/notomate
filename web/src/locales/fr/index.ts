@@ -22,6 +22,11 @@ export default {
     settings: "Paramètres",
     explore: "Explorer",
   },
+  export: {
+    title: "Exporter l'espace de travail",
+    description: "Un fichier zip avec toutes les notes que vous pouvez voir en Markdown, toutes les pièces jointes et les vues en JSON.",
+    download: "Télécharger",
+  },
   trash: {
     hint: "Les notes que vous avez supprimées dans cet espace de travail. Vous seul pouvez les voir.",
     empty: "La corbeille est vide",
