@@ -67,6 +67,7 @@ type NoteRepository interface {
 	FindNotes(f model.NoteFilter) ([]model.Note, error)
 	GetNoteCountsByDate(workspaceID string, startDate string, timezoneOffsetMinutes int) (map[string]int, error)
 }
+
 // NoteVersionRepository stores past states of notes; see internal/noteversion.
 type NoteVersionRepository interface {
 	CreateNoteVersion(v model.NoteVersion) error
@@ -76,6 +77,7 @@ type NoteVersionRepository interface {
 	FindNoteVersions(f model.NoteVersionFilter) ([]model.NoteVersion, error)
 	DeleteNoteVersionsByNote(noteID string) error
 }
+
 // NoteCollabStateRepository stores the Yjs document of each note's collab room.
 type NoteCollabStateRepository interface {
 	FindNoteCollabState(noteID string) (model.NoteCollabState, error)
@@ -85,6 +87,7 @@ type NoteCollabStateRepository interface {
 	ClaimNoteCollabState(st model.NoteCollabState) (bool, error)
 	DeleteNoteCollabState(noteID string) error
 }
+
 // SearchRepository keeps the structured search index (note_search,
 // note_tags, note_locations, note_events, ...) and the notes.search_indexed_at marker.
 type SearchRepository interface {
@@ -127,6 +130,7 @@ type MessageRepository interface {
 	FindMessage(m model.Message) (model.Message, error)
 	FindMessages(f model.MessageFilter) ([]model.Message, error)
 }
+
 // NoteFileRepository tracks which notes (and their comments) use which
 // workspace files; see internal/notefile.
 type NoteFileRepository interface {
