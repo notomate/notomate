@@ -38,8 +38,8 @@ Notomate HTTP API.
 ## Notes
 
 - Every example writes a small script to a temp file with Node.js (the
-  runner's default `ubuntu-latest` label maps to the `node:20-bullseye`
-  image) and runs it, avoiding the need to handle complex JSON escaping
+  runner's default `ubuntu-latest` label maps to an image
+  that includes it) and runs it, avoiding the need to handle complex JSON escaping
   inline in YAML.
 - Workflow definitions (the `on`/`jobs` content) are visible to every
   workspace member, so "not secret but changes often" parameters like feed

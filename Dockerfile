@@ -1,5 +1,5 @@
 # ---------- Stage 0: build the block editor package (used by web and collab) ----------
-FROM node:20-alpine AS editor
+FROM node:26-alpine AS editor
 WORKDIR /app/packages/editor
 
 COPY packages/editor/package.json packages/editor/package-lock.json ./
@@ -9,7 +9,7 @@ COPY packages/editor/ .
 RUN npm run build
 
 # ---------- Stage 1: build frontend (SPA) ----------
-FROM node:20-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /app/web
 
 # web depends on file:../packages/editor; only its build output and manifest are needed.
@@ -28,31 +28,31 @@ COPY web/ .
 RUN npm run build
 
 # ---------- Stage 2: install collab service dependencies ----------
-FROM node:20-alpine AS collab-deps
+FROM node:26-alpine AS collab-deps
 WORKDIR /app/collab
 
 # collab depends on file:../packages/editor (the TipTap converter in dist/convert.js).
 COPY --from=editor /app/packages/editor/package.json /app/packages/editor/package.json
 COPY --from=editor /app/packages/editor/dist /app/packages/editor/dist
 COPY collab/package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev
 
 # ---------- Stage 2b: install messaging service dependencies ----------
-FROM node:20-alpine AS messaging-deps
+FROM node:26-alpine AS messaging-deps
 WORKDIR /app/messaging
 
 COPY messaging/package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev
 
 # ---------- Stage 2c: install MCP service dependencies ----------
-FROM node:20-alpine AS mcp-deps
+FROM node:26-alpine AS mcp-deps
 WORKDIR /app/mcp
 
 # mcp depends on file:../packages/editor (the block converter in dist/convert.js).
 COPY --from=editor /app/packages/editor/package.json /app/packages/editor/package.json
 COPY --from=editor /app/packages/editor/dist /app/packages/editor/dist
 COPY mcp/package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev
 
 # ---------- Stage 3: build Go backend ----------
 FROM golang:1.26-alpine AS backend
@@ -90,7 +90,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 RUN --mount=type=cache,target=/root/.cache/go-build     --mount=type=cache,target=/go/pkg/mod     GOOS=linux GOARCH=amd64 go build     -ldflags "-X main.Version=${APP_VERSION}"     -o /out/indexer ./cmd/indexer/main.go
 
 # ---------- Stage 4: api runtime (Go API) ----------
-FROM alpine:3.20 AS api-runtime
+FROM alpine:3.25 AS api-runtime
 WORKDIR /usr/local/app
 
 RUN apk add --no-cache tzdata
@@ -110,7 +110,7 @@ CMD ["./api"]
 # ---------- Stage 4b: search indexer runtime ----------
 # Builds the note search index in the background, apart from the api. It
 # needs no migrations: the api owns the schema.
-FROM alpine:3.20 AS search-indexer-runtime
+FROM alpine:3.25 AS search-indexer-runtime
 WORKDIR /usr/local/app
 
 RUN apk add --no-cache tzdata
@@ -124,7 +124,7 @@ VOLUME /usr/local/app/bin
 CMD ["./indexer"]
 
 # ---------- Stage 5: collab runtime (Collab service) ----------
-FROM node:20-alpine AS collab-runtime
+FROM node:26-alpine AS collab-runtime
 WORKDIR /usr/local/app
 
 RUN apk add --no-cache tzdata
@@ -140,7 +140,7 @@ COPY collab/package.json ./collab/package.json
 CMD ["node", "collab/src/index.js"]
 
 # ---------- Stage 5b: messaging runtime (Socket.IO messaging service) ----------
-FROM node:20-alpine AS messaging-runtime
+FROM node:26-alpine AS messaging-runtime
 WORKDIR /usr/local/app
 
 RUN apk add --no-cache tzdata
@@ -154,7 +154,7 @@ COPY messaging/package.json ./messaging/package.json
 CMD ["node", "messaging/src/index.js"]
 
 # ---------- Stage 5c: MCP runtime (MCP server for AI clients) ----------
-FROM node:20-alpine AS mcp-runtime
+FROM node:26-alpine AS mcp-runtime
 WORKDIR /usr/local/app
 
 RUN apk add --no-cache tzdata

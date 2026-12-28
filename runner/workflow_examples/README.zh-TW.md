@@ -28,8 +28,8 @@
 
 ## 備註
 
-- 每個範例都用 Node.js(runner 預設標籤 `ubuntu-latest` 對應 `node:20-bullseye`
-  映像)寫一支小腳本到暫存檔再執行,避免在 YAML 裡處理複雜的 JSON escape。
+- 每個範例都用 Node.js(runner 預設標籤 `ubuntu-latest` 對應的映像
+  已內建)寫一支小腳本到暫存檔再執行,避免在 YAML 裡處理複雜的 JSON escape。
 - 工作流定義(含 `on`/`jobs` 內容)對所有 workspace 成員可見,所以 feed
   網址、repo 名稱這類「不機密但會變動」的參數放在 **vars**,API key、token
   等一律放在 **secrets**,用 `${{ vars.X }}` / `${{ secrets.X }}` 注入,不要

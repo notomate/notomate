@@ -17,7 +17,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     -o /out/notomate-runner .
 
 # ---------- Stage 2: runtime ----------
-FROM alpine:3.21
+FROM alpine:3.25
 WORKDIR /usr/local/runner
 
 RUN apk add --no-cache ca-certificates tzdata
