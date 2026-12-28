@@ -18,11 +18,26 @@ Write anything, anywhere — from a quick memo to a full blog post. The block-ba
 
 ### Docker Compose (recommended)
 
+**Linux / macOS**
+
 ```bash
 git clone https://github.com/notomate/notomate.git
 cd notomate
 # Create .env with a random APP_SECRET, then change the MySQL passwords in it (also in DB_DSN)
 sed "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" .env.example > .env
+docker compose up -d
+```
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/notomate/notomate.git
+cd notomate
+# Create .env with a random APP_SECRET, then change the MySQL passwords in it (also in DB_DSN)
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$secret = [BitConverter]::ToString($bytes) -replace '-'
+(Get-Content .env.example -Raw) -replace '(?m)^APP_SECRET=', "APP_SECRET=$secret" | Set-Content .env -NoNewline -Encoding ascii
 docker compose up -d
 ```
 

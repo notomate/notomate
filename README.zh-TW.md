@@ -18,11 +18,26 @@
 
 ### Docker Compose（推薦）
 
+**Linux / macOS**
+
 ```bash
 git clone https://github.com/notomate/notomate.git
 cd notomate
 # 建立 .env 並產生隨機的 APP_SECRET，接著修改其中的 MySQL 密碼（DB_DSN 內的也要改）
 sed "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" .env.example > .env
+docker compose up -d
+```
+
+**Windows（PowerShell）**
+
+```powershell
+git clone https://github.com/notomate/notomate.git
+cd notomate
+# 建立 .env 並產生隨機的 APP_SECRET，接著修改其中的 MySQL 密碼（DB_DSN 內的也要改）
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$secret = [BitConverter]::ToString($bytes) -replace '-'
+(Get-Content .env.example -Raw) -replace '(?m)^APP_SECRET=', "APP_SECRET=$secret" | Set-Content .env -NoNewline -Encoding ascii
 docker compose up -d
 ```
 
