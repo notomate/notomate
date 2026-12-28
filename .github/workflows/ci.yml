@@ -231,6 +231,70 @@ jobs:
         working-directory: ./messaging
         run: npm test
 
+  e2e-test:
+    name: End-to-end Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+          cache-dependency-path: api/go.sum
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: 'npm'
+          cache-dependency-path: |
+            packages/editor/package-lock.json
+            web/package-lock.json
+            collab/package-lock.json
+            messaging/package-lock.json
+            e2e/package-lock.json
+
+      - name: Build editor package
+        working-directory: ./packages/editor
+        run: npm ci && npm run build
+
+      - name: Build frontend
+        working-directory: ./web
+        run: npm ci && npm run build
+
+      - name: Build api and search indexer
+        working-directory: ./api
+        run: go build ./cmd/api ./cmd/indexer
+
+      - name: Install service dependencies
+        run: |
+          npm ci --prefix collab
+          npm ci --prefix messaging
+          npm ci --prefix e2e
+
+      - name: Install browser
+        working-directory: ./e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Run tests
+        working-directory: ./e2e
+        run: npx tsc --noEmit && npm test
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
   docker-build-test:
     name: Docker Build Test
     runs-on: ubuntu-latest
@@ -290,7 +354,7 @@ jobs:
   pr-summary:
     name: CI Summary
     runs-on: ubuntu-latest
-    needs: [backend-test, runner-test, frontend-test, collab-test, mcp-test, messaging-test, docker-build-test, runner-docker-build-test]
+    needs: [backend-test, runner-test, frontend-test, collab-test, mcp-test, messaging-test, e2e-test, docker-build-test, runner-docker-build-test]
     if: always()
 
     steps:
@@ -302,6 +366,7 @@ jobs:
           echo "Collab Test: ${{ needs.collab-test.result }}"
           echo "MCP Test: ${{ needs.mcp-test.result }}"
           echo "Messaging Test: ${{ needs.messaging-test.result }}"
+          echo "End-to-end Test: ${{ needs.e2e-test.result }}"
           echo "Docker Build Test: ${{ needs.docker-build-test.result }}"
           echo "Runner Docker Build Test: ${{ needs.runner-docker-build-test.result }}"
 
@@ -311,6 +376,7 @@ jobs:
              [ "${{ needs.collab-test.result }}" != "success" ] || \
              [ "${{ needs.mcp-test.result }}" != "success" ] || \
              [ "${{ needs.messaging-test.result }}" != "success" ] || \
+             [ "${{ needs.e2e-test.result }}" != "success" ] || \
              [ "${{ needs.docker-build-test.result }}" != "success" ] || \
              [ "${{ needs.runner-docker-build-test.result }}" != "success" ]; then
             echo "❌ CI checks failed"
