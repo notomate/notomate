@@ -19,6 +19,9 @@ type Handler struct {
 	actionMarket   *actionmarket.Service
 	images         *imagevariant.Service
 	shareLinks     *sharelink.Resolver
+	// Handlers are copied by value; these are shared.
+	signIns         *attemptLimiter
+	passwordChanges *attemptLimiter
 }
 
 // WorkflowEngine is the part of the workflow trigger engine handlers need:
@@ -43,6 +46,9 @@ func NewHandler(r db.DB, s storage.Storage) *Handler {
 		actionMarket: actionmarket.NewService(r, github.NewClient(), encryptionKey),
 		images:       imagevariant.NewService(s, r),
 		shareLinks:   sharelink.NewResolver(),
+
+		signIns:         newAttemptLimiter(passwordAttempts, passwordAttemptRefill),
+		passwordChanges: newAttemptLimiter(passwordAttempts, passwordAttemptRefill),
 	}
 }
 

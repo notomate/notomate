@@ -15,6 +15,9 @@ type Label struct {
 	Image string
 }
 
+// NoDaemonSocket is act's value for not passing a Docker socket to jobs.
+const NoDaemonSocket = "-"
+
 type Config struct {
 	// InstanceAddr is the Notomate API gRPC address (host:port).
 	InstanceAddr string
@@ -25,7 +28,8 @@ type Config struct {
 	// StateFile persists the registration (runner id + session token).
 	StateFile string
 	// DaemonSocket is passed to act as the Docker daemon socket for job
-	// containers. Empty lets act use its default (/var/run/docker.sock).
+	// containers. Whoever writes a workflow controls the Docker host through
+	// it, so jobs only get one when this names it (/var/run/docker.sock).
 	DaemonSocket string
 	// CacheDir persists the act cache server's contents (actions/cache).
 	// Empty lets act use its own default (~/.cache/actcache).
@@ -54,7 +58,7 @@ func Load() (Config, error) {
 		RegistrationToken: os.Getenv("NM_RUNNER_REGISTRATION_TOKEN"),
 		Name:              os.Getenv("NM_RUNNER_NAME"),
 		StateFile:         envOr("NM_RUNNER_STATE_FILE", ".runner"),
-		DaemonSocket:      os.Getenv("NM_RUNNER_DAEMON_SOCKET"),
+		DaemonSocket:      envOr("NM_RUNNER_DAEMON_SOCKET", NoDaemonSocket),
 		CacheDir:          os.Getenv("NM_RUNNER_CACHE_DIR"),
 		ActionCacheDir:    envOr("NM_RUNNER_ACTION_CACHE_DIR", defaultActionCacheDir()),
 	}
@@ -113,6 +117,11 @@ func ParseLabels(raw string) ([]Label, error) {
 		return nil, fmt.Errorf("no labels configured")
 	}
 	return labels, nil
+}
+
+// HostAccess reports whether the operator trusts workflows with the Docker host.
+func (c Config) HostAccess() bool {
+	return c.DaemonSocket != "" && c.DaemonSocket != NoDaemonSocket
 }
 
 // Names returns just the label names, as sent to the server.

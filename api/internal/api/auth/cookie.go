@@ -1,9 +1,13 @@
 package auth
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/notomate/notomate/internal/config"
@@ -12,58 +16,90 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func CreateUserCookie(u model.User) (*http.Cookie, error) {
-	token := jwt.New(jwt.SigningMethodHS256)
-	claims := token.Claims.(jwt.MapClaims)
-	claims["id"] = u.ID
+const (
+	cookieName  = "token"
+	sessionLife = 72 * time.Hour
+)
 
-	claims["exp"] = time.Now().Add(time.Hour * 72).Unix()
+// SessionStamp ties a session to the user's current password: it changes with
+// the password, which signs out every session made before. collab and messaging
+// compare it too (they get it from the gRPC GetUser call).
+func SessionStamp(u model.User) string {
+	mac := hmac.New(sha256.New, []byte(config.C.GetString(config.APP_SECRET)))
+	mac.Write([]byte("session:" + u.PasswordHash))
+	return hex.EncodeToString(mac.Sum(nil)[:16])
+}
 
+// CreateUserCookie signs the user in on the browser that sent r.
+func CreateUserCookie(u model.User, r *http.Request) (*http.Cookie, error) {
+	expires := time.Now().Add(sessionLife)
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"id":    u.ID,
+		"stamp": SessionStamp(u),
+		"exp":   expires.Unix(),
+	})
 	tokenString, err := token.SignedString([]byte(config.C.GetString(config.APP_SECRET)))
 	if err != nil {
 		return nil, err
 	}
 
-	cookie := new(http.Cookie)
-	cookie.SameSite = http.SameSiteStrictMode
-	cookie.Name = "token"
-	cookie.Path = "/"
-	cookie.Value = tokenString
-	cookie.Expires = time.Now().Add(72 * time.Hour)
-
-	return cookie, nil
+	return &http.Cookie{
+		Name:     cookieName,
+		Value:    tokenString,
+		Path:     "/",
+		Expires:  expires,
+		HttpOnly: true,
+		Secure:   isHTTPS(r),
+		SameSite: http.SameSiteStrictMode,
+	}, nil
 }
 
-func GetUserFromCookie(cookie *http.Cookie) (*model.User, error) {
+// isHTTPS reports whether the browser is on https. A proxy in front of nginx
+// may end TLS without saying so, but the browser's Origin header still tells.
+func isHTTPS(r *http.Request) bool {
+	return r.TLS != nil ||
+		strings.HasPrefix(r.Header.Get("Origin"), "https://") ||
+		r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+// UserFromCookie returns the signed-in user. It refuses sessions that expired,
+// or that were made before the user's password last changed, and disabled users.
+func UserFromCookie(cookie *http.Cookie, findUser func(id string) (model.User, error)) (*model.User, error) {
 	token, err := jwt.Parse(cookie.Value, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
-
 		return []byte(config.C.GetString(config.APP_SECRET)), nil
 	})
-
 	if err != nil || !token.Valid {
 		return nil, errors.New("failed to parse token")
 	}
-	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
-		user := &model.User{
-			ID: claims["id"].(string),
-		}
-		return user, nil
-	}
 
-	return nil, nil
+	claims, _ := token.Claims.(jwt.MapClaims)
+	id, _ := claims["id"].(string)
+	stamp, _ := claims["stamp"].(string)
+	if id == "" {
+		return nil, errors.New("token names no user")
+	}
+	user, err := findUser(id)
+	if err != nil {
+		return nil, errors.New("user not found")
+	}
+	if !hmac.Equal([]byte(stamp), []byte(SessionStamp(user))) {
+		return nil, errors.New("session is no longer valid")
+	}
+	if user.Disabled {
+		return nil, errors.New("user account disabled")
+	}
+	return &user, nil
 }
 
 func GetCleanCookie() *http.Cookie {
-
-	cookie := new(http.Cookie)
-	cookie.SameSite = http.SameSiteStrictMode
-	cookie.Name = "token"
-	cookie.Value = ""
-	cookie.Path = "/"
-	cookie.Expires = time.Now().Add(72 * time.Hour)
-
-	return cookie
+	return &http.Cookie{
+		Name:     cookieName,
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	}
 }

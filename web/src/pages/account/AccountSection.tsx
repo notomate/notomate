@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios"
 import { ChangeEvent, FormEvent, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { changePassword, removeAvatar, updateEmail, uploadAvatar, type User } from "@/api/user"
@@ -87,13 +88,16 @@ const AccountSection = ({ user }: { user: User }) => {
         }
     }
 
-    const handleSavePassword = async (password: string) => {
+    const handleSavePassword = async (password: string, currentPassword: string) => {
         try {
-            await changePassword(user.id, password)
+            await changePassword(user.id, currentPassword, password)
             toast.success(t("messages.passwordUpdated"))
             return true
-        } catch {
-            toast.error(t("messages.passwordUpdateFailed"))
+        } catch (error) {
+            const status = isAxiosError(error) ? error.response?.status : undefined
+            if (status === 403) toast.error(t("messages.currentPasswordIncorrect"))
+            else if (status === 429) toast.error(t("messages.tooManyAttempts"))
+            else toast.error(t("messages.passwordUpdateFailed"))
             return false
         }
     }
@@ -169,7 +173,7 @@ const AccountSection = ({ user }: { user: User }) => {
             </div>
 
             {showPasswordDialog && (
-                <PasswordDialog account={user.email} onSave={handleSavePassword} onClose={() => setShowPasswordDialog(false)} />
+                <PasswordDialog askCurrent account={user.email} onSave={handleSavePassword} onClose={() => setShowPasswordDialog(false)} />
             )}
         </SettingsCard>
     )

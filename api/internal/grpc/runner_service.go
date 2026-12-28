@@ -498,8 +498,8 @@ func runnerFromContext(ctx context.Context) (model.Runner, error) {
 
 // runnerAuthInterceptor authenticates /runner.RunnerService/ calls (except
 // Register, which validates the registration token itself) with the runner
-// session token from the authorization metadata. Collab service calls pass
-// through untouched.
+// session token from the authorization metadata. The other services are for
+// internalAuthInterceptor to check.
 func runnerAuthInterceptor(database db.DB) grpc.UnaryServerInterceptor {
 	var mu sync.Mutex
 	lastSeen := map[string]time.Time{}

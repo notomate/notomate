@@ -1,6 +1,7 @@
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import { createGrpcClient } from './grpc/client.js'
+import { APP_SECRET } from './app-secret.js'
 import { authenticateSocket } from './auth.js'
 
 // NOTE: Socket.IO room state (io.sockets.adapter.rooms) is in-memory and
@@ -11,7 +12,6 @@ import { authenticateSocket } from './auth.js'
 
 const PORT = parseInt(process.env.PORT || '4000', 10)
 const GRPC_ADDR = process.env.GRPC_ADDR || 'localhost:50051'
-const APP_SECRET = process.env.APP_SECRET || 'default_secret'
 
 const db = createGrpcClient(GRPC_ADDR)
 

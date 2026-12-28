@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken'
-
-const APP_SECRET = process.env.APP_SECRET || 'default_secret'
+import { APP_SECRET } from './app-secret.js'
 
 /**
  * Authenticates a Socket.IO connection using either a personal API key
@@ -30,7 +29,8 @@ export async function authenticateSocket(socket, db) {
   try {
     const decoded = jwt.verify(token, APP_SECRET)
     const user = await db.findUser(decoded.id)
-    if (user && !user.disabled) {
+    // The stamp changes with the password, which ends older sessions.
+    if (user && !user.disabled && decoded.stamp && decoded.stamp === user.sessionStamp) {
       return { id: user.id, name: user.name }
     }
   } catch (_) {

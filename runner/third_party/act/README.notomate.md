@@ -8,7 +8,13 @@ embedded assets, and the upstream MIT license. The CLI, upstream tests and test
 fixtures are omitted. The module dependencies are aligned with the runner and
 tidied for this library subset.
 
-The only production source change is in `pkg/container/docker_build.go`: import
+The production source has two changes. The first keeps workflows off the Docker
+host: `pkg/container/host_access.go`, called from `docker_run.go`, refuses host
+mounts and unsafe container options unless the runner's operator allows them.
+Carry it over when upgrading act, or the runner host is open to every workflow
+author; `host_access_test.go` covers it.
+
+The second is in `pkg/container/docker_build.go`: import
 `github.com/moby/go-archive/compression` and use its `None` constant.
 act v0.2.89 still references `archive.Uncompressed`, removed in go-archive v0.3.0.
 Keeping go-archive at v0.3.0 or newer fixes the archive extraction vulnerability
@@ -24,5 +30,6 @@ Run it with `go -C third_party/act test ./pkg/container` from the runner directo
 the runner CI job also runs it.
 
 When an upstream act release supports go-archive v0.3.0 or newer, upgrade act,
-remove the replace directive and this directory, run `go mod tidy`, and test the
+port the host access check first, then remove the replace directive and this
+directory, run `go mod tidy`, and test the
 runner on Windows and Linux. Keep the patched go-archive version when upgrading.

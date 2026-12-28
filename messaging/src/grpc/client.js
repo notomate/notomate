@@ -1,4 +1,5 @@
 import grpc from '@grpc/grpc-js'
+import { INTERNAL_TOKEN } from '../app-secret.js'
 
 const serialize = (value) => Buffer.from(JSON.stringify(value))
 const deserialize = (buffer) => JSON.parse(buffer.toString())
@@ -30,6 +31,9 @@ const METHODS = {
 function createGrpcClient(address) {
   const rawClient = new grpc.Client(address, grpc.credentials.createInsecure())
 
+  const metadata = new grpc.Metadata()
+  metadata.set('x-internal-token', INTERNAL_TOKEN)
+
   function call(methodPath, request) {
     return new Promise((resolve, reject) => {
       const method = makeMethod(methodPath)
@@ -38,6 +42,7 @@ function createGrpcClient(address) {
         method.requestSerialize,
         method.responseDeserialize,
         request,
+        metadata,
         (err, response) => {
           if (err) reject(err)
           else resolve(response)
@@ -49,7 +54,7 @@ function createGrpcClient(address) {
   return {
     async findUser(id) {
       const res = await call(METHODS.GetUser, { id })
-      return res.found ? { id: res.id, name: res.name, disabled: res.disabled } : null
+      return res.found ? { id: res.id, name: res.name, disabled: res.disabled, sessionStamp: res.session_stamp } : null
     },
 
     async validateApiKey(key) {

@@ -372,6 +372,9 @@ func (cr *containerReference) mergeContainerConfigs(ctx context.Context, config 
 	if err != nil {
 		return nil, nil, fmt.Errorf("Cannot parse container options: '%s': '%w'", input.Options, err)
 	}
+	if err := checkOptions(flags); err != nil {
+		return nil, nil, err
+	}
 
 	if len(copts.netMode.Value()) == 0 {
 		if err = copts.netMode.Set(cr.input.NetworkMode); err != nil {
@@ -417,6 +420,9 @@ func (cr *containerReference) create(capAdd []string, capDrop []string) common.E
 		logger := common.Logger(ctx)
 		isTerminal := term.IsTerminal(int(os.Stdout.Fd()))
 		input := cr.input
+		if err := checkMounts(input); err != nil {
+			return err
+		}
 
 		config := &container.Config{
 			Image:        input.Image,

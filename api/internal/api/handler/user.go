@@ -24,7 +24,8 @@ var allowedAvatarExts = map[string]struct{}{
 const maxAvatarSize = 5 * 1024 * 1024 // 5MB
 
 type ChangePasswordRequest struct {
-	Password string
+	CurrentPassword string `json:"current_password"`
+	Password        string `json:"password"`
 }
 
 type UpdatePreferencesRequest struct {
@@ -42,7 +43,7 @@ func (h Handler) UpdatePreferences(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	user, err := auth.GetUserFromCookie(cookie)
+	user, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil || user == nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
@@ -81,7 +82,7 @@ func (h Handler) ChangeEmail(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	user, err := auth.GetUserFromCookie(cookie)
+	user, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil || user == nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
@@ -142,7 +143,7 @@ func (h Handler) ChangePassword(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	user, err := auth.GetUserFromCookie(cookie)
+	user, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil || user == nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
@@ -155,6 +156,15 @@ func (h Handler) ChangePassword(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, "failed to get user by id")
 	}
+
+	if !h.passwordChanges.allow(id) {
+		return tooManyAttempts(c)
+	}
+	// Not 401: the session is fine, and the web app would sign the user out.
+	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.CurrentPassword)) != nil {
+		return echo.NewHTTPError(http.StatusForbidden, "The current password is incorrect.")
+	}
+	h.passwordChanges.reset(id)
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 
@@ -172,6 +182,13 @@ func (h Handler) ChangePassword(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, "failed to update user")
 	}
 
+	// The new password ended every session; keep this one.
+	newCookie, err := auth.CreateUserCookie(u, c.Request())
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to renew the session")
+	}
+	c.SetCookie(newCookie)
+
 	return c.JSON(http.StatusOK, "Successfully changed password.")
 }
 
@@ -182,7 +199,7 @@ func (h Handler) UploadAvatar(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	user, err := auth.GetUserFromCookie(cookie)
+	user, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil || user == nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
@@ -240,7 +257,7 @@ func (h Handler) RemoveAvatar(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	user, err := auth.GetUserFromCookie(cookie)
+	user, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil || user == nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
@@ -282,6 +299,9 @@ func (h Handler) DownloadAvatar(c echo.Context) error {
 	defer f.Close()
 
 	setImmutableCache(c)
+	if err := setFileHeaders(c.Response().Header(), filename, f); err != nil {
+		return err
+	}
 	http.ServeContent(c.Response(), c.Request(), filename, time.Time{}, f)
 	return nil
 }

@@ -42,6 +42,7 @@ func setupRunnerTest(t *testing.T) (db.DB, *workflow.Engine, *grpc.ClientConn) {
 	}
 	dsn := filepath.Join(dir, "test.db")
 	config.C.Set(config.DB_DSN, dsn)
+	config.C.Set(config.APP_SECRET, "test-secret")
 	config.C.Set(config.RUNNER_REGISTRATION_TOKEN, testRegistrationToken)
 
 	sqlDB, err := sql.Open("sqlite3", dsn)
@@ -82,6 +83,13 @@ func setupRunnerTest(t *testing.T) (db.DB, *workflow.Engine, *grpc.ClientConn) {
 			return lis.DialContext(ctx)
 		}),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithUnaryInterceptor(func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoke grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+			// Tests of the check itself set their own token.
+			if md, _ := metadata.FromOutgoingContext(ctx); len(md.Get(internalTokenHeader)) == 0 {
+				ctx = metadata.AppendToOutgoingContext(ctx, internalTokenHeader, internalToken())
+			}
+			return invoke(ctx, method, req, reply, cc, opts...)
+		}),
 	)
 	if err != nil {
 		t.Fatalf("dial: %v", err)

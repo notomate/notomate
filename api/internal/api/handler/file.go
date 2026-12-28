@@ -134,6 +134,9 @@ func (h Handler) Download(c echo.Context) error {
 		// Members-only: shared caches (a CDN in front) must not keep a copy.
 		c.Response().Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	}
+	if err := setFileHeaders(c.Response().Header(), servedName, f); err != nil {
+		return err
+	}
 	http.ServeContent(c.Response(), c.Request(), servedName, time.Time{}, f)
 	return nil
 }

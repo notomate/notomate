@@ -91,23 +91,12 @@ func (a AuthMiddleware) ParseJWT() echo.MiddlewareFunc {
 				return next(c)
 			}
 
-			user, err := auth.GetUserFromCookie(cookie)
-			if err != nil || user == nil {
-				return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
-			}
-
-			// Load full user information from database including role
-			fullUser, err := a.db.FindUserByID(user.ID)
+			user, err := auth.UserFromCookie(cookie, a.db.FindUserByID)
 			if err != nil {
-				return echo.NewHTTPError(http.StatusUnauthorized, "user not found")
+				return echo.NewHTTPError(http.StatusUnauthorized, err.Error())
 			}
 
-			// Check if user is disabled
-			if fullUser.Disabled {
-				return echo.NewHTTPError(http.StatusUnauthorized, "user account disabled")
-			}
-
-			c.Set("user", fullUser)
+			c.Set("user", *user)
 
 			return next(c)
 		}

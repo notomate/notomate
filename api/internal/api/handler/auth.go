@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/notomate/notomate/internal/api/auth"
@@ -76,19 +77,24 @@ func (h *Handler) SignIn(c echo.Context) error {
 		})
 	}
 
-	if len(users) == 0 {
-		return c.JSON(http.StatusUnauthorized, map[string]string{
-			"error": "User not found",
-		})
+	// An unknown email takes the same path, and the same time, as a wrong
+	// password, so the answer does not tell which emails have an account.
+	account, passwordHash := strings.ToLower(req.Email), unknownUserHash
+	if len(users) > 0 {
+		account, passwordHash = users[0].ID, []byte(users[0].PasswordHash)
 	}
-
-	existingUser := users[0]
-
-	if bcrypt.CompareHashAndPassword([]byte(existingUser.PasswordHash), []byte(req.Password)) != nil {
-		return c.JSON(http.StatusBadRequest, map[string]string{
+	attempt := account + " " + clientIP(c)
+	if !h.signIns.allow(attempt) {
+		return tooManyAttempts(c)
+	}
+	if bcrypt.CompareHashAndPassword(passwordHash, []byte(req.Password)) != nil || len(users) == 0 {
+		return c.JSON(http.StatusUnauthorized, map[string]string{
 			"error": "Login failed",
 		})
 	}
+	h.signIns.reset(attempt)
+
+	existingUser := users[0]
 
 	// Check if user account is disabled
 	if existingUser.Disabled {
@@ -97,7 +103,7 @@ func (h *Handler) SignIn(c echo.Context) error {
 		})
 	}
 
-	cookie, err := auth.CreateUserCookie(existingUser)
+	cookie, err := auth.CreateUserCookie(existingUser, c.Request())
 
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{
@@ -203,7 +209,7 @@ func (h *Handler) SignUp(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, err.Error())
 	}
 
-	cookie, err := auth.CreateUserCookie(user)
+	cookie, err := auth.CreateUserCookie(user, c.Request())
 
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, err.Error())
@@ -225,15 +231,9 @@ func (h *Handler) GetUserInfo(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	user, err := auth.GetUserFromCookie(cookie)
-	if err != nil || user == nil {
-		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
-	}
-
-	u, err := h.db.FindUserByID(user.ID)
-
+	u, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusUnauthorized, "failed to get user by ID")
+		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
 
 	res := GetUserInfoResponse{

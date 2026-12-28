@@ -8,9 +8,9 @@ process.env.APP_SECRET = SECRET
 const { authenticateSocket } = await import('./auth.js')
 
 const users = {
-  alice: { id: 'alice', name: 'Alice', disabled: false },
-  bob: { id: 'bob', name: 'Bob', disabled: false },
-  disabled: { id: 'disabled', name: 'Disabled', disabled: true },
+  alice: { id: 'alice', name: 'Alice', disabled: false, sessionStamp: 'current' },
+  bob: { id: 'bob', name: 'Bob', disabled: false, sessionStamp: 'current' },
+  disabled: { id: 'disabled', name: 'Disabled', disabled: true, sessionStamp: 'current' },
 }
 const db = {
   findUser: async (id) => users[id] ?? null,
@@ -19,7 +19,7 @@ const db = {
 }
 
 const authenticate = (headers, database = db) => authenticateSocket({ handshake: { headers } }, database)
-const sign = (id, { secret = SECRET, ...options } = {}) => jwt.sign({ id }, secret, { expiresIn: '1h', ...options })
+const sign = (id, { secret = SECRET, stamp = 'current', ...options } = {}) => jwt.sign({ id, stamp }, secret, { expiresIn: '1h', ...options })
 
 test('a valid JWT cookie identifies its user', async () => {
   assert.deepEqual(await authenticate({ cookie: `token=${sign('alice')}` }), { id: 'alice', name: 'Alice' })
@@ -49,6 +49,11 @@ test('a JWT that is malformed, unsigned or signed with another secret is rejecte
   assert.equal(await authenticate({ cookie: 'token=not-a-jwt' }), null)
   assert.equal(await authenticate({ cookie: `token=${sign('alice', { secret: 'other' })}` }), null)
   assert.equal(await authenticate({ cookie: `token=${jwt.sign({ id: 'alice' }, '', { algorithm: 'none' })}` }), null)
+})
+
+test('a session from before the password changed, or without a stamp, is rejected', async () => {
+  assert.equal(await authenticate({ cookie: `token=${sign('alice', { stamp: 'old' })}` }), null)
+  assert.equal(await authenticate({ cookie: `token=${jwt.sign({ id: 'alice' }, SECRET)}` }), null)
 })
 
 test('an API key the api does not accept is rejected', async () => {

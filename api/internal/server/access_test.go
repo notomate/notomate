@@ -11,16 +11,18 @@ import (
 	"github.com/golang-migrate/migrate/v4"
 	migratesqlite3 "github.com/golang-migrate/migrate/v4/database/sqlite3"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
+	"github.com/labstack/echo/v4"
 	"github.com/notomate/notomate/internal/api/auth"
 	"github.com/notomate/notomate/internal/config"
+	"github.com/notomate/notomate/internal/db"
 	"github.com/notomate/notomate/internal/db/sqlitedb"
 	"github.com/notomate/notomate/internal/model"
 	"github.com/notomate/notomate/internal/storage/localfile"
 )
 
-// TestWorkspaceAccess sends requests through the real routes as a member of
-// ws1, as someone who only belongs to ws2, and signed out.
-func TestWorkspaceAccess(t *testing.T) {
+// newTestServer runs the real routes on an empty SQLite database.
+func newTestServer(t *testing.T) (*echo.Echo, db.DB) {
+	t.Helper()
 	config.Init()
 	dir, err := os.MkdirTemp("", "access-test")
 	if err != nil {
@@ -28,6 +30,7 @@ func TestWorkspaceAccess(t *testing.T) {
 	}
 	dsn := filepath.Join(dir, "test.db")
 	config.C.Set(config.DB_DSN, dsn)
+	config.C.Set(config.APP_SECRET, "test-secret")
 	config.C.Set(config.UPLOAD_TMP_DIR, filepath.Join(dir, "tus"))
 	conn, err := sql.Open("sqlite3", dsn)
 	if err != nil {
@@ -45,10 +48,21 @@ func TestWorkspaceAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	conn.Close()
-	db, err := sqlitedb.NewSqliteDB()
+	database, err := sqlitedb.NewSqliteDB()
 	if err != nil {
 		t.Fatal(err)
 	}
+	e, err := New(database, localfile.NewLocalFileStorage(filepath.ToSlash(dir)+"/uploads/"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e, database
+}
+
+// TestWorkspaceAccess sends requests through the real routes as a member of
+// ws1, as someone who only belongs to ws2, and signed out.
+func TestWorkspaceAccess(t *testing.T) {
+	e, db := newTestServer(t)
 
 	must := func(err error) {
 		t.Helper()
@@ -80,16 +94,12 @@ func TestWorkspaceAccess(t *testing.T) {
 	}
 	must(db.CreateFile(model.File{ID: "f1", WorkspaceID: "ws1", Name: "f1.txt", OriginalFilename: "f1.txt"}))
 
-	e, err := New(db, localfile.NewLocalFileStorage(filepath.ToSlash(dir)+"/uploads/"), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
 	request := func(user, method, path, body string) int {
 		t.Helper()
 		req := httptest.NewRequest(method, "/api/v1/workspaces/"+path, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		if u, ok := users[user]; ok {
-			cookie, err := auth.CreateUserCookie(u)
+			cookie, err := auth.CreateUserCookie(u, req)
 			if err != nil {
 				t.Fatal(err)
 			}

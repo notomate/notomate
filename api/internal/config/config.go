@@ -1,6 +1,8 @@
 package config
 
 import (
+	"errors"
+
 	"github.com/spf13/viper"
 )
 
@@ -89,7 +91,7 @@ func Init() {
 	C.SetDefault(STORAGE_S3_USE_SSL, false)
 	C.SetDefault(SERVER_API_ROOT_PATH, "/api/v1")
 	C.SetDefault(APP_DISABLE_SIGNUP, false)
-	C.SetDefault(APP_SECRET, "default_secret")
+	C.SetDefault(APP_SECRET, "")
 	C.SetDefault(APP_PUBLIC_URL, "")
 	C.SetDefault(GRPC_PORT, "50051")
 	C.SetDefault(MESSAGING_ADDR, "")
@@ -109,4 +111,16 @@ func Init() {
 	C.SetDefault(NOTE_VERSION_INTERVAL_MINUTES, 5)
 
 	C.AutomaticEnv()
+}
+
+// CheckAppSecret refuses a missing APP_SECRET, and the default that older
+// versions fell back to: it is public, so anyone could sign a session with it.
+func CheckAppSecret() error {
+	switch C.GetString(APP_SECRET) {
+	case "":
+		return errors.New("APP_SECRET is not set: set it to a long random string, e.g. from `openssl rand -hex 32`")
+	case "default_secret":
+		return errors.New("APP_SECRET is the public default: set it to a long random string, e.g. from `openssl rand -hex 32`")
+	}
+	return nil
 }

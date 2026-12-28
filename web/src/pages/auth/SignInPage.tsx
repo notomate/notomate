@@ -43,6 +43,8 @@ const SignIn: React.FC = () => {
             const errorMessage = error?.response?.data?.error || '';
             if (errorMessage.toLowerCase().includes('disabled')) {
                 toast.error(t("messages.accountDisabled"));
+            } else if (error?.response?.status === 429) {
+                toast.error(t("messages.tooManyAttempts"));
             } else {
                 toast.error(t("messages.signInFailed"));
             }

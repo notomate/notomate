@@ -1,15 +1,19 @@
 package route
 
 import (
+	"time"
+
 	"github.com/notomate/notomate/internal/api/handler"
 
 	"github.com/labstack/echo/v4"
 )
 
 func RegisterAuth(g *echo.Group, h handler.Handler) {
-	g.POST("/signin", h.SignIn)
+	// Generous, as everyone may share one address behind a proxy. SignIn itself
+	// also limits the attempts on each account.
+	g.POST("/signin", h.SignIn, handler.LimitByIP(60, time.Second))
 	g.GET("/signout", h.SignOut)
-	g.POST("/signup", h.SignUp)
+	g.POST("/signup", h.SignUp, handler.LimitByIP(20, 10*time.Second))
 	g.GET("/me", h.GetUserInfo)
 	g.GET("/explore/notes", h.GetPublicNotes)
 	g.GET("/explore/notes/:id", h.GetPublicNote)

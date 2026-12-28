@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AuthExtension } from './auth-extension.js'
+import jwt from 'jsonwebtoken'
+
+process.env.APP_SECRET = 'test-secret'
+const { AuthExtension } = await import('./auth-extension.js')
 
 const OWNER = 'owner'
 const MEMBER = 'member'
@@ -60,4 +63,16 @@ test('key scopes cap what a connection can do', async () => {
   assert.equal(await connect(extension(workspaceNote, 'mcp:write'), MEMBER), 'write')
   assert.equal(await connect(extension(workspaceNote, 'mcp:write'), MEMBER, { documentName: 'spreadsheet:v1' }), 'read')
   assert.equal(await connect(extension(workspaceNote), MEMBER, { documentName: 'spreadsheet:v1' }), 'write')
+})
+
+test('a session cookie counts only while its stamp matches the user', async () => {
+  const ext = extension(note('workspace'))
+  ext.db.findUser = async (id) => ({ id, name: id, disabled: false, sessionStamp: 'current' })
+  const open = (claims) => {
+    const headers = new Headers({ cookie: `token=${jwt.sign(claims, 'test-secret')}` })
+    return ext.onConnect({ requestHeaders: headers, documentName: 'note:n1', connectionConfig: {}, context: {} })
+  }
+  await open({ id: MEMBER, stamp: 'current' })
+  await assert.rejects(open({ id: MEMBER, stamp: 'old' }), /Access denied/)
+  await assert.rejects(open({ id: MEMBER }), /Access denied/)
 })

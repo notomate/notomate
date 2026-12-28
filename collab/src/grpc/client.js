@@ -1,4 +1,5 @@
 import grpc from '@grpc/grpc-js'
+import { INTERNAL_TOKEN } from '../app-secret.js'
 
 const serialize = (value) => Buffer.from(JSON.stringify(value))
 const deserialize = (buffer) => JSON.parse(buffer.toString())
@@ -50,6 +51,9 @@ function createGrpcClient(address) {
     'grpc.max_receive_message_length': MAX_MESSAGE_SIZE,
   })
 
+  const metadata = new grpc.Metadata()
+  metadata.set('x-internal-token', INTERNAL_TOKEN)
+
   function call(methodPath, request) {
     return new Promise((resolve, reject) => {
       const method = makeMethod(methodPath)
@@ -58,6 +62,7 @@ function createGrpcClient(address) {
         method.requestSerialize,
         method.responseDeserialize,
         request,
+        metadata,
         (err, response) => {
           // Hocuspocus passes `reason` on to the client, which then retries instead of
           // taking a failed call for a denied one (web/src/lib/collab-retry.ts).
@@ -77,7 +82,7 @@ function createGrpcClient(address) {
 
     async findUser(id) {
       const res = await call(METHODS.GetUser, { id })
-      return res.found ? { id: res.id, name: res.name, disabled: res.disabled } : null
+      return res.found ? { id: res.id, name: res.name, disabled: res.disabled, sessionStamp: res.session_stamp } : null
     },
 
     async validateApiKey(key) {

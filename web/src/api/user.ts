@@ -47,7 +47,10 @@ export const updateEmail = async (userId: string, email: string) => {
     return response.data as { email: string };
 };
 
-export const changePassword = async (userId: string, password: string) => {
-    const response = await axios.patch(`/api/v1/users/${userId}/password`, { password });
+export const changePassword = async (userId: string, currentPassword: string, password: string) => {
+    const response = await axios.patch(`/api/v1/users/${userId}/password`, {
+        current_password: currentPassword,
+        password,
+    });
     return response.data;
 };

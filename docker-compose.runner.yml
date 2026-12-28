@@ -21,6 +21,11 @@ services:
       - NM_RUNNER_REGISTRATION_TOKEN=${RUNNER_REGISTRATION_TOKEN}
       - NM_RUNNER_NAME=default-runner
       - NM_RUNNER_LABELS=ubuntu-latest:docker://catthehacker/ubuntu:act-latest
+      # Jobs cannot reach this host's Docker by default. Set it to
+      # /var/run/docker.sock if workflows need Docker, host paths or
+      # privileged containers: everyone who can create a workspace on the
+      # instance then has root on this host.
+      - NM_RUNNER_DAEMON_SOCKET=${NM_RUNNER_DAEMON_SOCKET:-}
       # Backs actions/cache. Job containers run in Docker's "host" network
       # mode, so they reach the cache server via this published loopback
       # port, not the runner container's own network namespace.

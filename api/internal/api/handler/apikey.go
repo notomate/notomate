@@ -27,7 +27,7 @@ func (h Handler) ListAPIKeys(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	currentUser, err := auth.GetUserFromCookie(cookie)
+	currentUser, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil || currentUser == nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
@@ -75,7 +75,7 @@ func (h Handler) CreateAPIKey(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	currentUser, err := auth.GetUserFromCookie(cookie)
+	currentUser, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil || currentUser == nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
@@ -170,7 +170,7 @@ func (h Handler) DeleteAPIKey(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
 	}
 
-	currentUser, err := auth.GetUserFromCookie(cookie)
+	currentUser, err := auth.UserFromCookie(cookie, h.db.FindUserByID)
 	if err != nil || currentUser == nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}

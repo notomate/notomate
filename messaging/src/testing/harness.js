@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { createHmac } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
@@ -7,11 +8,13 @@ import jwt from 'jsonwebtoken'
 import { io } from 'socket.io-client'
 
 export const SECRET = 'test-secret'
+// As the api derives it, api/internal/grpc/internal_auth.go.
+const INTERNAL_TOKEN = createHmac('sha256', SECRET).update('internal-grpc').digest('hex')
 const TIMEOUT_MS = 5000
 const ENTRY = fileURLToPath(new URL('../index.js', import.meta.url))
 
 export const cookie = (userId, { secret = SECRET, ...options } = {}) => ({
-  cookie: `token=${jwt.sign({ id: userId }, secret, { expiresIn: '1h', ...options })}`,
+  cookie: `token=${jwt.sign({ id: userId, stamp: 'current' }, secret, { expiresIn: '1h', ...options })}`,
 })
 export const bearer = (key) => ({ authorization: `Bearer ${key}` })
 
@@ -40,7 +43,7 @@ async function startFakeApi() {
   const present = (message) => ({ ...message, created_by_name: users[message.created_by].name })
 
   const methods = {
-    GetUser: ({ id }) => (users[id] ? { found: true, id, ...users[id] } : { found: false }),
+    GetUser: ({ id }) => (users[id] ? { found: true, id, session_stamp: 'current', ...users[id] } : { found: false }),
     ValidateAPIKey: ({ key }) => {
       const id = keys[key]
       return id ? { valid: true, user_id: id, user_name: users[id].name, disabled: users[id].disabled } : { valid: false }
@@ -82,9 +85,10 @@ async function startFakeApi() {
       responseSerialize: serialize,
       responseDeserialize: deserialize,
     }
-    handlers[name] = ({ request }, callback) => {
+    handlers[name] = ({ request, metadata }, callback) => {
       api.calls.push({ name, request })
       try {
+        if (metadata.get('x-internal-token')[0] !== INTERNAL_TOKEN) throw grpcError(grpc.status.UNAUTHENTICATED, 'internal token required')
         if (api.failing.has(name)) throw grpcError(grpc.status.INTERNAL, `${name} failed`)
         // Every request field is a Go string, so the api's codec refuses other types.
         if (Object.values(request).some((v) => v != null && typeof v !== 'string')) {

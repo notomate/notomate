@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
 
+	"github.com/notomate/notomate/internal/api/auth"
 	"github.com/notomate/notomate/internal/db"
 	"github.com/notomate/notomate/internal/model"
 	"github.com/notomate/notomate/internal/notefile"
@@ -34,6 +35,8 @@ type GetUserResponse struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Disabled bool   `json:"disabled"`
+	// SessionStamp must match the one in the user's session cookie.
+	SessionStamp string `json:"session_stamp"`
 }
 
 type ValidateAPIKeyRequest struct {
@@ -276,6 +279,8 @@ func doGetUser(database db.DB, req *GetUserRequest) (*GetUserResponse, error) {
 		ID:       user.ID,
 		Name:     user.Name,
 		Disabled: user.Disabled,
+		// Collab and messaging check session cookies themselves.
+		SessionStamp: auth.SessionStamp(user),
 	}, nil
 }
 
@@ -560,7 +565,7 @@ const maxMessageSize = 32 << 20
 // runner service registered. Shared with tests.
 func NewServer(database db.DB, engine *workflow.Engine, store storage.Storage) *grpc.Server {
 	srv := grpc.NewServer(
-		grpc.ChainUnaryInterceptor(runnerAuthInterceptor(database)),
+		grpc.ChainUnaryInterceptor(internalAuthInterceptor(), runnerAuthInterceptor(database)),
 		grpc.MaxRecvMsgSize(maxMessageSize),
 	)
 	registerCollabServiceServer(srv, &collabServer{db: database, engine: engine})

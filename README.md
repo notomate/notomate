@@ -92,7 +92,7 @@ flowchart LR
 | **messaging** | Socket.IO server for channel chat and presence. Sockets are scoped to one channel; messages are persisted via gRPC to api. Room state is in-memory, so run exactly one replica. |
 | **mcp** | [MCP](https://modelcontextprotocol.io) server for AI clients. Stateless — it calls the api's REST API with the client's token and edits notes through collab, so edits merge with people typing live. See [Connecting AI clients](#connecting-ai-clients-mcp). |
 | **search-indexer** | Builds the search index of each note's text, tags and locations that the api's `/search` endpoints query. Polls the database for notes the api flagged and re-indexes them with a pool of workers, so changes are searchable within seconds; runs apart from the api so indexing load or a crash never affects it. Tune with `SEARCH_WORKERS`, `SEARCH_SCAN_INTERVAL_SECONDS` and `SEARCH_BATCH_SIZE`. The api runs the migrations, so start the api first after an upgrade. |
-| **runner** | Optional workflow executor, in its own compose project. Long-polls api over gRPC for queued jobs and runs each one in a container via [act](https://github.com/nektos/act). |
+| **runner** | Optional workflow executor, in its own compose project. Long-polls api over gRPC for queued jobs and runs each one in a container via [act](https://github.com/nektos/act). Jobs of every workspace share it, on the host's network, but cannot use the host's Docker, paths or privileged containers unless you set `NM_RUNNER_DAEMON_SOCKET`; see [`.env.example`](./.env.example). |
 
 ## Contributing
 

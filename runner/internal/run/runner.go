@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/nektos/act/pkg/artifactcache"
+	"github.com/nektos/act/pkg/container"
 	"github.com/nektos/act/pkg/model"
 	"github.com/nektos/act/pkg/runner"
 	"github.com/sirupsen/logrus"
@@ -48,6 +49,7 @@ type Runner struct {
 // A cache server failure only degrades actions/cache to always-miss for
 // job containers, so it's logged rather than fatal.
 func New(cfg config.Config, c *client.Client) *Runner {
+	container.AllowHostAccess = cfg.HostAccess()
 	r := &Runner{cfg: cfg, client: c}
 
 	// Created up front so a cache miss on the first job is the only reason a
