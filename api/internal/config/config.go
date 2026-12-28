@@ -64,6 +64,8 @@ const (
 	WORKFLOW_FILE_MAX_COUNT       = "workflow_file_max_count"
 	WORKFLOW_FILE_MAX_TOTAL_BYTES = "workflow_file_max_total_bytes"
 
+	TRASH_RETENTION_DAYS = "trash_retention_days"
+
 	UPLOAD_TMP_DIR      = "upload_tmp_dir"
 	UPLOAD_MAX_SIZE     = "upload_max_size"
 	UPLOAD_EXPIRE_HOURS = "upload_expire_hours"
@@ -99,6 +101,7 @@ func Init() {
 	C.SetDefault(WORKFLOW_NOTE_DEBOUNCE_SECONDS, 10)
 	C.SetDefault(WORKFLOW_LOG_MAX_LINES, 10000)
 	C.SetDefault(WORKFLOW_RUN_RETENTION_DAYS, 30)
+	C.SetDefault(TRASH_RETENTION_DAYS, 30)
 	C.SetDefault(WORKFLOW_FILE_MAX_SIZE_BYTES, 5*1024*1024)
 	C.SetDefault(WORKFLOW_FILE_MAX_COUNT, 200)
 	C.SetDefault(WORKFLOW_FILE_MAX_TOTAL_BYTES, 20*1024*1024)

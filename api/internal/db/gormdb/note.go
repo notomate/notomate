@@ -30,7 +30,7 @@ func (s *DB) DeleteNote(n model.Note) error {
 func (s *DB) FindNote(n model.Note) (model.Note, error) {
 	note, err := gorm.
 		G[model.Note](s.getDB()).
-		Where("id = ?", n.ID).
+		Where("id = ? AND deleted_at IS NULL", n.ID).
 		Take(context.Background())
 
 	return note, err
@@ -52,7 +52,7 @@ func (s *DB) GetNoteCountsByDate(workspaceID string, startDate string, timezoneO
 		FROM (
 			SELECT ` + localDate(g, "created_at") + ` as date
 			FROM notes
-			WHERE workspace_id = ?
+			WHERE workspace_id = ? AND deleted_at IS NULL
 		) local_notes
 		WHERE date >= ?
 		GROUP BY date
@@ -77,6 +77,32 @@ func (s *DB) GetNoteCountsByDate(workspaceID string, startDate string, timezoneO
 // index stay as they are.
 func (s *DB) SetNoteArchivedAt(id string, archivedAt *string) error {
 	return s.getDB().Model(&model.Note{}).Where("id = ?", id).Update("archived_at", archivedAt).Error
+}
+
+func (s *DB) SetNoteDeletedAt(id string, deletedAt *string) error {
+	return s.getDB().Model(&model.Note{}).Where("id = ?", id).Update("deleted_at", deletedAt).Error
+}
+
+func (s *DB) FindTrashedNotes(f model.TrashFilter) ([]model.Note, error) {
+	q := s.getDB().Where("deleted_at IS NOT NULL")
+	if f.WorkspaceID != "" {
+		q = q.Where("workspace_id = ?", f.WorkspaceID)
+	}
+	if f.UserID != "" {
+		q = q.Where("created_by = ?", f.UserID)
+	}
+	if f.NoteID != "" {
+		q = q.Where("id = ?", f.NoteID)
+	}
+	if f.DeletedBefore != "" {
+		q = q.Where("deleted_at < ?", f.DeletedBefore)
+	}
+	if f.Limit > 0 {
+		q = q.Limit(f.Limit)
+	}
+	var notes []model.Note
+	err := q.Order("deleted_at DESC").Order("id").Find(&notes).Error
+	return notes, err
 }
 
 // archivedNote limits notes (by alias) by whether they are archived; see

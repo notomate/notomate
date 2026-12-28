@@ -164,6 +164,7 @@ type FileNoteResponse struct {
 	ID         string `json:"id"`
 	Title      string `json:"title"`
 	Visibility string `json:"visibility"`
+	Trashed    bool   `json:"trashed"` // in the requester's trash
 }
 
 // GetFileNotes lists the notes a file appears in (content or comments) that
@@ -190,7 +191,10 @@ func (h Handler) GetFileNotes(c echo.Context) error {
 		if n.Visibility == "private" && n.CreatedBy != user.ID {
 			continue
 		}
-		res = append(res, FileNoteResponse{ID: n.ID, Title: n.Title, Visibility: n.Visibility})
+		if n.DeletedAt != nil && n.CreatedBy != user.ID {
+			continue
+		}
+		res = append(res, FileNoteResponse{ID: n.ID, Title: n.Title, Visibility: n.Visibility, Trashed: n.DeletedAt != nil})
 	}
 	return c.JSON(http.StatusOK, res)
 }

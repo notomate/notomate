@@ -39,6 +39,7 @@ const NoteCardMenu: FC<NoteCardMenuProps> = ({ note, workspaceId }) => {
             try {
                 await invalidateNoteLists(queryClient)
                 setIsMenuOpened(false)
+                addToast({ title: t('messages.noteTrashed'), type: 'success' })
             } catch {
                 addToast({ title: t('messages.deleteNoteFailed'), type: 'error' })
             }
@@ -177,6 +178,7 @@ const NoteCardMenu: FC<NoteCardMenuProps> = ({ note, workspaceId }) => {
             <div className="relative">
                 <button
                     ref={buttonRef}
+                    aria-label={t("files.more_actions")}
                     className="p-1 text-muted-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-md"
                     onClick={handleOpenMenu}
                 >

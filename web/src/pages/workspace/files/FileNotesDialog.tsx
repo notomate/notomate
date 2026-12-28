@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
-import { FileText, LoaderCircle, X } from 'lucide-react';
+import { FileText, LoaderCircle, Trash2, X } from 'lucide-react';
 import { FileInfo, getFileNotes } from '@/api/file';
 
 interface FileNotesDialogProps {
@@ -58,7 +58,13 @@ const FileNotesDialog = ({ workspaceId, file, onClose }: FileNotesDialogProps) =
                     ) : notes.length === 0 ? (
                         <div className="text-center py-8 text-sm text-muted-foreground">{t('files.not_used')}</div>
                     ) : (
-                        notes.map((note) => (
+                        notes.map((note) => note.trashed ? (
+                            <div key={note.id} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+                                <Trash2 size={16} className="shrink-0" />
+                                <span className="flex-1 min-w-0 truncate">{note.title || t('notes.untitled')}</span>
+                                <span className="shrink-0 text-xs">{t('files.in_trash')}</span>
+                            </div>
+                        ) : (
                             <Link
                                 key={note.id}
                                 to={`/workspaces/${workspaceId}/notes/${note.id}`}

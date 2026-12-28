@@ -44,6 +44,7 @@ const WhiteboardPage = lazy(() => import('./pages/workspace/whiteboard/Whiteboar
 const SpreadsheetPage = lazy(() => import('./pages/workspace/spreadsheet/SpreadsheetPage'));
 const TierListPage = lazy(() => import('./pages/workspace/tierlist/TierListPage'));
 const ViewsPage = lazy(() => import('./pages/workspace/views/ViewsPage'));
+const TrashPage = lazy(() => import('./pages/workspace/trash/TrashPage'));
 const AccountSettingsPage = lazy(() => import('./pages/account/AccountSettingsPage'));
 
 const FullPageLoader = () => (
@@ -109,6 +110,7 @@ function App() {
               <Route element={<WorkspaceNavLayout />}>
                 <Route path='files' element={<FilesPage />} />
                 <Route path='views' element={<ViewsPage />} />
+                <Route path='trash' element={<TrashPage />} />
                 <Route path='settings' element={<Settings />} />
                 <Route path='workflows' element={<WorkflowsPage />} />
                 <Route path='workflows/settings' element={<WorkflowSettingsPage />} />

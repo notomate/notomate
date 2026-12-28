@@ -25,8 +25,10 @@ func escapeLike(s string) string {
 
 // visibleNote limits notes (by alias) to those the user may see, the same
 // rule FindNotes uses: public and workspace notes, and the user's own
-// private notes. Without a user only public notes are visible.
+// private notes. Without a user only public notes are visible. Notes in the
+// trash are visible to no one.
 func visibleNote(g *gorm.DB, alias, userID string) *gorm.DB {
+	g = g.Where(alias + ".deleted_at IS NULL")
 	if userID == "" {
 		return g.Where(alias + ".visibility = 'public'")
 	}
@@ -37,7 +39,7 @@ func (s *DB) FindNotesToIndex(limit int) ([]string, error) {
 	g := s.getDB()
 	var ids []string
 	err := g.Model(&model.Note{}).
-		Where("search_indexed_at IS NULL").
+		Where("search_indexed_at IS NULL AND deleted_at IS NULL").
 		Order("updated_at").
 		Limit(limit).
 		Pluck("id", &ids).Error
@@ -48,7 +50,7 @@ func (s *DB) CountUnindexedNotes(workspaceID string) (int64, error) {
 	g := s.getDB()
 	var n int64
 	err := g.Model(&model.Note{}).
-		Where("workspace_id = ? AND (search_indexed_at IS NULL OR search_indexed_at = ?)", workspaceID, searchIndexing).
+		Where("workspace_id = ? AND deleted_at IS NULL AND (search_indexed_at IS NULL OR search_indexed_at = ?)", workspaceID, searchIndexing).
 		Count(&n).Error
 	return n, err
 }

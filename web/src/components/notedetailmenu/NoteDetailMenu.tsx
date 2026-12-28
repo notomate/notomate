@@ -6,6 +6,7 @@ import { Archive, ArchiveRestore, Trash2, Ellipsis, Globe2, Lock, Building, Pin,
 import { useParams, useNavigate } from "react-router-dom"
 import useArchiveNote from "@/hooks/use-archive-note"
 import { useToastStore } from "@/stores/toast"
+import { invalidateNoteLists } from "@/lib/note-lists"
 import { Visibility } from "@/types/visibility"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
@@ -38,11 +39,15 @@ const NoteDetailMenu: FC<NoteDetailMenuProps> = ({ note, onShowHistory }) => {
         },
         onSuccess: async () => {
             try {
-                await queryClient.invalidateQueries({ queryKey: ['notes', workspaceId] })
+                await invalidateNoteLists(queryClient)
                 navigate(`/workspaces/${workspaceId}`)
+                addToast({ title: t('messages.noteTrashed'), type: 'success' })
             } catch (error) {
                 addToast({ title: t('messages.deleteNoteFailed'), type: 'error' })
             }
+        },
+        onError: () => {
+            addToast({ title: t('messages.deleteNoteFailed'), type: 'error' })
         },
     })
 
@@ -169,7 +174,7 @@ const NoteDetailMenu: FC<NoteDetailMenuProps> = ({ note, onShowHistory }) => {
     return (
         <>
             <div className="relative">
-                <button ref={buttonRef} className="p-2 rounded text-icon hover:bg-icon-hover hover:text-foreground" onClick={handleOpenMenu}>
+                <button ref={buttonRef} aria-label={t("files.more_actions")} className="p-2 rounded text-icon hover:bg-icon-hover hover:text-foreground" onClick={handleOpenMenu}>
                     <Ellipsis size={16} />
                 </button>
                 {isLg && isMenuOpened && (

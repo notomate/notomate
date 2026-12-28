@@ -66,6 +66,8 @@ export interface FileNote {
     id: string;
     title: string;
     visibility: string;
+    /** In the user's trash, so it can't be opened. */
+    trashed: boolean;
 }
 
 /** Notes the file appears in (content or comments) that the user can see. */

@@ -12,6 +12,7 @@ import (
 	"github.com/notomate/notomate/internal/notefile"
 	"github.com/notomate/notomate/internal/noteversion"
 	"github.com/notomate/notomate/internal/search"
+	"github.com/notomate/notomate/internal/trash"
 	"github.com/notomate/notomate/internal/util"
 
 	"github.com/labstack/echo/v4"
@@ -454,13 +455,14 @@ func (h Handler) CreateNote(c echo.Context) error {
 	return c.JSON(http.StatusCreated, n)
 }
 
+// DeleteNote moves the note to its creator's trash; see trash.go. A note that
+// is blank is not worth keeping there, so if_blank deletes it for good.
 func (h Handler) DeleteNote(c echo.Context) error {
 	workspaceId := c.Param("workspaceId")
 	id := c.Param("id")
 	if id == "" {
 		return echo.NewHTTPError(http.StatusBadRequest, "Note id is required")
 	}
-	Note := model.Note{WorkspaceID: workspaceId, ID: id}
 
 	existingNote, err := h.findNoteIn(workspaceId, id)
 
@@ -483,17 +485,14 @@ func (h Handler) DeleteNote(c echo.Context) error {
 		if !ok {
 			return echo.NewHTTPError(http.StatusConflict, "the note is not blank")
 		}
+		err = trash.Purge(h.db, existingNote.ID)
+	} else {
+		now := time.Now().UTC().Format(time.RFC3339)
+		err = h.db.SetNoteDeletedAt(existingNote.ID, &now)
 	}
-
-	if err := h.db.DeleteNote(Note); err != nil {
+	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
-	notefile.RemoveNote(h.db, existingNote.ID)
-	noteversion.RemoveNote(h.db, existingNote.ID)
-	if err := h.db.DeleteNoteCollabState(existingNote.ID); err != nil {
-		log.Printf("delete collab state of note %s: %v", existingNote.ID, err)
-	}
-	search.Remove(h.db, existingNote.ID)
 
 	h.notifyNoteEvent(model.WorkflowEventNoteDeleted, existingNote, user.ID)
 

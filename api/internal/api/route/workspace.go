@@ -62,6 +62,11 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 	g.PATCH("/:workspaceId/notes/:id/visibility/:visibility", h.UpdateNoteVisibility, member)
 	g.PATCH("/:workspaceId/notes/:id/pin/:pinned", h.UpdateNotePin, member)
 	g.PATCH("/:workspaceId/notes/:id/archive/:archived", h.UpdateNoteArchived, member)
+	// Notes the user deleted; see internal/trash
+	g.GET("/:workspaceId/trash", h.GetTrash, member)
+	g.DELETE("/:workspaceId/trash", h.EmptyTrash, member)
+	g.POST("/:workspaceId/trash/:id/restore", h.RestoreTrashedNote, member)
+	g.DELETE("/:workspaceId/trash/:id", h.DeleteTrashedNote, member)
 	// Note-scoped views: returns all views belonging to a specific note
 	g.GET("/:workspaceId/notes/:noteId/views", h.GetNoteViews, member)
 

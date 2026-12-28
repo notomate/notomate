@@ -62,6 +62,13 @@ type NoteRepository interface {
 	// SetNoteArchivedAt archives the note, or restores it with nil, and
 	// changes nothing else.
 	SetNoteArchivedAt(id string, archivedAt *string) error
+	// SetNoteDeletedAt moves the note to the trash, or restores it with nil,
+	// and changes nothing else.
+	SetNoteDeletedAt(id string, deletedAt *string) error
+	// FindTrashedNotes lists notes in the trash, last deleted first. Every
+	// other query leaves them out, unless it says otherwise.
+	FindTrashedNotes(f model.TrashFilter) ([]model.Note, error)
+	// DeleteNote deletes the note for good; see trash.Purge.
 	DeleteNote(n model.Note) error
 	FindNote(n model.Note) (model.Note, error)
 	FindNotes(f model.NoteFilter) ([]model.Note, error)
@@ -140,10 +147,11 @@ type NoteFileRepository interface {
 	DeleteNoteFiles(noteID string) error
 	DeleteCommentFiles(commentID string) error
 	// FindNotesUsingFile returns the notes using a file, in their content or
-	// in a comment that still exists.
+	// in a comment that still exists, including notes in the trash.
 	FindNotesUsingFile(workspaceID, fileName string) ([]model.Note, error)
 	// IsFileInPublicNote reports whether a public note uses the file.
 	IsFileInPublicNote(workspaceID, fileName string) (bool, error)
+	// FindNotesAfter pages through every note by ID, including the trash.
 	FindNotesAfter(afterID string, limit int) ([]model.Note, error)
 	FindCommentsAfter(afterID string, limit int) ([]model.Comment, error)
 	IsBackfillDone(name string) (bool, error)

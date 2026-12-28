@@ -71,9 +71,37 @@ export const updateNote = async (workspaceId: string, data: NoteData) => {
   return response.data;
 };
 
+/** Moves the note to the user's trash. */
 export const deleteNote = async (workspaceId: string, id: string) => {
   const response = await axios.delete(`/api/v1/workspaces/${workspaceId}/notes/${id}`);
   return response.data;
+};
+
+export interface TrashedNote {
+  id: string;
+  title: string;
+  content: string;
+  deleted_at: string;
+  /** When the server deletes it for good; null if it never does. */
+  purge_at: string | null;
+}
+
+/** The notes the user deleted in the workspace, last deleted first. */
+export const getTrash = async (workspaceId: string): Promise<TrashedNote[]> => {
+  const response = await axios.get(`/api/v1/workspaces/${workspaceId}/trash`);
+  return response.data;
+};
+
+export const restoreTrashedNote = async (workspaceId: string, id: string) => {
+  await axios.post(`/api/v1/workspaces/${workspaceId}/trash/${id}/restore`);
+};
+
+export const deleteTrashedNote = async (workspaceId: string, id: string) => {
+  await axios.delete(`/api/v1/workspaces/${workspaceId}/trash/${id}`);
+};
+
+export const emptyTrash = async (workspaceId: string) => {
+  await axios.delete(`/api/v1/workspaces/${workspaceId}/trash`);
 };
 
 /** Deletes the note only if the server also finds it blank; answers 409 otherwise. */

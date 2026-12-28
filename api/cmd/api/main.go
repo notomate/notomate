@@ -13,6 +13,7 @@ import (
 	grpcserver "github.com/notomate/notomate/internal/grpc"
 	"github.com/notomate/notomate/internal/noteversion"
 	"github.com/notomate/notomate/internal/server"
+	"github.com/notomate/notomate/internal/trash"
 	"github.com/notomate/notomate/internal/workflow"
 )
 
@@ -54,6 +55,7 @@ func main() {
 
 	engine := workflow.NewEngine(db)
 	engine.Start()
+	trash.Start(db)
 
 	e, err := server.New(db, storage, engine)
 	if err != nil {

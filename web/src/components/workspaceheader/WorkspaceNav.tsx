@@ -1,7 +1,7 @@
 import { Link, NavLink } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
-import { Edit, Folder, LayoutGrid, MessageSquare, Pin, Settings, Workflow, type LucideIcon } from "lucide-react"
+import { Edit, Folder, LayoutGrid, MessageSquare, Pin, Settings, Trash2, Workflow, type LucideIcon } from "lucide-react"
 import { getNotes, NoteData } from "@/api/note"
 import useCreateNote from "@/hooks/use-create-note"
 import { cn } from "@/lib/utils"
@@ -46,6 +46,7 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
         { to: `${base}/views`, label: t("menu.views"), icon: LayoutGrid },
         { to: `${base}/workflows`, label: t("menu.workflows"), icon: Workflow },
         { to: `${base}/messaging`, label: t("menu.messaging"), icon: MessageSquare },
+        { to: `${base}/trash`, label: t("menu.trash"), icon: Trash2 },
     ]
 
     const pinnedLabel = (

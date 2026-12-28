@@ -64,7 +64,7 @@ func (s *DB) IsFileInPublicNote(workspaceID, fileName string) (bool, error) {
 	err := s.getDB().
 		Model(&model.NoteFile{}).
 		Joins("JOIN notes ON notes.id = note_files.note_id").
-		Where("note_files.workspace_id = ? AND note_files.file_name = ? AND notes.visibility = 'public' AND "+noteFileInUse, workspaceID, fileName).
+		Where("note_files.workspace_id = ? AND note_files.file_name = ? AND notes.visibility = 'public' AND notes.deleted_at IS NULL AND "+noteFileInUse, workspaceID, fileName).
 		Limit(1).
 		Count(&count).Error
 	return count > 0, err
