@@ -22,6 +22,17 @@ export default {
     settings: "Paramètres",
     explore: "Explorer",
   },
+  passwordReset: {
+    forgot: "Mot de passe oublié ?",
+    askAdmin: "Demandez un lien de réinitialisation à un administrateur de ce site.",
+    title: "Définir un nouveau mot de passe",
+    minLength: "Au moins 6 caractères",
+    done: "Mot de passe modifié. Connectez-vous avec le nouveau.",
+    invalid: "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau à un administrateur.",
+    createLink: "Créer un lien de réinitialisation du mot de passe",
+    linkHint: "Envoyez ce lien à {{name}}. Il fonctionne une seule fois, jusqu'au {{date}}. Toute personne qui l'a peut définir le mot de passe.",
+    linkFailed: "Impossible de créer le lien",
+  },
   export: {
     title: "Exporter l'espace de travail",
     description: "Un fichier zip avec toutes les notes que vous pouvez voir en Markdown, toutes les pièces jointes et les vues en JSON.",

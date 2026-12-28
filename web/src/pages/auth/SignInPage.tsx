@@ -20,6 +20,7 @@ const SignIn: React.FC = () => {
     const { t } = useTranslation();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showForgot, setShowForgot] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
@@ -132,6 +133,15 @@ const SignIn: React.FC = () => {
                             {signInMutation.isPending && <Loader2 className="!w-4 !h-4 animate-spin" />}
                             {t('actions.signin')}
                         </Button>
+
+                        {/* The server sends no email; an administrator makes the reset link. */}
+                        <div className="text-center text-sm text-muted-foreground" aria-live="polite">
+                            {showForgot ? t("passwordReset.askAdmin") : (
+                                <button type="button" onClick={() => setShowForgot(true)} className="hover:text-primary transition-colors">
+                                    {t("passwordReset.forgot")}
+                                </button>
+                            )}
+                        </div>
                     </form>
 
                     <div className="text-center">

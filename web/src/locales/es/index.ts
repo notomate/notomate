@@ -22,6 +22,17 @@ export default {
     settings: "Configuración",
     explore: "Explorar",
   },
+  passwordReset: {
+    forgot: "¿Olvidaste tu contraseña?",
+    askAdmin: "Pide un enlace de restablecimiento a un administrador de este sitio.",
+    title: "Establecer una contraseña nueva",
+    minLength: "Al menos 6 caracteres",
+    done: "Contraseña cambiada. Inicia sesión con la nueva.",
+    invalid: "Este enlace ha caducado o ya se usó. Pide uno nuevo a un administrador.",
+    createLink: "Crear enlace para restablecer la contraseña",
+    linkHint: "Envía este enlace a {{name}}. Funciona una sola vez, hasta el {{date}}. Quien lo tenga puede establecer la contraseña.",
+    linkFailed: "No se pudo crear el enlace",
+  },
   export: {
     title: "Exportar espacio de trabajo",
     description: "Un archivo zip con todas las notas que puedes ver en Markdown, todos los adjuntos y las vistas en JSON.",

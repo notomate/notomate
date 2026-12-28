@@ -22,6 +22,17 @@ export default {
     settings: "Settings",
     explore: "Explore",
   },
+  passwordReset: {
+    forgot: "Forgot your password?",
+    askAdmin: "Ask an administrator of this site for a reset link.",
+    title: "Set a new password",
+    minLength: "At least 6 characters",
+    done: "Password changed. Sign in with the new one.",
+    invalid: "This link has expired or was already used. Ask an administrator for a new one.",
+    createLink: "Create password reset link",
+    linkHint: "Send this link to {{name}}. It works once, until {{date}}. Anyone who has it can set the password.",
+    linkFailed: "Could not create the link",
+  },
   export: {
     title: "Export workspace",
     description: "A zip file with every note you can see as Markdown, all attachments, and views as JSON.",

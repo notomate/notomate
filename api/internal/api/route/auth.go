@@ -14,6 +14,7 @@ func RegisterAuth(g *echo.Group, h handler.Handler) {
 	g.POST("/signin", h.SignIn, handler.LimitByIP(60, time.Second))
 	g.GET("/signout", h.SignOut)
 	g.POST("/signup", h.SignUp, handler.LimitByIP(20, 10*time.Second))
+	g.POST("/password-reset", h.ResetPassword, handler.LimitByIP(20, 10*time.Second))
 	g.GET("/me", h.GetUserInfo)
 	g.GET("/explore/notes", h.GetPublicNotes)
 	g.GET("/explore/notes/:id", h.GetPublicNote)

@@ -25,9 +25,35 @@ const (
 // the password, which signs out every session made before. collab and messaging
 // compare it too (they get it from the gRPC GetUser call).
 func SessionStamp(u model.User) string {
+	return stamp("session:", u)
+}
+
+// stamp identifies the user's current password, for one purpose.
+func stamp(purpose string, u model.User) string {
 	mac := hmac.New(sha256.New, []byte(config.C.GetString(config.APP_SECRET)))
-	mac.Write([]byte("session:" + u.PasswordHash))
+	mac.Write([]byte(purpose + u.PasswordHash))
 	return hex.EncodeToString(mac.Sum(nil)[:16])
+}
+
+// parseToken checks a token's signature and expiry.
+func parseToken(value string) (id, stamp string, err error) {
+	token, err := jwt.Parse(value, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return []byte(config.C.GetString(config.APP_SECRET)), nil
+	})
+	if err != nil || !token.Valid {
+		return "", "", errors.New("failed to parse token")
+	}
+
+	claims, _ := token.Claims.(jwt.MapClaims)
+	id, _ = claims["id"].(string)
+	stamp, _ = claims["stamp"].(string)
+	if id == "" {
+		return "", "", errors.New("token names no user")
+	}
+	return id, stamp, nil
 }
 
 // CreateUserCookie signs the user in on the browser that sent r.
@@ -65,27 +91,15 @@ func isHTTPS(r *http.Request) bool {
 // UserFromCookie returns the signed-in user. It refuses sessions that expired,
 // or that were made before the user's password last changed, and disabled users.
 func UserFromCookie(cookie *http.Cookie, findUser func(id string) (model.User, error)) (*model.User, error) {
-	token, err := jwt.Parse(cookie.Value, func(token *jwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return []byte(config.C.GetString(config.APP_SECRET)), nil
-	})
-	if err != nil || !token.Valid {
-		return nil, errors.New("failed to parse token")
-	}
-
-	claims, _ := token.Claims.(jwt.MapClaims)
-	id, _ := claims["id"].(string)
-	stamp, _ := claims["stamp"].(string)
-	if id == "" {
-		return nil, errors.New("token names no user")
+	id, got, err := parseToken(cookie.Value)
+	if err != nil {
+		return nil, err
 	}
 	user, err := findUser(id)
 	if err != nil {
 		return nil, errors.New("user not found")
 	}
-	if !hmac.Equal([]byte(stamp), []byte(SessionStamp(user))) {
+	if !hmac.Equal([]byte(got), []byte(SessionStamp(user))) {
 		return nil, errors.New("session is no longer valid")
 	}
 	if user.Disabled {

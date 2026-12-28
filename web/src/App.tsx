@@ -18,6 +18,7 @@ import { LoaderCircle } from 'lucide-react';
 // pages inside them, so the sidebar stays put while a page loads.
 const SignIn = lazy(() => import('./pages/auth/SignInPage'));
 const SignUp = lazy(() => import('./pages/auth/SignUpPage'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const OAuthAuthorize = lazy(() => import('./pages/auth/OAuthAuthorizePage'));
 const HomePage = lazy(() => import('./pages/home/HomePage'));
 const ExplorePage = lazy(() => import('./pages/explore/ExplorePage'));
@@ -84,6 +85,7 @@ function App() {
           <Route path='signin' element={<SignIn />}></Route>
           <Route path='signup' element={<SignUp />}></Route>
         </Route>
+        <Route path='reset-password' element={<ResetPassword />} />
         <Route path='oauth/authorize' element={<OAuthAuthorize />} />
         <Route path='/' element={<RequireAuth />}>
           <Route index element={<Navigate to="/home" replace />} />

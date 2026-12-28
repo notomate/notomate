@@ -1,8 +1,8 @@
 import { FormEvent, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { KeyRound, Plus, UserCheck, UserX } from "lucide-react"
-import { AdminUser, createUser, deleteUser, disableUser, enableUser, listUsers, updateUserPassword } from "@/api/admin"
+import { KeyRound, Link2, Plus, UserCheck, UserX } from "lucide-react"
+import { AdminUser, createResetLink, createUser, deleteUser, disableUser, enableUser, listUsers, updateUserPassword } from "@/api/admin"
 import Avatar from "@/components/avatar/Avatar"
 import LoadError from "@/components/loaderror/LoadError"
 import DeleteIconButton from "@/components/settings/DeleteIconButton"
@@ -17,6 +17,7 @@ import { SelectField } from "@/components/ui/select-field"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatApiDate } from "@/lib/format-date"
 import { cn } from "@/lib/utils"
+import { copyText } from "@/lib/clipboard"
 import { toast } from "@/stores/toast"
 
 const actionClass = "p-2.5 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-heading hover:bg-neutral-100 dark:hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-primary/50 transition-colors disabled:opacity-50"
@@ -113,10 +114,52 @@ const CreateUserDialog = ({ onCreated, onClose }: { onCreated: () => void; onClo
     )
 }
 
+const ResetLinkDialog = ({ user, onClose }: { user: AdminUser; onClose: () => void }) => {
+    const { t, i18n } = useTranslation()
+    const { data, isError } = useQuery({
+        queryKey: ["resetLink", user.id],
+        queryFn: () => createResetLink(user.id),
+        // Each opening makes its own link; none is kept.
+        gcTime: 0,
+        staleTime: Infinity,
+        retry: false,
+    })
+    // After the #, so the token never reaches a server log.
+    const link = data ? `${window.location.origin}/reset-password#${data.token}` : ""
+
+    const handleCopy = () => copyText(link).then(
+        () => toast.success(t("messages.copied")),
+        () => toast.error(t("messages.copyFailed")),
+    )
+
+    return (
+        <Modal open onOpenChange={(open) => { if (!open) onClose() }} title={t("passwordReset.createLink")}>
+            <div className="space-y-4">
+                {isError ? <p className="text-sm text-red-600 dark:text-red-400">{t("passwordReset.linkFailed")}</p> : data ? (
+                    <>
+                        <p className="-mt-2 text-sm text-muted-foreground break-words">
+                            {t("passwordReset.linkHint", {
+                                name: `${user.name} (${user.email})`,
+                                date: new Date(data.expires_at).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" }),
+                            })}
+                        </p>
+                        <Input readOnly value={link} aria-label={t("passwordReset.createLink")} onFocus={(e) => e.target.select()} />
+                    </>
+                ) : <Skeleton className="h-10 w-full" />}
+                <div className="flex gap-2">
+                    <Button className="flex-1" onClick={handleCopy} disabled={!link}>{t("actions.copy")}</Button>
+                    <Button variant="outline" onClick={onClose}>{t("actions.close")}</Button>
+                </div>
+            </div>
+        </Modal>
+    )
+}
+
 const UsersSection = ({ currentUserId }: { currentUserId: string }) => {
     const { t, i18n } = useTranslation()
     const queryClient = useQueryClient()
     const [showCreateDialog, setShowCreateDialog] = useState(false)
+    const [resetLinkUser, setResetLinkUser] = useState<AdminUser | null>(null)
     const [passwordUser, setPasswordUser] = useState<AdminUser | null>(null)
 
     const { data: users = [], isPending, isError, refetch } = useQuery({ queryKey: ['adminUsers'], queryFn: listUsers })
@@ -217,6 +260,15 @@ const UsersSection = ({ currentUserId }: { currentUserId: string }) => {
                                 <div className="basis-full sm:basis-auto flex items-center justify-end shrink-0">
                                     <button
                                         type="button"
+                                        onClick={() => setResetLinkUser(u)}
+                                        className={actionClass}
+                                        title={t("passwordReset.createLink")}
+                                        aria-label={t("passwordReset.createLink")}
+                                    >
+                                        <Link2 size={16} />
+                                    </button>
+                                    <button
+                                        type="button"
                                         onClick={() => setPasswordUser(u)}
                                         className={actionClass}
                                         title={t("pages.preferences.changePassword")}
@@ -252,6 +304,7 @@ const UsersSection = ({ currentUserId }: { currentUserId: string }) => {
             )}
 
             {showCreateDialog && <CreateUserDialog onCreated={refresh} onClose={() => setShowCreateDialog(false)} />}
+            {resetLinkUser && <ResetLinkDialog user={resetLinkUser} onClose={() => setResetLinkUser(null)} />}
             {passwordUser && (
                 <PasswordDialog
                     account={`${passwordUser.name} (${passwordUser.email})`}

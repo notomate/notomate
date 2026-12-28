@@ -28,6 +28,11 @@ export const signUp = async (data: SignUpData) => {
   return response.data;
 };
 
+/** Sets a new password with the token of a reset link. */
+export const resetPassword = async (token: string, password: string) => {
+  await axios.post('/api/v1/password-reset', { token, password });
+};
+
 export const signOut = async () => {
   const response = await axios.get('/api/v1/signout', { withCredentials: true });
   return response.data;

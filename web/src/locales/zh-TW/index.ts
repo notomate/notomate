@@ -22,6 +22,17 @@ export default {
     settings: "設定",
     explore: "探索",
   },
+  passwordReset: {
+    forgot: "忘記密碼？",
+    askAdmin: "請向這個網站的管理員索取重設連結。",
+    title: "設定新密碼",
+    minLength: "至少 6 個字元",
+    done: "密碼已變更，請用新密碼登入。",
+    invalid: "這個連結已過期或已經用過，請向管理員索取新的連結。",
+    createLink: "產生密碼重設連結",
+    linkHint: "把這個連結傳給 {{name}}。連結只能用一次，有效到 {{date}}。拿到連結的人都能設定密碼，請小心保管。",
+    linkFailed: "無法產生連結",
+  },
   export: {
     title: "匯出工作區",
     description: "下載一個 zip 檔，包含你看得到的所有筆記（Markdown）、全部附件，以及視圖（JSON）。",

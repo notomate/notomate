@@ -22,6 +22,17 @@ export default {
     settings: "Impostazioni",
     explore: "Esplora",
   },
+  passwordReset: {
+    forgot: "Password dimenticata?",
+    askAdmin: "Chiedi un link di reimpostazione a un amministratore di questo sito.",
+    title: "Imposta una nuova password",
+    minLength: "Almeno 6 caratteri",
+    done: "Password modificata. Accedi con quella nuova.",
+    invalid: "Questo link è scaduto o è già stato usato. Chiedine uno nuovo a un amministratore.",
+    createLink: "Crea link per reimpostare la password",
+    linkHint: "Invia questo link a {{name}}. Funziona una sola volta, fino al {{date}}. Chiunque lo abbia può impostare la password.",
+    linkFailed: "Impossibile creare il link",
+  },
   export: {
     title: "Esporta spazio di lavoro",
     description: "Un file zip con tutte le note che puoi vedere in Markdown, tutti gli allegati e le visualizzazioni in JSON.",

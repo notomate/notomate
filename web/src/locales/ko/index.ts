@@ -22,6 +22,17 @@ export default {
     settings: "설정",
     explore: "탐색",
   },
+  passwordReset: {
+    forgot: "비밀번호를 잊으셨나요?",
+    askAdmin: "이 사이트의 관리자에게 재설정 링크를 요청하세요.",
+    title: "새 비밀번호 설정",
+    minLength: "6자 이상",
+    done: "비밀번호가 변경되었습니다. 새 비밀번호로 로그인하세요.",
+    invalid: "이 링크는 만료되었거나 이미 사용되었습니다. 관리자에게 새 링크를 요청하세요.",
+    createLink: "비밀번호 재설정 링크 만들기",
+    linkHint: "이 링크를 {{name}}에게 보내세요. {{date}}까지 한 번만 사용할 수 있습니다. 링크를 가진 사람은 누구나 비밀번호를 설정할 수 있습니다.",
+    linkFailed: "링크를 만들지 못했습니다",
+  },
   export: {
     title: "워크스페이스 내보내기",
     description: "볼 수 있는 모든 노트(Markdown), 모든 첨부 파일, 보기(JSON)가 담긴 zip 파일입니다.",

@@ -46,6 +46,17 @@ export const updateUserPassword = async (userId: string, data: UpdateUserPasswor
     return response.data;
 };
 
+export interface ResetLink {
+    token: string;
+    expires_at: string;
+}
+
+/** Makes a link the user can set a new password with, once. */
+export const createResetLink = async (userId: string): Promise<ResetLink> => {
+    const response = await axios.post(`/api/v1/admin/users/${userId}/reset-link`, {}, { withCredentials: true });
+    return response.data;
+};
+
 export const disableUser = async (userId: string): Promise<AdminUser> => {
     const response = await axios.put(`/api/v1/admin/users/${userId}/disable`, {}, { withCredentials: true });
     return response.data;

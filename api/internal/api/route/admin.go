@@ -14,6 +14,7 @@ func RegisterAdmin(api *echo.Group, h handler.Handler, authMiddleware middleware
 	g.GET("/users", h.ListUsers)
 	g.POST("/users", h.CreateUser)
 	g.PUT("/users/:id/password", h.UpdateUserPassword)
+	g.POST("/users/:id/reset-link", h.CreateResetLink)
 	g.PUT("/users/:id/role", h.UpdateUserRole)
 	g.PUT("/users/:id/disable", h.DisableUser)
 	g.PUT("/users/:id/enable", h.EnableUser)

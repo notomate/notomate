@@ -22,6 +22,17 @@ export default {
     settings: "Configurações",
     explore: "Explorar",
   },
+  passwordReset: {
+    forgot: "Esqueceu sua senha?",
+    askAdmin: "Peça um link de redefinição a um administrador deste site.",
+    title: "Definir uma nova senha",
+    minLength: "Pelo menos 6 caracteres",
+    done: "Senha alterada. Entre com a nova.",
+    invalid: "Este link expirou ou já foi usado. Peça um novo a um administrador.",
+    createLink: "Criar link de redefinição de senha",
+    linkHint: "Envie este link para {{name}}. Ele funciona uma vez, até {{date}}. Quem o tiver pode definir a senha.",
+    linkFailed: "Não foi possível criar o link",
+  },
   export: {
     title: "Exportar espaço de trabalho",
     description: "Um arquivo zip com todas as notas que você pode ver em Markdown, todos os anexos e as exibições em JSON.",

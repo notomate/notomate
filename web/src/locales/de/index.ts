@@ -22,6 +22,17 @@ export default {
     settings: "Einstellungen",
     explore: "Erkunden",
   },
+  passwordReset: {
+    forgot: "Passwort vergessen?",
+    askAdmin: "Bitten Sie einen Administrator dieser Website um einen Link zum Zurücksetzen.",
+    title: "Neues Passwort festlegen",
+    minLength: "Mindestens 6 Zeichen",
+    done: "Passwort geändert. Melden Sie sich mit dem neuen an.",
+    invalid: "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitten Sie einen Administrator um einen neuen.",
+    createLink: "Link zum Zurücksetzen des Passworts erstellen",
+    linkHint: "Senden Sie diesen Link an {{name}}. Er funktioniert einmal, bis {{date}}. Wer ihn hat, kann das Passwort festlegen.",
+    linkFailed: "Link konnte nicht erstellt werden",
+  },
   export: {
     title: "Arbeitsbereich exportieren",
     description: "Eine ZIP-Datei mit allen für Sie sichtbaren Notizen als Markdown, allen Anhängen und den Ansichten als JSON.",

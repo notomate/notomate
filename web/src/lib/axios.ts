@@ -10,7 +10,7 @@ axios.interceptors.response.use(
       // Exclude /share/... paths and root path from redirect. The OAuth consent page
       // sends people to sign in itself, keeping the request to come back to.
       const currentPath = window.location.pathname;
-      const shouldRedirect = !currentPath.startsWith('/share/') && currentPath !== '/' && !currentPath.startsWith('/explore') && !currentPath.startsWith('/signup') && !currentPath.startsWith('/signin') && !currentPath.startsWith('/oauth/');
+      const shouldRedirect = !currentPath.startsWith('/share/') && currentPath !== '/' && !currentPath.startsWith('/explore') && !currentPath.startsWith('/signup') && !currentPath.startsWith('/signin') && currentPath !== '/reset-password' && !currentPath.startsWith('/oauth/');
 
       if (shouldRedirect) {
         // Clear user state

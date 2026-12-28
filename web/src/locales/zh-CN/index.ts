@@ -22,6 +22,17 @@ export default {
     settings: "设置",
     explore: "浏览",
   },
+  passwordReset: {
+    forgot: "忘记密码？",
+    askAdmin: "请向此网站的管理员索取重置链接。",
+    title: "设置新密码",
+    minLength: "至少 6 个字符",
+    done: "密码已更改，请用新密码登录。",
+    invalid: "此链接已过期或已被使用，请向管理员索取新的链接。",
+    createLink: "生成密码重置链接",
+    linkHint: "把此链接发给 {{name}}。链接只能用一次，有效期至 {{date}}。拿到链接的人都能设置密码，请妥善保管。",
+    linkFailed: "无法生成链接",
+  },
   export: {
     title: "导出工作区",
     description: "下载一个 zip 文件，包含你能看到的所有笔记（Markdown）、全部附件，以及视图（JSON）。",
