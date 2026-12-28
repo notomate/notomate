@@ -14,6 +14,12 @@
 
 隨手記下任何內容 — 從一則短短的備忘到一篇完整的部落格文章都行。以區塊（block）為基礎的編輯器支援富文本、媒體、嵌入等內容。內建工作流引擎讓筆記也能自動化：排程 AI 摘要、彙整外部資料，或觸發通知。完全自行架設，資料始終屬於你自己。
 
+<img src="docs/images/zh-TW/note.webp" alt="一則有待辦清單和表格的筆記，另一位成員正在編輯" />
+
+| 筆記、標籤與待辦 | 看板、日曆、地圖等視圖 | 工作流：視覺編輯或 YAML |
+| --- | --- | --- |
+| <img src="docs/images/zh-TW/notes.webp" alt="工作區的筆記，旁邊有活動、標籤和待辦統計" /> | <img src="docs/images/zh-TW/kanban.webp" alt="看板" /> | <img src="docs/images/zh-TW/workflow.webp" alt="視覺化工作流編輯器" /> |
+
 ## 安裝
 
 ### Docker Compose（推薦）
@@ -53,6 +59,14 @@ Notomate 在 `/mcp` 提供 [MCP](https://modelcontextprotocol.io) 端點，讓 A
 - **Claude Code：** 執行 `claude mcp add --transport http notomate https://<your-host>/mcp` 後用 `/mcp` 登入；或在 **設定 → API 金鑰** 建立金鑰，並加上 `--header "Authorization: Bearer ntp_..."`。
 
 除非你另外選擇，連線預設為唯讀，可在 **設定 → API 金鑰** 中移除。
+
+### 保護你的筆記
+
+- **刪除的筆記**會先在工作區的垃圾桶保留 30 天（`TRASH_RETENTION_DAYS`），建立者可以復原。
+- **匯出：**在工作區設定可以把你看得到的筆記下載成 Markdown，並附上檔案。
+- **忘記密碼：**擁有者在 **設定 → 使用者管理** 產生連結，24 小時內可以設定一次新密碼。擁有者忘記自己的密碼時，請執行 `docker compose exec notomate-api ./cli reset-password`。
+
+匯出不等於整個站台的備份。要備份站台，請備份資料庫與上傳的檔案。
 
 ## 架構
 
@@ -112,7 +126,7 @@ flowchart LR
 
 ## 貢獻
 
-歡迎貢獻!Fork 此專案、建立功能分支，然後發起 Pull Request。
+歡迎貢獻！如何從原始碼執行 Notomate、執行測試與送出修改，請見 [CONTRIBUTING.md](./CONTRIBUTING.md)（英文）。
 
 ## 授權
 

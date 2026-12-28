@@ -14,6 +14,12 @@ Self-hosted, all-in-one note-taking app with a built-in GitHub-Actions-style wor
 
 Write anything, anywhere — from a quick memo to a full blog post. The block-based editor supports rich text, media, and embeds. A built-in workflow engine automates your notes too: schedule AI digests, aggregate external data, or trigger notifications. Self-hosted, so your data stays yours.
 
+<img src="docs/images/en/note.webp" alt="A note with a to-do list and a table, while someone else edits it" />
+
+| Notes, tags and to-dos | Kanban, calendar, map and more | Workflows, visual or YAML |
+| --- | --- | --- |
+| <img src="docs/images/en/notes.webp" alt="A workspace's notes with activity, tags and to-dos" /> | <img src="docs/images/en/kanban.webp" alt="A kanban board" /> | <img src="docs/images/en/workflow.webp" alt="The visual workflow editor" /> |
+
 ## Installation
 
 ### Docker Compose (recommended)
@@ -53,6 +59,14 @@ Notomate serves an [MCP](https://modelcontextprotocol.io) endpoint at `/mcp`, so
 - **Claude Code:** `claude mcp add --transport http notomate https://<your-host>/mcp` and sign in with `/mcp`, or create a key under **Settings → API Keys** and add `--header "Authorization: Bearer ntp_..."`.
 
 Connections are read-only unless you choose otherwise, and can be removed under **Settings → API Keys**.
+
+### Keeping notes safe
+
+- **Deleted notes** go to the workspace's trash for 30 days (`TRASH_RETENTION_DAYS`), and whoever created them can restore them.
+- **Export:** workspace settings download the notes you can see as Markdown, with their files.
+- **Forgotten passwords:** under **Settings → User Management**, the owner creates a link that sets a new password once, within 24 hours. An owner who forgot their own runs `docker compose exec notomate-api ./cli reset-password`.
+
+An export is not a backup of the instance. For that, back up the database and the uploaded files.
 
 ## Architecture
 
@@ -112,7 +126,7 @@ flowchart LR
 
 ## Contributing
 
-Contributions are welcome! Fork the repo, create a feature branch, and open a pull request.
+Contributions are welcome! [CONTRIBUTING.md](./CONTRIBUTING.md) explains how to run Notomate from source, run the tests and send a change.
 
 ## License
 

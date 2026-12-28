@@ -1,5 +1,5 @@
 tmp/*
-bin/*
+bin/
 *.exe
 *.log
 .air.toml
