@@ -116,4 +116,4 @@ flowchart LR
 
 ## 授權
 
-Notomate 採用 **MIT 授權條款**。
+Notomate 採用 [MIT 授權條款](./LICENSE)。

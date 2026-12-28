@@ -116,4 +116,4 @@ Contributions are welcome! Fork the repo, create a feature branch, and open a pu
 
 ## License
 
-Notomate is licensed under the **MIT License**.
+Notomate is licensed under the [MIT License](./LICENSE).
