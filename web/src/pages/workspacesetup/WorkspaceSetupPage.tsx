@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createWorkspace } from "@/api/workspace";
 import { signOut } from "@/api/auth";
 import logo from "@/assets/app.svg";
@@ -20,6 +20,7 @@ const WorkspaceSetupPage: React.FC = () => {
     const [workspaceName, setWorkspaceName] = useState("");
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const { resetWorkspaces } = useWorkspaceStore();
     const { user, resetCurrentUser } = useCurrentUserStore();
 
@@ -27,6 +28,8 @@ const WorkspaceSetupPage: React.FC = () => {
         mutationFn: () => createWorkspace({ name: workspaceName }),
         onSuccess: () => {
             resetWorkspaces();
+            // Home sends people without a workspace here; its cached answer still says so.
+            queryClient.removeQueries({ queryKey: ["home"] });
             navigate("/");
         },
         onError: () => {
