@@ -58,7 +58,7 @@ const AudioNodeComponent: React.FC<NodeViewProps> = ({ node, extension, updateAt
 
     return (
         <NodeViewWrapper>
-            <div className={twMerge("relative group rounded overflow-hidden p-2 border dark:border-neutral-700 bg-gray-100 dark:bg-neutral-800", selected && "ring-2 ring-blue-500")}>
+            <div className={twMerge("relative group rounded overflow-hidden p-2 border dark:border-neutral-700 bg-gray-100 dark:bg-neutral-800", selected && "ring-2 ring-neutral-400 dark:ring-neutral-500")}>
                 {name && <div className="text-sm text-gray-700 dark:text-gray-300 mb-2 truncate select-none">{name}</div>}
                 <audio src={src} className="audio-node select-none w-full max-w-full" controls title={name} />
                 {isTouchDevice && (

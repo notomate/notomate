@@ -71,7 +71,7 @@ const CreateViewObjectModal = ({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t('views.enterName', 'Enter name')}
-                    className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-primary"
                 />
             </div>
 

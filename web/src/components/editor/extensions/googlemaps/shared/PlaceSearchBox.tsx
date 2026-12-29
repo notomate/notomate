@@ -116,7 +116,7 @@ export const PlaceSearchBox = ({ workspaceId, bias, placeholder, autoFocus, onSe
           <input
             ref={inputRef}
             type="text"
-            className="w-full px-3 py-2 pe-8 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full px-3 py-2 pe-8 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-primary"
             placeholder={placeholder ?? t("googleMaps.searchPlaceholder")}
             value={query}
             onChange={e => handleChange(e.target.value)}

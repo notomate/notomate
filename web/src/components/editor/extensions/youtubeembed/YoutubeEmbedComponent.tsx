@@ -65,7 +65,7 @@ const YoutubeEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
             <input
               ref={inputRef}
               type="text"
-              className={`flex-1 min-w-0 px-3 py-2 text-sm rounded border ${error ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-neutral-600'} bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500`}
+              className={`flex-1 min-w-0 px-3 py-2 text-sm rounded border ${error ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-neutral-600'} bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-primary`}
               placeholder={t('editor.embed.placeholder', { site })}
               value={inputValue}
               onChange={e => { setInputValue(e.target.value); setError(false) }}
@@ -96,7 +96,7 @@ const YoutubeEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes
   return (
     <NodeViewWrapper>
       <div className="relative group">
-        <div className={`rounded overflow-hidden ${selected ? 'ring-2 ring-blue-500' : ''}`}>
+        <div className={`rounded overflow-hidden ${selected ? 'ring-2 ring-neutral-400 dark:ring-neutral-500' : ''}`}>
           <iframe
             className="w-full aspect-video"
             src={`https://www.youtube.com/embed/${videoId}`}

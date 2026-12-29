@@ -61,7 +61,7 @@ const AttachmentComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, 
       <div
         className={`relative file-node select-none rounded-lg p-3 flex items-center gap-3 transition-all ${
           selected
-            ? 'border-2 border-blue-400 dark:border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+            ? 'border-2 border-neutral-400 dark:border-neutral-500 bg-neutral-100 dark:bg-neutral-800'
             : 'border border-gray-300 dark:border-neutral-700 bg-gray-50 dark:bg-neutral-800 hover:bg-gray-100 dark:hover:bg-neutral-800'
         }`}
       >

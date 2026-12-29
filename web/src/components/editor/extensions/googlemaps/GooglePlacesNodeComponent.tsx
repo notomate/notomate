@@ -138,7 +138,7 @@ const GooglePlacesNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttrib
           <div className="flex gap-2">
             <input
               autoFocus
-              className="flex-1 min-w-0 px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 min-w-0 px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
               placeholder={t("googleMaps.placesQueryPlaceholder")}
               value={query}
               onChange={e => setQuery(e.target.value)}

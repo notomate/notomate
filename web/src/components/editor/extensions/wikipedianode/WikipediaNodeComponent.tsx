@@ -135,7 +135,7 @@ const WikipediaNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttribute
         <div className="p-3 flex flex-col gap-2">
           <div className="flex gap-2">
             <select
-              className="px-2 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="px-2 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
               value={lang}
               onChange={e => handleLang(e.target.value)}
               aria-label={t("wikipedia.language")}
@@ -145,7 +145,7 @@ const WikipediaNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttribute
             <div className="relative flex-1">
               <input
                 autoFocus
-                className="w-full px-3 py-2 pe-8 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full px-3 py-2 pe-8 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
                 placeholder={t("wikipedia.searchPlaceholder")}
                 value={query}
                 onChange={e => handleQuery(e.target.value)}

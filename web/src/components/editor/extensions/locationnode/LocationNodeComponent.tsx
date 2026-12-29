@@ -262,7 +262,7 @@ const LocationNodeComponent: React.FC<NodeViewProps> = ({
                   <input
                     ref={searchInputRef}
                     type="text"
-                    className="w-full px-3 py-2 pe-8 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-3 py-2 pe-8 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-primary"
                     placeholder="Search place name..."
                     value={query}
                     onChange={handleQueryChange}

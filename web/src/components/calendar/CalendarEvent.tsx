@@ -20,7 +20,7 @@ const CalendarEvent = ({ entry, onClick, selected, time }: CalendarEventProps) =
     const props = {
         title: `${title}\n${when}`,
         style: eventStyle(color),
-        className: cn(eventClass(color), time ? "h-full w-full flex flex-col overflow-clip py-0.5" : "truncate", selected && "ring-2 ring-inset ring-blue-500"),
+        className: cn(eventClass(color), time ? "h-full w-full flex flex-col overflow-clip py-0.5" : "truncate", selected && "ring-2 ring-inset ring-neutral-400 dark:ring-neutral-500"),
     }
     const content = time ? (
         // Kept below the grid's header, so a long event shows its title wherever it is scrolled to.

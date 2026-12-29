@@ -161,7 +161,7 @@ const CarouselMediaPickerDialog: FC<CarouselMediaPickerDialogProps> = ({
                                             key={file.id}
                                             type="button"
                                             onClick={() => toggleSelect(file)}
-                                            className={`relative rounded-lg overflow-hidden border-2 transition-colors group ${isSelected ? 'border-blue-500' : 'border-transparent hover:border-blue-300'}`}
+                                            className={`relative rounded-lg overflow-hidden border-2 transition-colors group ${isSelected ? 'border-neutral-500 dark:border-neutral-300' : 'border-transparent hover:border-neutral-300 dark:hover:border-neutral-500'}`}
                                         >
                                             {type === 'image' ? (
                                                 <ProgressiveImage
@@ -187,7 +187,7 @@ const CarouselMediaPickerDialog: FC<CarouselMediaPickerDialogProps> = ({
                                                 </div>
                                             )}
                                             {isSelected && (
-                                                <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center shadow">
+                                                <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-neutral-700 flex items-center justify-center shadow">
                                                     <Check size={12} className="text-white" />
                                                 </div>
                                             )}

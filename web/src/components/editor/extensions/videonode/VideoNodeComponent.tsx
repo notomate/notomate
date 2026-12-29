@@ -58,7 +58,7 @@ const VideoNodeComponent: React.FC<NodeViewProps> = ({ node, extension, updateAt
 
     return (
         <NodeViewWrapper>
-            <div className={twMerge("relative group rounded overflow-hidden", selected && "ring-2 ring-blue-500")}>
+            <div className={twMerge("relative group rounded overflow-hidden", selected && "ring-2 ring-neutral-400 dark:ring-neutral-500")}>
                 <video src={src} className="video-node select-none rounded w-full max-w-full" controls title={name} />
                 {isTouchDevice && (
                     <NodeTouchMenu visible={selected} actions={nodeActions} />

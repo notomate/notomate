@@ -29,7 +29,7 @@ const VideoPickerDialog: FC<VideoPickerDialogProps> = (props) => {
             renderFile={(file, onSelectFile, getFileUrl) => (
                 <button
                     onClick={() => onSelectFile(file)}
-                    className="relative block w-full rounded-lg overflow-hidden border-2 border-transparent hover:border-blue-500 transition-colors group bg-gray-100 dark:bg-neutral-700"
+                    className="relative block w-full rounded-lg overflow-hidden border-2 border-transparent hover:border-neutral-400 dark:hover:border-neutral-500 transition-colors group bg-gray-100 dark:bg-neutral-700"
                 >
                     <video
                         src={getFileUrl(file.name)}
@@ -39,7 +39,7 @@ const VideoPickerDialog: FC<VideoPickerDialogProps> = (props) => {
                     <div className="p-2 text-sm text-left truncate text-gray-700 dark:text-gray-300">
                         {file.original_name}
                     </div>
-                    <div className="absolute inset-0 bg-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="absolute inset-0 bg-neutral-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
             )}
         />

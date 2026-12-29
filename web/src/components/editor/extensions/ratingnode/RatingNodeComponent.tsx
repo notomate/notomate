@@ -62,7 +62,7 @@ const RatingNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, 
             <Star size={18} />
             <span className="text-sm font-medium">Rating</span>
           </div>
-          <input ref={labelRef} type="text" className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Label (optional)..." value={inputLabel} onChange={e => setInputLabel(e.target.value)} onKeyDown={handleKeyDown} />
+          <input ref={labelRef} type="text" className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Label (optional)..." value={inputLabel} onChange={e => setInputLabel(e.target.value)} onKeyDown={handleKeyDown} />
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Rating</span>
@@ -77,7 +77,7 @@ const RatingNodeComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, 
                   if (!isNaN(val)) setInputRating(Math.min(inputMaxRating, Math.max(0, val)))
                 }}
                 onKeyDown={handleKeyDown}
-                className="w-16 px-2 py-0.5 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-16 px-2 py-0.5 text-sm rounded border border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <span className="text-xs text-muted-foreground">/ {inputMaxRating}</span>
             </div>

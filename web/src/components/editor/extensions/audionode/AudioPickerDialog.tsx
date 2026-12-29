@@ -32,7 +32,7 @@ const AudioPickerDialog: FC<AudioPickerDialogProps> = (props) => {
                     tabIndex={0}
                     onClick={() => onSelectFile(file)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelectFile(file) }}
-                    className="relative rounded-lg overflow-hidden border-2 border-transparent hover:border-blue-500 transition-colors group bg-gray-100 dark:bg-neutral-700 p-3 cursor-pointer"
+                    className="relative rounded-lg overflow-hidden border-2 border-transparent hover:border-neutral-400 dark:hover:border-neutral-500 transition-colors group bg-gray-100 dark:bg-neutral-700 p-3 cursor-pointer"
                 >
                     <div className="flex items-center gap-2 mb-2 text-gray-700 dark:text-gray-300">
                         <Music size={16} />
@@ -45,7 +45,7 @@ const AudioPickerDialog: FC<AudioPickerDialogProps> = (props) => {
                         controls
                         onClick={(e) => e.stopPropagation()}
                     />
-                    <div className="absolute inset-0 bg-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                    <div className="absolute inset-0 bg-neutral-500/10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
                 </div>
             )}
         />

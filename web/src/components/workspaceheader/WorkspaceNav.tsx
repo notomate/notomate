@@ -55,7 +55,7 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
             <span className="truncate">{t("common.pinned")}</span>
             <span className={cn(
                 "ms-auto shrink-0 rounded-full px-1.5 text-xs tabular-nums",
-                pinned?.active ? "max-lg:bg-blue-100 max-lg:dark:bg-blue-800/60 lg:bg-white lg:dark:bg-neutral-900" : "bg-neutral-100 dark:bg-neutral-800 text-muted-foreground",
+                pinned?.active ? "bg-white dark:bg-neutral-900" : "bg-neutral-100 dark:bg-neutral-800 text-muted-foreground",
             )}>
                 {pinnedCount}
             </span>

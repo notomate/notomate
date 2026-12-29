@@ -65,7 +65,7 @@ const WorkspaceSwitch = ({ workspaces, value, onChange, floating }: {
                     "shrink-0 p-3 rounded-lg border transition-colors",
                     floating && "shadow-md",
                     value
-                        ? "border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300"
+                        ? "border-transparent bg-neutral-200 dark:bg-neutral-700 text-heading"
                         : "border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-muted-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800",
                 )}
             >

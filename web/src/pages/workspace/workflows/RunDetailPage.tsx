@@ -141,7 +141,7 @@ const RunDetailPage = () => {
                             key={job.id}
                             onClick={() => setSelectedJobId(job.id)}
                             className={`px-3 py-1.5 rounded text-sm flex items-center gap-2 border ${selectedJob?.id === job.id
-                                ? "border-blue-500 bg-blue-50 dark:bg-blue-950"
+                                ? "border-neutral-400 dark:border-neutral-500 bg-neutral-100 dark:bg-neutral-800"
                                 : "border-neutral-200 dark:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800"}`}
                         >
                             {job.name}
