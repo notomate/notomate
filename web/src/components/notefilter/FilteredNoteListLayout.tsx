@@ -38,7 +38,7 @@ export function FilteredNoteListLayout({
                     (filterColumn || showSide) && "lg:max-w-[calc(600px+19rem)] grid-cols-[minmax(0,1fr)_19rem]",
                     !(filterColumn || showSide) && "grid-cols-1 lg:max-w-[600px]",
                 )}>
-                    <div className="min-w-0 pt-4 pb-6">
+                    <div className={cn("min-w-0 pt-4 pb-6", nav && "max-lg:pt-2")}>
                         <div className="px-4 pb-2">{controls}</div>
                         {children}
                     </div>
