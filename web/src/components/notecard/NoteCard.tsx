@@ -28,9 +28,11 @@ interface NoteCardProps {
     workspaceBadge?: { name: string, linkTo?: string }
     /** Marks a pinned note, for lists that mix pinned and unpinned notes. */
     showPinned?: boolean
+    /** Whether to show the row above the content: creator, time, pin, workspace, parent and actions. */
+    showHeader?: boolean
 }
 
-const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showComments = true, showActions = false, onCreatorClick, workspaceBadge, showPinned }) => {
+const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showComments = true, showActions = false, onCreatorClick, workspaceBadge, showPinned, showHeader = true }) => {
     const { t } = useTranslation()
     // Cards that open the note read-only, or don't open it at all, keep their to-dos read-only too.
     const { content, onToggleTodo } = useNoteTodos(note, showLink && linkKind === "edit")
@@ -39,7 +41,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
         <div className="relative bg-white dark:bg-neutral-800 border sm:shadow-sm dark:border-none rounded-lg flex flex-col gap-3 p-4">
             <>
                 {/* Everything about the note on one row: creator, time, pin, workspace, parent, then actions. */}
-                <div className="flex items-center gap-2 min-w-0 text-sm text-muted-foreground">
+                {showHeader && <div className="flex items-center gap-2 min-w-0 text-sm text-muted-foreground">
                     {note.created_by && (onCreatorClick && note.created_by_id ? (
                         <button type="button" onClick={() => onCreatorClick(note)} title={t("common.filterByCreator")} className="shrink-0 rounded-full">
                             <Avatar name={note.created_by} avatarUrl={note.created_by_avatar_url} size={24} />
@@ -100,7 +102,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                             )}
                         </div>
                     )}
-                </div>
+                </div>}
                 <div className="break-all w-full flex flex-col m-auto overflow-auto">
                     {content && (
                         <Renderer content={content} workspaceId={note.workspace_id} onToggleTodo={onToggleTodo} />

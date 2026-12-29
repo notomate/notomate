@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { WhiteboardTextData, WhiteboardEdgeData, WhiteboardShapeData, WhiteboardStrokeData, WhiteboardTextStyle, WhiteboardImageData, ViewObjectType, ConnectionPointType } from '../../../types/view';
+import { WhiteboardTextData, WhiteboardEdgeData, WhiteboardNoteData, WhiteboardShapeData, WhiteboardStrokeData, WhiteboardTextStyle, WhiteboardImageData, ViewObjectType, ConnectionPointType } from '../../../types/view';
 import { useTranslation } from 'react-i18next';
 import WhiteboardToolbar from './WhiteboardToolbar';
 import WhiteboardToolProperties, { DrawingDefaults, ShapeStyle, hasToolProperties } from './WhiteboardToolProperties';
@@ -57,6 +57,18 @@ import MiddleLayer from './layers/MiddleLayer';
 import OverlayLayer from './layers/OverlayLayer';
 import PenPreviewCanvas from './layers/objects/PenPreviewCanvas';
 
+/**
+ * Puts a note's measured height on its object and moves the arrows attached to it along.
+ * The height depends on the note's content and options, so the saved one may be out of date.
+ */
+const applyNoteHeight = (objects: Map<string, WhiteboardObject>, id: string, height: number) => {
+    const obj = objects.get(id);
+    if (obj?.type !== 'whiteboard_note') return objects;
+    const next = new Map(objects).set(id, { ...obj, data: { ...obj.data, height } });
+    updateConnectedEdges(id, new Map(), next).forEach(edge => next.set(edge.id, edge));
+    return next;
+};
+
 interface WhiteboardViewComponentProps {
     view?: any;
     isPublic?: boolean;
@@ -112,6 +124,9 @@ const WhiteboardViewComponent = ({
     // Canvas state
     const [canvasObjects, setCanvasObjects] = useState<Map<string, CanvasObject>>(new Map());
     const [viewObjects, setViewObjects] = useState<Map<string, WhiteboardObject>>(new Map());
+
+    // Height of each note card as last measured on screen
+    const noteHeightsRef = useRef<Map<string, number>>(new Map());
 
     // Tool state
     const [currentTool, setCurrentTool] = useState<Tool>('select');
@@ -264,7 +279,7 @@ const WhiteboardViewComponent = ({
 
     useEffect(() => {
         if (isInitialized && remoteViewObjects) {
-            const convertedMap = new Map<string, WhiteboardObject>();
+            let convertedMap = new Map<string, WhiteboardObject>();
             remoteViewObjects.forEach((obj, key) => {
                 convertedMap.set(key, {
                     id: obj.id,
@@ -272,6 +287,9 @@ const WhiteboardViewComponent = ({
                     name: obj.name,
                     data: obj.data
                 });
+            });
+            noteHeightsRef.current.forEach((height, id) => {
+                convertedMap = applyNoteHeight(convertedMap, id, height);
             });
             setViewObjects(convertedMap);
         }
@@ -1084,6 +1102,28 @@ const WhiteboardViewComponent = ({
         return null;
     }, [selectedObjectIds, viewObjects]);
 
+    // Options of the selected notes (first one wins), for the property panel
+    const selectedNoteData = useMemo((): WhiteboardNoteData | null => {
+        const id = selectedObjectIds.find(id => viewObjects.get(id)?.type === 'whiteboard_note');
+        return id ? viewObjects.get(id)!.data as WhiteboardNoteData : null;
+    }, [selectedObjectIds, viewObjects]);
+
+    // Apply note options to every selected note
+    const handleNoteUpdate = useCallback((updates: Partial<WhiteboardNoteData>) => {
+        const changed: WhiteboardObject[] = [];
+        selectedObjectIds.forEach(id => {
+            const obj = viewObjects.get(id);
+            if (obj?.type === 'whiteboard_note') changed.push({ ...obj, data: { ...obj.data, ...updates } });
+        });
+        if (changed.length === 0) return;
+        setViewObjects(prev => {
+            const m = new Map(prev);
+            changed.forEach(o => m.set(o.id, o));
+            return m;
+        });
+        changed.forEach(o => sendUpdate({ type: 'update_view_object', object: o }));
+    }, [selectedObjectIds, viewObjects, sendUpdate]);
+
     // Style of the selected strokes / shapes (first one wins), for the property panel
     const selectedShapeStyle = useMemo((): ShapeStyle | null => {
         let style: ShapeStyle | null = null;
@@ -1399,23 +1439,8 @@ const WhiteboardViewComponent = ({
 
     // Handle note height change from NoteOverlay
     const handleNoteHeightChange = useCallback((viewObjectId: string, height: number) => {
-        setViewObjects(prev => {
-            const obj = prev.get(viewObjectId);
-            if (!obj || obj.type !== 'whiteboard_note') return prev;
-
-            const currentHeight = obj.data?.height;
-            if (currentHeight === height) return prev;
-
-            const newMap = new Map(prev);
-            newMap.set(viewObjectId, {
-                ...obj,
-                data: {
-                    ...obj.data,
-                    height: height
-                }
-            });
-            return newMap;
-        });
+        noteHeightsRef.current.set(viewObjectId, height);
+        setViewObjects(prev => applyNoteHeight(prev, viewObjectId, height));
     }, []);
 
     // Handle element added from dialog
@@ -1750,6 +1775,8 @@ const WhiteboardViewComponent = ({
                                     onTextUpdate={handleTextPropertyUpdate}
                                     selectedEdgeData={getSelectedEdgeData()}
                                     onEdgeUpdate={handleEdgePropertyUpdate}
+                                    selectedNoteData={selectedNoteData}
+                                    onNoteUpdate={handleNoteUpdate}
                                     selectedShapeType={selectedShapeType}
                                     onConvertShape={handleConvertShape}
                                     className="w-full max-w-md max-h-[40vh]"
@@ -1815,6 +1842,8 @@ const WhiteboardViewComponent = ({
                             onTextUpdate={handleTextPropertyUpdate}
                             selectedEdgeData={getSelectedEdgeData()}
                             onEdgeUpdate={handleEdgePropertyUpdate}
+                            selectedNoteData={selectedNoteData}
+                            onNoteUpdate={handleNoteUpdate}
                             selectedShapeType={selectedShapeType}
                             onConvertShape={handleConvertShape}
                         />

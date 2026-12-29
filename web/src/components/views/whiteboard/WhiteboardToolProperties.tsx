@@ -1,9 +1,9 @@
 import { ReactNode, useState } from 'react';
 import { Popover } from 'radix-ui';
-import { Bold, Italic, Underline, Trash2, Minus, MoveRight, MoveLeft, MoveHorizontal, Square, Circle } from 'lucide-react';
+import { Bold, Italic, Underline, Trash2, Minus, MoveRight, MoveLeft, MoveHorizontal, Square, Circle, Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tool } from './tools/types';
-import { WhiteboardTextData, WhiteboardEdgeData, WhiteboardTextStyle } from '../../../types/view';
+import { WhiteboardTextData, WhiteboardEdgeData, WhiteboardNoteData, WhiteboardTextStyle } from '../../../types/view';
 import { ISLAND, INK } from './ui';
 
 /** Style shared by the selected strokes / shapes (taken from the first one). */
@@ -41,6 +41,9 @@ interface WhiteboardToolPropertiesProps {
     onTextUpdate?: (updates: Partial<WhiteboardTextData>) => void;
     selectedEdgeData?: WhiteboardEdgeData | null;
     onEdgeUpdate?: (updates: Partial<WhiteboardEdgeData>) => void;
+    /** First selected note; its options apply to every selected note. */
+    selectedNoteData?: WhiteboardNoteData | null;
+    onNoteUpdate?: (updates: Partial<WhiteboardNoteData>) => void;
     /** Kind of the single selected rectangle / circle, which can be switched to the other kind. */
     selectedShapeType?: 'rectangle' | 'circle' | null;
     onConvertShape?: (type: 'rectangle' | 'circle') => void;
@@ -95,6 +98,8 @@ const WhiteboardToolProperties = ({
     onTextUpdate,
     selectedEdgeData,
     onEdgeUpdate,
+    selectedNoteData,
+    onNoteUpdate,
     selectedShapeType,
     onConvertShape,
     className,
@@ -295,6 +300,20 @@ const WhiteboardToolProperties = ({
                         </Section>
                         <TextStyleSections value={selectedTextData} onChange={onTextUpdate} />
                     </>
+                )}
+
+                {/* ---- Selected notes ---- */}
+                {selectedNoteData && onNoteUpdate && (
+                    <Section label={t('whiteboard.noteMeta')}>
+                        <ButtonRow
+                            value={selectedNoteData.showMeta ? 'show' : 'hide'}
+                            onChange={(v) => onNoteUpdate({ showMeta: v === 'show' })}
+                            options={[
+                                { value: 'hide', title: t('whiteboard.hide'), icon: <EyeOff size={15} /> },
+                                { value: 'show', title: t('whiteboard.show'), icon: <Eye size={15} /> },
+                            ]}
+                        />
+                    </Section>
                 )}
 
                 {/* ---- Actions ---- */}

@@ -180,6 +180,8 @@ export interface WhiteboardNoteData {
   position: { x: number; y: number };
   width?: number;
   height?: number;
+  /** Shows the note's creator and time on the card; undefined = hidden. */
+  showMeta?: boolean;
 }
 
 /** An uploaded picture placed on the board (stored as a canvas object). */

@@ -21,10 +21,12 @@ interface NoteOverlayProps {
     workspaceId?: string;
     viewId: string;
     isSelected?: boolean;
+    /** Shows the note's creator and time. */
+    showMeta?: boolean;
     onHeightChange?: (viewObjectId: string, height: number) => void;
 }
 
-const NoteOverlay: React.FC<NoteOverlayProps> = ({ viewObjectId, noteId, name, position, width, viewport, workspaceId, isSelected = false, onHeightChange }) => {
+const NoteOverlay: React.FC<NoteOverlayProps> = ({ viewObjectId, noteId, name, position, width, viewport, workspaceId, isSelected = false, showMeta = false, onHeightChange }) => {
     const { t } = useTranslation();
     const nested = useContext(InsideBoardNote);
     const { data: note, isLoading } = useQuery<NoteData>({
@@ -105,7 +107,7 @@ const NoteOverlay: React.FC<NoteOverlayProps> = ({ viewObjectId, noteId, name, p
                 {note && !nested ? (
                     <div ref={setInert}>
                         <InsideBoardNote.Provider value={true}>
-                            <NoteCard note={note} showLink={false} showComments={false} />
+                            <NoteCard note={note} showLink={false} showComments={false} showHeader={showMeta} />
                         </InsideBoardNote.Provider>
                     </div>
                 ) : isLoading ? (

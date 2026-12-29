@@ -91,6 +91,7 @@ const MiddleLayer: React.FC<MiddleLayerProps> = ({
                             workspaceId={workspaceId}
                             viewId={viewId!}
                             isSelected={selectedObjectIds.includes(id)}
+                            showMeta={noteData.showMeta}
                             onHeightChange={onNoteHeightChange}
                         />
                     );
