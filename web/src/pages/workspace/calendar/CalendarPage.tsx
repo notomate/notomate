@@ -11,7 +11,7 @@ import { useCalendarPeriod } from "@/components/calendar/use-calendar-period"
 import CalendarSlotsList from "@/components/views/calendar/CalendarSlotsList"
 import { slotEntries, toSlots } from "@/components/views/calendar/calendar-slot"
 import CreateViewObjectModal from "@/components/views/CreateViewObjectModal"
-import ViewHeader from "@/components/views/common/ViewHeader"
+import ViewPage from "@/components/views/common/ViewPage"
 import NoteSearchInput from "@/components/noteviews/NoteSearchInput"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
@@ -159,11 +159,8 @@ const CalendarPage = () => {
     ) : null
 
     return (
-        <div className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
-            <div className="w-full max-w-6xl mx-auto px-4 pb-8">
-                <div className="-mx-4 [&>div]:bg-transparent">
-                    <ViewHeader viewId={view.id} workspaceId={currentWorkspaceId} viewName={view.name} viewType="calendar" />
-                </div>
+        <ViewPage view={view} workspaceId={currentWorkspaceId} className="py-3">
+            <div className="w-full max-w-6xl">
                 <CalendarWithList
                     period={period}
                     entries={entries}
@@ -196,7 +193,7 @@ const CalendarPage = () => {
             <BottomSheet open={!isLg && !!detail} onOpenChange={(open) => { if (!open) closeDetail() }}>
                 {!isLg && detail}
             </BottomSheet>
-        </div>
+        </ViewPage>
     )
 }
 

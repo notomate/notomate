@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next"
 import { getView } from "@/api/view"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import WhiteboardViewComponent from "@/components/views/whiteboard/WhiteboardViewComponent"
-import ViewHeader from "@/components/views/common/ViewHeader"
-import OneColumn from "@/components/onecolumn/OneColumn"
+import ViewPage from "@/components/views/common/ViewPage"
 
 const WhiteboardPage = () => {
     const { t } = useTranslation()
@@ -27,24 +26,13 @@ const WhiteboardPage = () => {
     }
 
     return (
-        <OneColumn>
-            {/* Fill what the layout leaves below the mobile top bar, not the whole screen */}
-            <div className="flex flex-col h-full min-h-0">
-                <ViewHeader
-                    viewId={view.id}
-                    workspaceId={currentWorkspaceId}
-                    viewName={view.name}
-                    viewType="whiteboard"
-                />
-                <div className="flex-1 min-h-0 overflow-hidden">
-                    <WhiteboardViewComponent
-                        view={view}
-                        workspaceId={currentWorkspaceId}
-                        viewId={whiteboardId}
-                    />
-                </div>
-            </div>
-        </OneColumn>
+        <ViewPage view={view} workspaceId={currentWorkspaceId}>
+            <WhiteboardViewComponent
+                view={view}
+                workspaceId={currentWorkspaceId}
+                viewId={whiteboardId}
+            />
+        </ViewPage>
     )
 }
 

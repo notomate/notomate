@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next"
 import { getView } from "@/api/view"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import KanbanViewComponent from "@/components/views/kanban/KanbanViewComponent"
-import ViewHeader from "@/components/views/common/ViewHeader"
-import OneColumn from "@/components/onecolumn/OneColumn"
+import ViewPage from "@/components/views/common/ViewPage"
 
 const KanbanPage = () => {
     const { t } = useTranslation()
@@ -27,22 +26,12 @@ const KanbanPage = () => {
     }
 
     return (
-        <OneColumn>
-            <div className="flex flex-col h-full min-h-0">
-                <ViewHeader
-                    viewId={view.id}
-                    workspaceId={currentWorkspaceId}
-                    viewName={view.name}
-                    viewType="kanban"
-                />
-                <div className="flex-1 min-h-0 overflow-hidden">
-                    <KanbanViewComponent
-                        workspaceId={currentWorkspaceId}
-                        viewId={view.id}
-                    />
-                </div>
-            </div>
-        </OneColumn>
+        <ViewPage view={view} workspaceId={currentWorkspaceId}>
+            <KanbanViewComponent
+                workspaceId={currentWorkspaceId}
+                viewId={view.id}
+            />
+        </ViewPage>
     )
 }
 

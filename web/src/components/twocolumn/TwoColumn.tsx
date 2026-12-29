@@ -1,7 +1,5 @@
 import { createContext, useContext, ReactNode } from "react"
 import { useSidebarToggle } from "./useSidebarToggle"
-import { twMerge } from "tailwind-merge"
-import { useSidebar } from "@/components/sidebar/SidebarProvider"
 
 interface TwoColumnContextValue {
     isSidebarCollapsed: boolean
@@ -30,8 +28,6 @@ interface TwoColumnProps {
 }
 
 export const TwoColumn = ({ children, breakpoint = 1024, defaultBottomSheetOpen = false }: TwoColumnProps) => {
-
-    const { isCollapse } = useSidebar()
     const { isSidebarCollapsed, toggleSidebar, setIsSidebarCollapsed } = useSidebarToggle(breakpoint, defaultBottomSheetOpen)
 
     const openBottomSheet = () => {
@@ -43,7 +39,7 @@ export const TwoColumn = ({ children, breakpoint = 1024, defaultBottomSheetOpen 
 
     return (
         <TwoColumnContext.Provider value={{ isSidebarCollapsed, toggleSidebar, openBottomSheet, breakpoint }}>
-            <div className={twMerge(!isCollapse ? "xl:px-4" : "", "w-full h-dvh flex overflow-hidden ")}>
+            <div className="w-full h-full flex overflow-hidden">
                 {children}
             </div>
         </TwoColumnContext.Provider>

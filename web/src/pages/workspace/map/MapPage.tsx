@@ -3,12 +3,22 @@ import { useState } from "react"
 import { useParams, Outlet } from "react-router-dom"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
+import { MapPin } from "lucide-react"
 import { getView, getViewObjects, createViewObject, deleteViewObject } from "@/api/view"
 import { useToastStore } from "@/stores/toast"
-import { TwoColumn, TwoColumnMain, TwoColumnSidebar } from "@/components/twocolumn"
-import MapViewContent from "@/components/views/map/MapViewContent"
+import { TwoColumn, TwoColumnMain, TwoColumnSidebar, useTwoColumn } from "@/components/twocolumn"
+import ViewPage from "@/components/views/common/ViewPage"
+import HeaderAction from "@/components/sectionpage/HeaderAction"
+import MapViewComponent from "@/components/views/map/MapViewComponent"
 import MapMarkersList from "@/components/views/map/MapMarkersList"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
+
+/** Opens the marker list where it is a sheet instead of a column. */
+const MarkersAction = () => {
+    const { t } = useTranslation()
+    const { toggleSidebar } = useTwoColumn()
+    return <HeaderAction icon={MapPin} label={t("views.mapMarkers")} onClick={toggleSidebar} className="lg:hidden" />
+}
 
 const MapPage = () => {
     const { t } = useTranslation()
@@ -86,52 +96,40 @@ const MapPage = () => {
 
     return (
         <TwoColumn defaultBottomSheetOpen={!!markerId}>
-            <TwoColumnMain>
-                <MapViewContent
-                    view={view}
-                    viewObjects={viewObjects || []}
-                    currentWorkspaceId={currentWorkspaceId}
-                    isCreating={isCreating}
-                    setIsCreating={setIsCreating}
-                    handleCloseModal={handleCloseModal}
-                    newObjectName={newObjectName}
-                    setNewObjectName={setNewObjectName}
-                    newObjectData={newObjectData}
-                    setNewObjectData={setNewObjectData}
-                    handleCreate={handleCreate}
-                    createMutation={createMutation}
-                    focusedObjectId={markerId}
-                />
-            </TwoColumnMain>
+            <ViewPage view={view} workspaceId={currentWorkspaceId} actions={<MarkersAction />} className="flex p-0 overflow-hidden">
+                <TwoColumnMain>
+                    <MapViewComponent viewObjects={viewObjects || []} view={view} focusedObjectId={markerId} />
+                </TwoColumnMain>
 
-            <TwoColumnSidebar>
-                {markerId ? (
-                    <Outlet context={{
-                        view,
-                        viewObjects: viewObjects || [],
-                        workspaceId: currentWorkspaceId,
-                        viewId: mapId
-                    }} />
-                ) : (
-                    <MapMarkersList
-                        markers={viewObjects || []}
-                        workspaceId={currentWorkspaceId}
-                        mapId={mapId!}
-                        focusedMarkerId={markerId}
-                        onDelete={handleDelete}
-                        isDeleting={deleteMutation.isPending}
-                        isCreating={isCreating}
-                        setIsCreating={setIsCreating}
-                        handleCloseModal={handleCloseModal}
-                        newObjectName={newObjectName}
-                        setNewObjectName={setNewObjectName}
-                        newObjectData={newObjectData}
-                        setNewObjectData={setNewObjectData}
-                        handleCreate={handleCreate}
-                        createMutation={createMutation}
-                    />
-                )}
-            </TwoColumnSidebar>
+                <TwoColumnSidebar>
+                    {markerId ? (
+                        <Outlet context={{
+                            view,
+                            viewObjects: viewObjects || [],
+                            workspaceId: currentWorkspaceId,
+                            viewId: mapId
+                        }} />
+                    ) : (
+                        <MapMarkersList
+                            markers={viewObjects || []}
+                            workspaceId={currentWorkspaceId}
+                            mapId={mapId!}
+                            focusedMarkerId={markerId}
+                            onDelete={handleDelete}
+                            isDeleting={deleteMutation.isPending}
+                            isCreating={isCreating}
+                            setIsCreating={setIsCreating}
+                            handleCloseModal={handleCloseModal}
+                            newObjectName={newObjectName}
+                            setNewObjectName={setNewObjectName}
+                            newObjectData={newObjectData}
+                            setNewObjectData={setNewObjectData}
+                            handleCreate={handleCreate}
+                            createMutation={createMutation}
+                        />
+                    )}
+                </TwoColumnSidebar>
+            </ViewPage>
         </TwoColumn>
     )
 }
