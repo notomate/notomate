@@ -82,7 +82,7 @@ export default function VisualWorkflowEditor({ value, onChange, errors, layoutKe
 
     return (
         <WorkflowEditorContext.Provider value={store}>
-            <div className="flex flex-col-reverse lg:flex-row min-w-0 overflow-hidden rounded-lg border dark:border-neutral-700 lg:h-[calc(100vh-15rem)] lg:min-h-[560px]">
+            <div className="flex flex-col-reverse lg:flex-row min-w-0 overflow-hidden rounded-lg border dark:border-neutral-700 lg:h-[calc(100vh-254px)] lg:min-h-[540px]">
                 <aside className="lg:w-[360px] lg:shrink-0 border-t lg:border-t-0 lg:border-r dark:border-neutral-700 overflow-y-auto bg-white dark:bg-neutral-800">
                     <Inspector serverErrors={errors} onShowLine={onShowLine} />
                 </aside>
