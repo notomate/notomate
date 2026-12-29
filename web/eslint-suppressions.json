@@ -55,11 +55,6 @@
       "count": 3
     }
   },
-  "src/components/views/map/MapViewContent.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
   "src/components/views/spreadsheet/SpreadsheetViewComponent.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 7
@@ -69,51 +64,6 @@
     }
   },
   "src/components/views/whiteboard/AddElementDialog.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/components/views/whiteboard/WhiteboardViewComponent.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 11
-    }
-  },
-  "src/components/views/whiteboard/objects/hitDetection.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/components/views/whiteboard/tools/types.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/components/views/whiteboard/tools/useEdgeTool.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/components/views/whiteboard/tools/useEraserTool.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/components/views/whiteboard/tools/usePenTool.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/components/views/whiteboard/tools/useSelectTool.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/components/views/whiteboard/tools/useShapeTool.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/components/views/whiteboard/tools/useTextTool.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
@@ -131,11 +81,6 @@
   "src/hooks/use-spreadsheet-collab.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    }
-  },
-  "src/hooks/use-whiteboard-collab.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 5
     }
   },
   "src/pages/auth/SignInPage.tsx": {

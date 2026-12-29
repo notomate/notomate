@@ -1,5 +1,3 @@
-import { WhiteboardShapeData } from '../../../types/view';
-
 /**
  * Shared styling for the whiteboard's floating UI "islands" (toolbar, property
  * panel, zoom controls, menus). A hairline ring plus a soft drop shadow instead
@@ -26,32 +24,15 @@ export const SHAPE_TEXT_SIZE = 16;
 /** Inner padding (world units) between a shape's outline and its label. */
 export const SHAPE_TEXT_PADDING = 8;
 
-/** Line height of shape labels (relative to the font size). */
-export const SHAPE_TEXT_LINE_HEIGHT = 1.25;
+/** Line height of all text on the board (relative to the font size). */
+export const TEXT_LINE_HEIGHT = 1.25;
 
-/** Rectangles and circles can hold a centred label; lines cannot. */
-export const isTextableShape = (d: WhiteboardShapeData) => d.type === 'rectangle' || d.type === 'circle';
+/** Font size of a new text object. */
+export const TEXT_SIZE = 24;
 
-/**
- * World-space box a shape's label is laid out in: the rectangle itself, or the
- * square inscribed in the circle. Null for shapes that take no label.
- */
-export const shapeTextBox = (d: WhiteboardShapeData): { x: number; y: number; width: number; height: number } | null => {
-    if (!d?.position || !d?.dimensions) return null;
-    if (d.type === 'rectangle') {
-        return {
-            x: Math.min(d.position.x, d.position.x + d.dimensions.width),
-            y: Math.min(d.position.y, d.position.y + d.dimensions.height),
-            width: Math.abs(d.dimensions.width),
-            height: Math.abs(d.dimensions.height),
-        };
-    }
-    if (d.type === 'circle') {
-        const half = Math.hypot(d.dimensions.width, d.dimensions.height) / Math.SQRT2;
-        return { x: d.position.x - half, y: d.position.y - half, width: half * 2, height: half * 2 };
-    }
-    return null;
-};
+/** Canvas colour; arrow labels are drawn on it so the line doesn't run through them. */
+export const CANVAS_BG = 'bg-[#f5f6f8] dark:bg-neutral-900';
+export const CANVAS_BG_LIGHT = '#f5f6f8';
 
 /** Square icon button used inside islands. */
 export const ISLAND_BTN =

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import * as Y from 'yjs'
 import { retryWhenUnavailable } from '@/lib/collab-retry'
+import { isCanvasObject, type Scene, type SceneObject } from '@/components/views/whiteboard/tools/types'
 
 interface UseWhiteboardCollabOptions {
   viewId: string
@@ -10,57 +11,68 @@ interface UseWhiteboardCollabOptions {
   isPublic?: boolean
 }
 
-export interface CanvasObject {
-  id: string
-  type: 'stroke' | 'shape' | 'image'
-  data: any
+type Stored = Omit<SceneObject, 'data'> & { data: unknown }
+
+// Objects loaded by the server carry their data as a string. A stored value is
+// never changed in place, so each one is parsed once and keeps its identity.
+const parsed = new WeakMap<object, SceneObject>()
+
+/** Reads one stored object; null when its data can't be used. */
+export const parseSceneObject = (value: unknown): SceneObject | null => {
+  if (!value || typeof value !== 'object') return null
+  const known = parsed.get(value)
+  if (known) return known
+  const stored = value as Stored
+  let data = stored.data
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data)
+    } catch {
+      return null
+    }
+  }
+  if (!data || typeof data !== 'object') return null
+  const object = (data === stored.data ? stored : { ...stored, data }) as SceneObject
+  parsed.set(value, object)
+  return object
 }
 
-export interface ViewObject {
-  id: string
-  type: string
-  name: string
-  data: any
-  created_by?: string
-  updated_by?: string
-  created_at?: string
-  updated_at?: string
+export interface SceneChange {
+  set?: SceneObject[]
+  remove?: string[]
+  /** Changes in quick succession with the same key, such as dragging a slider, undo together. */
+  merge?: string
 }
 
 export function useWhiteboardCollab(options: UseWhiteboardCollabOptions) {
   const { viewId, workspaceId, enabled, isPublic = false } = options
 
-  const providerRef = useRef<HocuspocusProvider | null>(null)
-  const yDocRef = useRef<Y.Doc | null>(null)
-  const yCanvasRef = useRef<Y.Map<any> | null>(null)
-  const yViewObjectsRef = useRef<Y.Map<any> | null>(null)
+  const docRef = useRef<Y.Doc | null>(null)
   const undoManagerRef = useRef<Y.UndoManager | null>(null)
+  const lastMergeRef = useRef<string | undefined>(undefined)
+  const [provider, setProvider] = useState<HocuspocusProvider | null>(null)
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
-
+  // Connected and up to date. The server rebuilds a room from the database once
+  // everyone has left it, so edits made while disconnected could be lost.
   const [isConnected, setIsConnected] = useState(false)
-  const [isSynced, setIsSynced] = useState(false)
-  const [canvasObjects, setCanvasObjects] = useState<Map<string, CanvasObject>>(new Map())
-  const [viewObjects, setViewObjects] = useState<Map<string, ViewObject>>(new Map())
+  const [isInitialized, setIsInitialized] = useState(false)
+  const [scene, setScene] = useState<Scene>(new Map())
 
   useEffect(() => {
     if (!enabled || !viewId) return
     if (!isPublic && !workspaceId) return
 
-    // Create Y.js document
-    const yDoc = new Y.Doc()
-    const yCanvas = yDoc.getMap('canvas-objects')
-    const yViewObjs = yDoc.getMap('view-objects')
-
-    yDocRef.current = yDoc
-    yCanvasRef.current = yCanvas
-    yViewObjectsRef.current = yViewObjs
+    const doc = new Y.Doc()
+    const canvasObjects = doc.getMap('canvas-objects')
+    const viewObjects = doc.getMap('view-objects')
+    docRef.current = doc
 
     // Per-user undo history. Y.UndoManager only tracks transactions with a `null`
     // origin, i.e. this client's own edits — remote updates applied by the
-    // provider are never undone. Edits within captureTimeout are merged into one
-    // step (e.g. typing in the text panel, or the batch sent when a drag ends).
-    const undoManager = new Y.UndoManager([yCanvas, yViewObjs], { captureTimeout: 400 })
+    // provider are never undone. Every change is a step of its own unless it asks
+    // to be merged, and merging stops after a pause of captureTimeout.
+    const undoManager = new Y.UndoManager([canvasObjects, viewObjects], { captureTimeout: 1000 })
     undoManagerRef.current = undoManager
     const updateUndoState = () => {
       setCanUndo(undoManager.undoStack.length > 0)
@@ -70,202 +82,81 @@ export function useWhiteboardCollab(options: UseWhiteboardCollabOptions) {
     undoManager.on('stack-item-popped', updateUndoState)
     undoManager.on('stack-cleared', updateUndoState)
 
-    // Build WebSocket URL
+    const readScene = () => {
+      const next: Scene = new Map()
+      for (const map of [canvasObjects, viewObjects]) {
+        map.forEach((value, key) => {
+          const object = parseSceneObject(value)
+          if (object) next.set(key, object)
+        })
+      }
+      setScene(next)
+    }
+
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const path = isPublic ? `/ws/public/views/${viewId}` : `/ws/views/${viewId}`
-    const url = `${protocol}//${window.location.host}${path}`
 
-    // Create HocuspocusProvider
     const provider = new HocuspocusProvider({
-      url,
+      url: `${protocol}//${window.location.host}${path}`,
       name: `whiteboard:${viewId}`,
-      document: yDoc,
-      onConnect() {
-        setIsConnected(true)
-      },
+      document: doc,
       onDisconnect() {
         setIsConnected(false)
-        setIsSynced(false)
       },
       onSynced() {
-        setIsSynced(true)
-        // Read initial state from Y.Maps after sync
-        syncCanvasFromYjs()
-        syncViewObjectsFromYjs()
+        readScene()
+        setIsConnected(true)
+        setIsInitialized(true)
       },
     })
-
     retryWhenUnavailable(provider)
+    setProvider(provider)
 
-    providerRef.current = provider
-
-    // Observe canvas objects changes
-    const canvasObserver = () => {
-      syncCanvasFromYjs()
-    }
-    yCanvas.observeDeep(canvasObserver)
-
-    // Observe view objects changes
-    const viewObjectsObserver = () => {
-      syncViewObjectsFromYjs()
-    }
-    yViewObjs.observeDeep(viewObjectsObserver)
-
-    function syncCanvasFromYjs() {
-      const map = new Map<string, CanvasObject>()
-      yCanvas.forEach((value, key) => {
-        map.set(key, value as CanvasObject)
-      })
-      setCanvasObjects(map)
-    }
-
-    function syncViewObjectsFromYjs() {
-      const map = new Map<string, ViewObject>()
-      yViewObjs.forEach((value, key) => {
-        const obj = value as ViewObject
-        // Parse data if it's a string
-        if (typeof obj.data === 'string') {
-          try {
-            map.set(key, { ...obj, data: JSON.parse(obj.data) })
-          } catch {
-            map.set(key, obj)
-          }
-        } else {
-          map.set(key, obj)
-        }
-      })
-      setViewObjects(map)
-    }
+    canvasObjects.observe(readScene)
+    viewObjects.observe(readScene)
 
     return () => {
       undoManager.destroy()
       undoManagerRef.current = null
+      canvasObjects.unobserve(readScene)
+      viewObjects.unobserve(readScene)
+      provider.destroy()
+      doc.destroy()
+      docRef.current = null
+      setProvider(null)
       setCanUndo(false)
       setCanRedo(false)
-      yCanvas.unobserveDeep(canvasObserver)
-      yViewObjs.unobserveDeep(viewObjectsObserver)
-      provider.destroy()
-      yDoc.destroy()
-      providerRef.current = null
-      yDocRef.current = null
-      yCanvasRef.current = null
-      yViewObjectsRef.current = null
       setIsConnected(false)
-      setIsSynced(false)
-      setCanvasObjects(new Map())
-      setViewObjects(new Map())
+      setIsInitialized(false)
+      setScene(new Map())
     }
   }, [viewId, workspaceId, enabled, isPublic])
 
-  // Canvas object operations
-  const addCanvasObject = useCallback((obj: CanvasObject) => {
-    if (isPublic) return
-    yCanvasRef.current?.set(obj.id, obj)
-  }, [isPublic])
-
-  const updateCanvasObject = useCallback((obj: CanvasObject) => {
-    if (isPublic) return
-    yCanvasRef.current?.set(obj.id, obj)
-  }, [isPublic])
-
-  const deleteCanvasObject = useCallback((id: string) => {
-    if (isPublic) return
-    yCanvasRef.current?.delete(id)
-  }, [isPublic])
-
-  // View object operations
-  const addViewObject = useCallback((obj: ViewObject) => {
-    if (isPublic) return
-    yViewObjectsRef.current?.set(obj.id, obj)
-  }, [isPublic])
-
-  const updateViewObject = useCallback((obj: ViewObject) => {
-    if (isPublic) return
-    yViewObjectsRef.current?.set(obj.id, obj)
-  }, [isPublic])
-
-  const deleteViewObject = useCallback((id: string) => {
-    if (isPublic) return
-    yViewObjectsRef.current?.delete(id)
-  }, [isPublic])
-
-  const clearAll = useCallback(() => {
-    if (isPublic) return
-    const yDoc = yDocRef.current
-    if (yDoc) {
-      yDoc.transact(() => {
-        yCanvasRef.current?.forEach((_, key) => {
-          yCanvasRef.current?.delete(key)
-        })
-        yViewObjectsRef.current?.forEach((_, key) => {
-          yViewObjectsRef.current?.delete(key)
-        })
+  /** Shares a change with everyone, as one step. */
+  const apply = useCallback(({ set = [], remove = [], merge }: SceneChange) => {
+    const doc = docRef.current
+    if (isPublic || !doc || (set.length === 0 && remove.length === 0)) return
+    if (!merge || merge !== lastMergeRef.current) undoManagerRef.current?.stopCapturing()
+    lastMergeRef.current = merge
+    const canvasObjects = doc.getMap('canvas-objects')
+    const viewObjects = doc.getMap('view-objects')
+    doc.transact(() => {
+      set.forEach(o => (isCanvasObject(o) ? canvasObjects : viewObjects).set(o.id, o))
+      remove.forEach(id => {
+        canvasObjects.delete(id)
+        viewObjects.delete(id)
       })
-    }
+    })
   }, [isPublic])
 
   const undo = useCallback(() => {
-    if (isPublic) return
-    undoManagerRef.current?.undo()
+    lastMergeRef.current = undefined
+    if (!isPublic) undoManagerRef.current?.undo()
   }, [isPublic])
 
   const redo = useCallback(() => {
-    if (isPublic) return
-    undoManagerRef.current?.redo()
+    if (!isPublic) undoManagerRef.current?.redo()
   }, [isPublic])
 
-  // Compatibility: sendUpdate wrapper for easy migration
-  const sendUpdate = useCallback((message: any) => {
-    if (isPublic) return
-
-    switch (message.type) {
-      case 'add_canvas_object':
-      case 'update_canvas_object':
-        if (message.object) {
-          yCanvasRef.current?.set(message.object.id, message.object)
-        }
-        break
-      case 'delete_canvas_object':
-        if (message.id) {
-          yCanvasRef.current?.delete(message.id)
-        }
-        break
-      case 'add_view_object':
-      case 'update_view_object':
-        if (message.object) {
-          yViewObjectsRef.current?.set(message.object.id, message.object)
-        }
-        break
-      case 'delete_view_object':
-        if (message.id) {
-          yViewObjectsRef.current?.delete(message.id)
-        }
-        break
-      case 'clear_all':
-        clearAll()
-        break
-    }
-  }, [isPublic, clearAll])
-
-  return {
-    isConnected,
-    isSynced,
-    isInitialized: isSynced,
-    canvasObjects,
-    viewObjects,
-    sendUpdate,
-    undo,
-    redo,
-    canUndo,
-    canRedo,
-    addCanvasObject,
-    updateCanvasObject,
-    deleteCanvasObject,
-    addViewObject,
-    updateViewObject,
-    deleteViewObject,
-    clearAll,
-    yDoc: yDocRef.current,
-    provider: providerRef.current,
-  }
+  return { provider, isConnected, isInitialized, scene, apply, undo, redo, canUndo, canRedo }
 }

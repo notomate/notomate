@@ -134,14 +134,34 @@ export interface TierCardData {
 }
 
 // Whiteboard view data
-export interface WhiteboardStrokeData {
+
+/** Set on any whiteboard object's data. All optional: older objects have none of them. */
+export interface WhiteboardObjectBase {
+  /** Stacking order; undefined = by kind (shapes, then text and notes, then arrows). */
+  z?: number;
+  groupId?: string;
+  /** Can't be selected, moved or erased until it is unlocked. */
+  locked?: boolean;
+  /** 0-100; undefined = 100. */
+  opacity?: number;
+  /** Clockwise rotation around the centre, in radians. */
+  angle?: number;
+}
+
+export type WhiteboardStrokeStyle = 'solid' | 'dashed' | 'dotted';
+export type WhiteboardFillStyle = 'solid' | 'hachure' | 'cross-hatch';
+
+export interface WhiteboardStrokeData extends WhiteboardObjectBase {
   points: { x: number; y: number }[];
   color: string;
   width: number;
+  /** Drawn as ink whose width follows the pen's speed; undefined = an even line. */
+  freehand?: boolean;
 }
 
-export interface WhiteboardShapeData {
-  type: 'rectangle' | 'circle' | 'line';
+export interface WhiteboardShapeData extends WhiteboardObjectBase {
+  /** `circle` is the older form: `position` is the centre and `dimensions` a radius vector. */
+  type: 'rectangle' | 'circle' | 'ellipse' | 'diamond' | 'line';
   position: { x: number; y: number };
   dimensions: { width: number; height: number };
   color: string;
@@ -149,21 +169,26 @@ export interface WhiteboardShapeData {
   filled?: boolean;
   /** Background fill; falls back to `color` when `filled` is set without it. */
   fillColor?: string;
-  /** Rectangle corners; undefined = sharp (shapes created before this option). */
+  fillStyle?: WhiteboardFillStyle;
+  strokeStyle?: WhiteboardStrokeStyle;
+  /** Hand-drawn look: 0 or undefined = clean lines, 1 = sketchy, 2 = very sketchy. */
+  roughness?: number;
+  /** Rectangle and diamond corners; undefined = sharp (shapes created before this option). */
   roundness?: 'sharp' | 'round';
-  /** Label centred inside a rectangle or circle, drawn in the stroke colour. */
+  /** Label centred inside a closed shape, drawn in the stroke colour. */
   text?: string;
   fontSize?: number;
   fontFamily?: 'sans-serif' | 'serif' | 'monospace';
   fontWeight?: 'normal' | 'bold';
   fontStyle?: 'normal' | 'italic';
   textDecoration?: 'none' | 'underline';
+  textAlign?: 'left' | 'center' | 'right';
 }
 
 /** Font settings shared by text objects and shape labels. */
-export type WhiteboardTextStyle = Pick<WhiteboardTextData, 'fontSize' | 'fontFamily' | 'fontWeight' | 'fontStyle' | 'textDecoration'>;
+export type WhiteboardTextStyle = Pick<WhiteboardTextData, 'fontSize' | 'fontFamily' | 'fontWeight' | 'fontStyle' | 'textDecoration' | 'textAlign'>;
 
-export interface WhiteboardTextData {
+export interface WhiteboardTextData extends WhiteboardObjectBase {
   position: { x: number; y: number };
   text: string;
   color: string;
@@ -172,9 +197,10 @@ export interface WhiteboardTextData {
   fontWeight?: 'normal' | 'bold';
   fontStyle?: 'normal' | 'italic';
   textDecoration?: 'none' | 'underline';
+  textAlign?: 'left' | 'center' | 'right';
 }
 
-export interface WhiteboardNoteData {
+export interface WhiteboardNoteData extends WhiteboardObjectBase {
   /** The note shown; missing on cards added before it was saved, which show only their name. */
   noteId?: string;
   position: { x: number; y: number };
@@ -185,15 +211,14 @@ export interface WhiteboardNoteData {
 }
 
 /** An uploaded picture placed on the board (stored as a canvas object). */
-export interface WhiteboardImageData {
+export interface WhiteboardImageData extends WhiteboardObjectBase {
   position: { x: number; y: number };
   dimensions: { width: number; height: number };
   src: string;
   name?: string;
-  groupId?: string;
 }
 
-export interface WhiteboardViewRefData {
+export interface WhiteboardViewRefData extends WhiteboardObjectBase {
   position: { x: number; y: number };
   viewId: string;
   viewType?: ViewType;
@@ -203,20 +228,27 @@ export interface WhiteboardViewRefData {
 
 export type ConnectionPointType = 'top' | 'bottom' | 'left' | 'right';
 
-export interface WhiteboardEdgeData {
+export interface WhiteboardEdgeData extends WhiteboardObjectBase {
   startObjectId: string | null;
   endObjectId: string | null;
   startConnectionPoint: ConnectionPointType | null;
   endConnectionPoint: ConnectionPointType | null;
+  /** Side each end faces when its object is rotated; undefined = the connection point itself. */
+  startSide?: ConnectionPointType;
+  endSide?: ConnectionPointType;
   startPoint: { x: number; y: number };
   endPoint: { x: number; y: number };
   curveType: 'straight' | 'bezier' | 'elbow';
   /** Elbow corners; undefined = sharp (edges created before this option). */
   roundness?: 'sharp' | 'round';
   arrowType: 'none' | 'end' | 'start' | 'both';
-  lineStyle: 'solid' | 'dashed' | 'dotted';
+  lineStyle: WhiteboardStrokeStyle;
   color: string;
   strokeWidth: number;
+  roughness?: number;
+  /** Label in the middle of the arrow. */
+  text?: string;
+  fontSize?: number;
 }
 
 // FortuneSheet 單元格數據結構

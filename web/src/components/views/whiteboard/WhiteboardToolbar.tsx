@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import {
-    Pen, Square, Circle, Minus, Type, StickyNote, MousePointer2, Eraser, Hand, Link2,
-    ImageIcon, Map as MapIcon, CalendarDays,
+    Pen, Square, Circle, Diamond, Minus, Type, StickyNote, MousePointer2, Eraser, Hand, Link2,
+    ImageIcon, Map as MapIcon, CalendarDays, Repeat,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Tooltip from '@/components/tooltip/Tooltip';
@@ -17,6 +17,9 @@ interface WhiteboardToolbarProps {
     shapeTool: ShapeTool;
     objectTool: ObjectTool;
     isLocked: boolean;
+    /** Keeps a drawing tool picked after each use. */
+    keepTool: boolean;
+    onToggleKeepTool: () => void;
     /** Single-column layout: a horizontal bar (placed by the parent at the bottom) with the sub-menu above it. */
     compact?: boolean;
 }
@@ -25,6 +28,7 @@ const ICON = { size: 17, strokeWidth: 1.75 };
 
 const SHAPE_ICONS: Record<ShapeTool, ReactNode> = {
     rectangle: <Square {...ICON} />,
+    diamond: <Diamond {...ICON} />,
     circle: <Circle {...ICON} />,
     line: <Minus {...ICON} />,
 };
@@ -41,7 +45,7 @@ type Entry = { key: string; tool: Tool; icon: ReactNode; label: string; active: 
  * Vertical toolbox on the left edge. "Shape" and "Object" each stand for a
  * family of tools; while one of them is active its sub-menu opens beside it.
  */
-const WhiteboardToolbar = ({ currentTool, setCurrentTool, shapeTool, objectTool, isLocked, compact = false }: WhiteboardToolbarProps) => {
+const WhiteboardToolbar = ({ currentTool, setCurrentTool, shapeTool, objectTool, isLocked, keepTool, onToggleKeepTool, compact = false }: WhiteboardToolbarProps) => {
     const { t } = useTranslation();
 
     const entries: Entry[] = [
@@ -70,6 +74,7 @@ const WhiteboardToolbar = ({ currentTool, setCurrentTool, shapeTool, objectTool,
 
     const shapeItems: Entry[] = [
         { key: 'rectangle', tool: 'rectangle', icon: SHAPE_ICONS.rectangle, label: t('whiteboard.rectangle'), active: currentTool === 'rectangle' },
+        { key: 'diamond', tool: 'diamond', icon: SHAPE_ICONS.diamond, label: t('whiteboard.diamond'), active: currentTool === 'diamond' },
         { key: 'circle', tool: 'circle', icon: SHAPE_ICONS.circle, label: t('whiteboard.circle'), active: currentTool === 'circle' },
         { key: 'line', tool: 'line', icon: SHAPE_ICONS.line, label: t('whiteboard.line'), active: currentTool === 'line' },
     ];
@@ -110,6 +115,25 @@ const WhiteboardToolbar = ({ currentTool, setCurrentTool, shapeTool, objectTool,
         );
     };
 
+    const keepLabel = t('whiteboard.keepTool');
+    const keepButton = (
+        <>
+            <div className={`shrink-0 bg-neutral-200 dark:bg-neutral-700 ${compact ? 'mx-0.5 my-1.5 w-px' : 'mx-1.5 my-0.5 h-px'}`} />
+            <Tooltip text={`${keepLabel} — Q`} side={compact ? 'top' : 'right'}>
+                <button
+                    type="button"
+                    onClick={onToggleKeepTool}
+                    disabled={isLocked}
+                    aria-label={keepLabel}
+                    aria-pressed={keepTool}
+                    className={`${ISLAND_BTN} ${keepTool ? '!bg-primary-light !text-primary dark:!text-primary-300' : ''}`}
+                >
+                    <Repeat {...ICON} />
+                </button>
+            </Tooltip>
+        </>
+    );
+
     const subMenu = !isLocked && isShapeTool(currentTool)
         ? shapeItems
         : !isLocked && isObjectTool(currentTool)
@@ -131,6 +155,7 @@ const WhiteboardToolbar = ({ currentTool, setCurrentTool, shapeTool, objectTool,
                     aria-label={t('whiteboard.tools')}
                 >
                     {entries.map(e => renderButton(e, true))}
+                    {keepButton}
                 </div>
             </div>
         );
@@ -145,6 +170,7 @@ const WhiteboardToolbar = ({ currentTool, setCurrentTool, shapeTool, objectTool,
                 aria-label={t('whiteboard.tools')}
             >
                 {entries.map(e => renderButton(e, true))}
+                {keepButton}
             </div>
             {subMenu && (
                 <div className={`${ISLAND} flex flex-col gap-0.5 p-1`} role="menu">

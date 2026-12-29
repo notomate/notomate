@@ -1,25 +1,25 @@
 import React, { CSSProperties, useLayoutEffect, useRef } from 'react';
-import { WhiteboardShapeData, WhiteboardTextData } from '../../../types/view';
-import { Viewport } from './tools/types';
-import { INK } from './ui';
-import { shapeLabelLayout } from './layers/objects/shapeLabelLayout';
+import { EdgeObject, ShapeObject, TextObject, Viewport } from './tools/types';
+import { CANVAS_BG, INK } from './ui';
+import { frameOf } from './objects/geometry';
+import { edgeMidpoint } from './objects/edgeGeometry';
+import { edgeLabelStyles, shapeLabelStyles, textStyles } from './layers/labelLayout';
 
-type InlineTextEditorProps = {
+/** Objects whose text can be edited in place. */
+export type TextHolder = ShapeObject | TextObject | EdgeObject;
+
+interface InlineTextEditorProps {
+    object: TextHolder;
     viewport: Viewport;
-    /** Called once, with the final text, when editing ends (blur, Escape, Enter for text objects). */
+    /** Called once, with the final text, when editing ends (blur, Escape or Ctrl/⌘+Enter). */
     onCommit: (text: string) => void;
-} & (
-    | { kind: 'shape'; data: WhiteboardShapeData }
-    | { kind: 'text'; data: WhiteboardTextData }
-);
+}
 
 /**
- * Edits a shape label or a text object in place, laid out exactly like the
- * rendered text. Shape labels are multi-line (Enter adds a line, Ctrl/⌘+Enter
- * or Escape finishes); text objects are single-line (Enter finishes).
+ * Edits a text object, a shape's label or an arrow's label in place, laid out
+ * exactly like the finished text.
  */
-const InlineTextEditor: React.FC<InlineTextEditorProps> = (props) => {
-    const { viewport, onCommit, kind, data } = props;
+const InlineTextEditor: React.FC<InlineTextEditorProps> = ({ object: o, viewport, onCommit }) => {
     const ref = useRef<HTMLDivElement>(null);
     const done = useRef(false);
 
@@ -29,8 +29,8 @@ const InlineTextEditor: React.FC<InlineTextEditorProps> = (props) => {
     useLayoutEffect(() => {
         const el = ref.current;
         if (!el) return;
-        el.innerText = data.text ?? '';
-        el.focus();
+        el.innerText = o.data.text ?? '';
+        el.focus({ preventScroll: true });
         const range = document.createRange();
         range.selectNodeContents(el);
         const sel = window.getSelection();
@@ -43,15 +43,14 @@ const InlineTextEditor: React.FC<InlineTextEditorProps> = (props) => {
     const finish = () => {
         if (done.current) return;
         done.current = true;
-        const raw = ref.current?.innerText ?? '';
-        onCommit(kind === 'text' ? raw.replace(/\n/g, ' ') : raw.replace(/\n+$/, ''));
+        onCommit((ref.current?.innerText ?? '').replace(/\n+$/, ''));
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
         // Enter / Escape belong to the IME while it is composing (229 covers Safari,
         // which sends the confirming Enter after compositionend)
         if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-        if (e.key === 'Escape' || (e.key === 'Enter' && (kind === 'text' ? !e.shiftKey : e.ctrlKey || e.metaKey))) {
+        if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
             e.preventDefault();
             ref.current?.blur();
         }
@@ -69,41 +68,41 @@ const InlineTextEditor: React.FC<InlineTextEditorProps> = (props) => {
             // Keep pointer gestures inside the editor from reaching the canvas
             onMouseDown={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
-            style={{ ...style, outline: 'none', cursor: 'text', minWidth: '1ch' }}
+            style={{ ...style, outline: 'none', cursor: 'text', minWidth: '1ch', pointerEvents: 'auto' }}
         />
     );
 
-    if (kind === 'shape') {
-        const layout = shapeLabelLayout(data, viewport);
-        if (!layout) return null;
-        return (
-            <div style={{ ...layout.box, zIndex: 45, pointerEvents: 'none' }}>
-                <div style={{ pointerEvents: 'auto', maxWidth: '100%' }}>{editable(layout.text)}</div>
+    const f = frameOf(o);
+    if (!f) return null;
+
+    let content: React.ReactNode;
+    if (o.type === 'whiteboard_edge') {
+        const mid = edgeMidpoint(o.data);
+        content = (
+            <div className={`absolute rounded px-1.5 py-0.5 ${CANVAS_BG}`} style={{ left: mid.x, top: mid.y, transform: 'translate(-50%, -50%)' }}>
+                {editable(edgeLabelStyles(o.data))}
             </div>
         );
+    } else {
+        const position: CSSProperties = { left: f.x, top: f.y, transform: f.angle ? `rotate(${f.angle}rad)` : undefined };
+        if (o.type === 'shape') {
+            const label = shapeLabelStyles(o.data);
+            content = (
+                <div className="absolute" style={{ ...position, width: f.width, height: f.height }}>
+                    <div style={label.box}>{editable(label.text)}</div>
+                </div>
+            );
+        } else {
+            content = <div className="absolute" style={position}>{editable(textStyles(o.data))}</div>;
+        }
     }
 
-    const { x: panX, y: panY, zoom } = viewport;
-    const fontSize = data.fontSize || 16;
     return (
         <div
-            style={{
-                position: 'absolute',
-                left: data.position.x * zoom + panX,
-                top: (data.position.y - fontSize) * zoom + panY,
-                zIndex: 45,
-            }}
+            className="pointer-events-none absolute left-0 top-0 origin-top-left"
+            style={{ zIndex: 45, transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})` }}
         >
-            {editable({
-                fontFamily: data.fontFamily || 'sans-serif',
-                fontSize: fontSize * zoom,
-                fontWeight: data.fontWeight || 'normal',
-                fontStyle: data.fontStyle || 'normal',
-                textDecoration: data.textDecoration || 'none',
-                color: data.color || '#000000',
-                whiteSpace: 'pre',
-                lineHeight: 1,
-            })}
+            {content}
         </div>
     );
 };

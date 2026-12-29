@@ -1,7 +1,7 @@
 import { WhiteboardEdgeData, ConnectionPointType } from '../../../../types/view';
 import { Point } from '../tools/types';
 
-type EdgeShape = Pick<WhiteboardEdgeData, 'startPoint' | 'endPoint' | 'curveType' | 'roundness'> & {
+type EdgeShape = Pick<WhiteboardEdgeData, 'startPoint' | 'endPoint' | 'curveType' | 'roundness' | 'startSide' | 'endSide'> & {
     startConnectionPoint?: ConnectionPointType | null;
     endConnectionPoint?: ConnectionPointType | null;
 };
@@ -51,8 +51,10 @@ const pathLength = (pts: Point[]) =>
 const routeElbow = (d: EdgeShape): Point[] => {
     const s = d.startPoint;
     const e = d.endPoint;
-    const ds = d.startConnectionPoint ? SIDE_DIR[d.startConnectionPoint] : null;
-    const de = d.endConnectionPoint ? SIDE_DIR[d.endConnectionPoint] : null;
+    const startSide = d.startSide ?? d.startConnectionPoint;
+    const endSide = d.endSide ?? d.endConnectionPoint;
+    const ds = startSide ? SIDE_DIR[startSide] : null;
+    const de = endSide ? SIDE_DIR[endSide] : null;
 
     // Both ends free: classic three-segment elbow along the dominant axis
     if (!ds && !de) {
@@ -220,28 +222,59 @@ export const getEdgePolyline = (d: EdgeShape): Point[] => {
     return [s, e];
 };
 
-/** SVG path data for the edge. */
-export const getEdgePath = (d: EdgeShape): string => {
+/** Moves a point towards another, at most most of the way there. */
+const towards = (from: Point, to: Point, by: number): Point => {
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    if (len < 1e-6 || by <= 0) return from;
+    const k = Math.min(by, len * 0.9) / len;
+    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+};
+
+/**
+ * SVG path data for the edge. `trim` shortens its ends, so that a thick line
+ * stops inside its arrowhead instead of showing past the tip.
+ */
+export const getEdgePath = (d: EdgeShape, trim: { start?: number; end?: number } = {}): string => {
+    const { start = 0, end = 0 } = trim;
     const s = d.startPoint;
     const e = d.endPoint;
     if (d.curveType === 'bezier') {
+        // Leaves and arrives horizontally
         const midX = (s.x + e.x) / 2;
         const midY = (s.y + e.y) / 2;
-        return `M ${s.x} ${s.y} Q ${midX} ${s.y} ${midX} ${midY} Q ${midX} ${e.y} ${e.x} ${e.y}`;
+        const s2 = towards(s, { x: midX, y: s.y }, start);
+        const e2 = towards(e, { x: midX, y: e.y }, end);
+        return `M ${s2.x} ${s2.y} Q ${midX} ${s.y} ${midX} ${midY} Q ${midX} ${e.y} ${e2.x} ${e2.y}`;
     }
+    const pts = d.curveType === 'elbow' ? [...routeElbow(d)] : [s, e];
+    const n = pts.length;
+    const first = towards(pts[0], pts[1], start);
+    pts[n - 1] = towards(pts[n - 1], pts[n - 2], end);
+    pts[0] = first;
     if (d.curveType === 'elbow' && d.roundness === 'round') {
-        const pts = routeElbow(d);
         const parts = [`M ${pts[0].x} ${pts[0].y}`];
         for (const { from, corner, to } of roundedCorners(pts)) {
             parts.push(`L ${from.x} ${from.y}`, `Q ${corner.x} ${corner.y} ${to.x} ${to.y}`);
         }
-        const last = pts[pts.length - 1];
-        parts.push(`L ${last.x} ${last.y}`);
+        parts.push(`L ${pts[n - 1].x} ${pts[n - 1].y}`);
         return parts.join(' ');
     }
-    return getEdgePolyline(d)
-        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
-        .join(' ');
+    return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+};
+
+/** The point halfway along the edge, where its label sits. */
+export const edgeMidpoint = (d: EdgeShape): Point => {
+    const pts = getEdgePolyline(d);
+    const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
+    let left = lens.reduce((a, b) => a + b, 0) / 2;
+    for (let i = 0; i < lens.length; i++) {
+        if (left <= lens[i] && lens[i] > 0) {
+            const k = left / lens[i];
+            return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * k, y: pts[i].y + (pts[i + 1].y - pts[i].y) * k };
+        }
+        left -= lens[i];
+    }
+    return pts[0];
 };
 
 /**
@@ -262,7 +295,8 @@ export const getEdgeArrowAngles = (d: EdgeShape): { startAngle: number; endAngle
     };
 };
 
-const distToSegment = (p: Point, a: Point, b: Point): number => {
+/** Distance from a point to a line segment. */
+export const distToSegment = (p: Point, a: Point, b: Point): number => {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const len2 = dx * dx + dy * dy;

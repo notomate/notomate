@@ -1,355 +1,120 @@
-import React from 'react';
-import { WhiteboardEdgeData, ConnectionPointType } from '../../../../types/view';
-import { WhiteboardObject, Viewport, Bounds, Point } from '../tools/types';
-import { INK, rectCornerRadius } from '../ui';
-import { getEdgePath, getEdgeArrowAngles } from '../objects/edgeGeometry';
-
-interface HoverTarget {
-    objectId: string;
-    connectionPoint: 'top' | 'bottom' | 'left' | 'right';
-    position: Point;
-}
-
-interface ShapePreview {
-    startPoint: Point;
-    currentPoint: Point;
-    tool: 'rectangle' | 'circle' | 'line';
-}
-
-interface EdgePreview {
-    startPoint: Point;
-    endPoint: Point;
-    hoverTarget: HoverTarget | null;
-    color: string;
-    strokeWidth: number;
-    curveType: WhiteboardEdgeData['curveType'];
-    roundness: WhiteboardEdgeData['roundness'];
-    startConnectionPoint: ConnectionPointType | null;
-}
-
-interface SelectionBox {
-    startX: number;
-    startY: number;
-    currentX: number;
-    currentY: number;
-}
+import { AttachTarget, frameOf, isLinear } from '../objects/geometry';
+import { getGroupBounds } from '../objects/groups';
+import { getEdgePath } from '../objects/edgeGeometry';
+import { OUTLINE_GAP, SelectionHandles } from '../objects/handles';
+import { SnapGuide } from '../objects/snapping';
+import { Peer } from '../hooks/usePresence';
+import { Bounds, Frame, Point, Scene, SceneObject, Viewport } from '../tools/types';
 
 interface OverlayLayerProps {
-    viewObjects: Map<string, WhiteboardObject>;
+    scene: Scene;
     viewport: Viewport;
-    selectedObjectIds: string[];
-    selectedBounds: Map<string, Bounds | null>;
-    isSelecting: boolean;
-    selectionBox: SelectionBox | null;
-    shapePreview: ShapePreview | null;
-    edgePreview: EdgePreview | null;
-    currentColor: string;
-    currentStrokeWidth: number;
-    currentFill?: string | null;
-    currentRoundness?: 'sharp' | 'round';
-    /** Connection point an edge endpoint will snap to while being dragged. */
-    snapPoint?: Point | null;
-    /** Outline of each group that has a selected member. */
-    groupBounds?: Map<string, Bounds>;
+    selectedIds: string[];
+    /** Null hides the handles, such as while the selection is being moved. */
+    handles: SelectionHandles | null;
+    marquee: Bounds | null;
+    guides: SnapGuide[];
+    /** Where the arrow end being dragged will attach. */
+    attach: AttachTarget | null;
+    peers: Peer[];
 }
 
-const computeEdgePath = getEdgePath;
-const getArrowAngles = getEdgeArrowAngles;
+const PRIMARY = 'var(--primary)';
 
-interface ArrowHeadProps {
-    x: number;
-    y: number;
-    angle: number;
-    size: number;
-    color: string;
-}
+/** Selection outlines, handles and guides. Drawn in screen pixels, so they look the same at any zoom. */
+const OverlayLayer = ({ scene, viewport: v, selectedIds, handles, marquee, guides, attach, peers }: OverlayLayerProps) => {
+    const at = (p: Point): Point => ({ x: p.x * v.zoom + v.x, y: p.y * v.zoom + v.y });
 
-const ArrowHead: React.FC<ArrowHeadProps> = ({ x, y, angle, size, color }) => (
-    <g transform={`translate(${x},${y}) rotate(${(angle * 180) / Math.PI})`}>
-        <polygon points={`0,0 ${-size},${size / 2} ${-size},${-size / 2}`} fill={color} />
-    </g>
-);
+    const box = (f: Bounds & { angle?: number }, gap: number) => {
+        const { x, y } = at(f);
+        const width = f.width * v.zoom;
+        const height = f.height * v.zoom;
+        return {
+            x: x - gap,
+            y: y - gap,
+            width: width + gap * 2,
+            height: height + gap * 2,
+            transform: f.angle ? `rotate(${(f.angle * 180) / Math.PI} ${x + width / 2} ${y + height / 2})` : undefined,
+        };
+    };
 
-const DASH_PATTERNS: Record<string, string | undefined> = {
-    solid: undefined,
-    dashed: '10 5',
-    dotted: '2 4',
-};
+    const outline = (o: SceneObject, color: string, key: string) => {
+        if (isLinear(o)) {
+            const d = o.type === 'whiteboard_edge'
+                ? getEdgePath(o.data)
+                : `M ${o.data.position.x} ${o.data.position.y} l ${o.data.dimensions.width} ${o.data.dimensions.height}`;
+            return (
+                <path
+                    key={key} d={d} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" opacity={0.6}
+                    transform={`translate(${v.x} ${v.y}) scale(${v.zoom})`}
+                />
+            );
+        }
+        const f: Frame | null = frameOf(o);
+        return f && <rect key={key} {...box(f, OUTLINE_GAP)} rx={2} fill="none" stroke={color} strokeWidth={1.25} />;
+    };
 
-const CONNECTION_POINTS: Array<{ key: string; getPos: (b: Bounds) => Point }> = [
-    { key: 'top', getPos: b => ({ x: b.x + b.width / 2, y: b.y }) },
-    { key: 'bottom', getPos: b => ({ x: b.x + b.width / 2, y: b.y + b.height }) },
-    { key: 'left', getPos: b => ({ x: b.x, y: b.y + b.height / 2 }) },
-    { key: 'right', getPos: b => ({ x: b.x + b.width, y: b.y + b.height / 2 }) },
-];
-
-const CORNERS: Array<{ key: string; getPos: (b: Bounds) => Point }> = [
-    { key: 'nw', getPos: b => ({ x: b.x, y: b.y }) },
-    { key: 'ne', getPos: b => ({ x: b.x + b.width, y: b.y }) },
-    { key: 'sw', getPos: b => ({ x: b.x, y: b.y + b.height }) },
-    { key: 'se', getPos: b => ({ x: b.x + b.width, y: b.y + b.height }) },
-];
-
-const OverlayLayer: React.FC<OverlayLayerProps> = ({
-    viewObjects,
-    viewport,
-    selectedObjectIds,
-    selectedBounds,
-    isSelecting,
-    selectionBox,
-    shapePreview,
-    edgePreview,
-    currentColor,
-    currentStrokeWidth,
-    currentFill = null,
-    currentRoundness = 'round',
-    snapPoint = null,
-    groupBounds,
-}) => {
-    const zoom = viewport.zoom;
-    const arrowSize = 10;
-    const handleSize = 8 / zoom;
-    const cpRadius = 6 / zoom;
-    const strokeInv = 1.5 / zoom;
-    const handleRadius = 2 / zoom;
-    // Outline padding; capped so handles stay inside checkResizeHandle's 10-unit tolerance
-    const selPad = Math.min(6 / zoom, 5);
-    const SEL = { stroke: 'var(--primary)' };
+    const selected = selectedIds.map(id => scene.get(id)).filter((o): o is SceneObject => !!o);
+    const turn = handles?.rotate ? at(handles.rotate) : null;
 
     return (
-        <svg
-            className="absolute inset-0 w-full h-full pointer-events-none"
-            style={{ zIndex: 30 }}
-        >
-            <defs>
-                {/* No global markers — we draw arrows inline for color flexibility */}
-            </defs>
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" style={{ zIndex: 30 }} aria-hidden="true">
+            {peers.flatMap(p => p.selection.map(id => {
+                const o = scene.get(id);
+                return o && outline(o, p.color, `peer-${p.clientId}-${id}`);
+            }))}
 
-            {/* All world-space elements inside the viewport-transformed group */}
-            <g transform={`translate(${viewport.x},${viewport.y}) scale(${zoom})`}>
+            {selected.map(o => outline(o, PRIMARY, `sel-${o.id}`))}
 
-                {/* Edges */}
-                {Array.from(viewObjects.entries()).map(([id, obj]) => {
-                    if (obj.type !== 'whiteboard_edge') return null;
-                    const data = obj.data as WhiteboardEdgeData;
-                    if (!data?.startPoint || !data?.endPoint) return null;
+            {[...getGroupBounds(selectedIds, scene)].map(([id, b]) => (
+                <rect key={`group-${id}`} {...box(b, OUTLINE_GAP * 2.2)} rx={4} fill="none" stroke={PRIMARY} strokeWidth={1.25} strokeDasharray="6 4" />
+            ))}
 
-                    const color = data.color || '#000000';
-                    const sw = data.strokeWidth || 2;
-                    const pathD = computeEdgePath(data);
-                    const dashPattern = DASH_PATTERNS[data.lineStyle ?? 'solid'];
-                    const isSelected = selectedObjectIds.includes(id);
-                    const { startAngle, endAngle } = getArrowAngles(data);
-
-                    return (
-                        <g key={id}>
-                            <g className={INK}>
-                            <path
-                                d={pathD}
-                                stroke={color}
-                                strokeWidth={sw}
-                                fill="none"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeDasharray={dashPattern}
-                            />
-                            {/* Arrow heads */}
-                            {(data.arrowType === 'start' || data.arrowType === 'both') && (
-                                <ArrowHead x={data.startPoint.x} y={data.startPoint.y} angle={startAngle} size={arrowSize} color={color} />
-                            )}
-                            {(data.arrowType === 'end' || data.arrowType === 'both') && (
-                                <ArrowHead x={data.endPoint.x} y={data.endPoint.y} angle={endAngle} size={arrowSize} color={color} />
-                            )}
-                            </g>
-                            {/* Selected edge handles */}
-                            {isSelected && (
-                                <>
-                                    <circle cx={data.startPoint.x} cy={data.startPoint.y} r={handleSize / 2}
-                                        fill="#ffffff" style={SEL} strokeWidth={strokeInv} />
-                                    <circle cx={data.endPoint.x} cy={data.endPoint.y} r={handleSize / 2}
-                                        fill="#ffffff" style={SEL} strokeWidth={strokeInv} />
-                                </>
-                            )}
-                        </g>
-                    );
-                })}
-
-                {/* Selection handles for non-edge selected objects */}
-                {selectedObjectIds.map(id => {
-                    const bounds = selectedBounds.get(id);
-                    if (!bounds) return null;
-                    // Skip edges (handled above) and notes (NoteOverlay renders its own HTML selection UI)
-                    const obj = viewObjects.get(id);
-                    if (obj?.type === 'whiteboard_edge') return null;
-                    if (obj?.type === 'whiteboard_note') return null;
-
-                    return (
-                        <g key={`sel-${id}`}>
-                            {/* Selection border */}
+            {handles && (
+                <>
+                    {selected.length > 1 && handles.frame && (
+                        <rect {...box(handles.frame, 0)} fill="none" stroke={PRIMARY} strokeWidth={1.25} strokeDasharray="2 3" />
+                    )}
+                    {handles.connect.map(({ side, at: p }) => (
+                        <circle key={side} cx={at(p).x} cy={at(p).y} r={4} fill={PRIMARY} opacity={0.45} />
+                    ))}
+                    {turn && <circle cx={turn.x} cy={turn.y} r={5} fill="#fff" stroke={PRIMARY} strokeWidth={1.5} />}
+                    {handles.corners.map(({ handle: h, at: p }) => {
+                        const q = at(p);
+                        return (
                             <rect
-                                x={bounds.x - selPad}
-                                y={bounds.y - selPad}
-                                width={bounds.width + selPad * 2}
-                                height={bounds.height + selPad * 2}
-                                fill="none"
-                                style={SEL}
-                                strokeWidth={strokeInv}
+                                key={`${h.sx}${h.sy}`} x={q.x - 4.5} y={q.y - 4.5} width={9} height={9} rx={2.5}
+                                fill="#fff" stroke={PRIMARY} strokeWidth={1.5}
+                                transform={handles.frame?.angle ? `rotate(${(handles.frame.angle * 180) / Math.PI} ${q.x} ${q.y})` : undefined}
                             />
-                            {/* Corner resize handles */}
-                            {CORNERS.map(c => {
-                                const p = c.getPos({
-                                    x: bounds.x - selPad,
-                                    y: bounds.y - selPad,
-                                    width: bounds.width + selPad * 2,
-                                    height: bounds.height + selPad * 2,
-                                });
-                                return (
-                                    <rect
-                                        key={c.key}
-                                        x={p.x - handleSize / 2}
-                                        y={p.y - handleSize / 2}
-                                        width={handleSize}
-                                        height={handleSize}
-                                        rx={handleRadius}
-                                        fill="#ffffff"
-                                        style={SEL}
-                                        strokeWidth={strokeInv}
-                                    />
-                                );
-                            })}
-                            {/* Edge connection points */}
-                            {CONNECTION_POINTS.map(cp => {
-                                const p = cp.getPos(bounds);
-                                return (
-                                    <circle
-                                        key={cp.key}
-                                        cx={p.x}
-                                        cy={p.y}
-                                        r={cpRadius * 0.75}
-                                        fill="#ffffff"
-                                        style={SEL}
-                                        strokeWidth={strokeInv}
-                                        opacity={0.9}
-                                    />
-                                );
-                            })}
-                        </g>
-                    );
-                })}
+                        );
+                    })}
+                    {handles.ends.map(({ end, at: p }) => (
+                        <circle key={end} cx={at(p).x} cy={at(p).y} r={5} fill="#fff" stroke={PRIMARY} strokeWidth={1.5} />
+                    ))}
+                </>
+            )}
 
-                {/* Group outlines (dashed, around all members) */}
-                {groupBounds && Array.from(groupBounds.entries()).map(([gid, b]) => {
-                    const pad = selPad * 2.5;
-                    return (
-                        <rect
-                            key={`group-${gid}`}
-                            x={b.x - pad}
-                            y={b.y - pad}
-                            width={b.width + pad * 2}
-                            height={b.height + pad * 2}
-                            rx={4 / zoom}
-                            fill="none"
-                            style={SEL}
-                            strokeWidth={strokeInv}
-                            strokeDasharray={`${6 / zoom} ${4 / zoom}`}
-                        />
-                    );
-                })}
+            {guides.map((g, i) => {
+                const a = at(g.from);
+                const b = at(g.to);
+                return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#f03e3e" strokeWidth={1} />;
+            })}
 
-                {/* Marquee selection box */}
-                {isSelecting && selectionBox && (() => {
-                    const x = Math.min(selectionBox.startX, selectionBox.currentX);
-                    const y = Math.min(selectionBox.startY, selectionBox.currentY);
-                    const w = Math.abs(selectionBox.currentX - selectionBox.startX);
-                    const h = Math.abs(selectionBox.currentY - selectionBox.startY);
-                    return (
-                        <rect
-                            x={x} y={y} width={w} height={h}
-                            style={{ fill: 'color-mix(in srgb, var(--primary) 8%, transparent)', stroke: 'var(--primary)' }}
-                            strokeWidth={strokeInv}
-                        />
-                    );
-                })()}
+            {attach && (() => {
+                const o = scene.get(attach.objectId);
+                const p = at(attach.position);
+                return (
+                    <>
+                        {o && frameOf(o) && <rect {...box(frameOf(o)!, 3)} rx={4} fill="none" stroke={PRIMARY} strokeWidth={3} opacity={0.35} />}
+                        <circle cx={p.x} cy={p.y} r={6} fill={PRIMARY} opacity={0.7} />
+                    </>
+                );
+            })()}
 
-                {/* Shape tool preview */}
-                {shapePreview && (() => {
-                    const { startPoint: sp, currentPoint: cp, tool } = shapePreview;
-                    const previewStyle = {
-                        stroke: currentColor,
-                        strokeWidth: currentStrokeWidth,
-                        fill: tool !== 'line' && currentFill ? currentFill : 'none',
-                        strokeLinecap: 'round' as const,
-                        className: INK,
-                    };
-                    if (tool === 'rectangle') {
-                        const x = Math.min(sp.x, cp.x);
-                        const y = Math.min(sp.y, cp.y);
-                        const w = Math.abs(cp.x - sp.x);
-                        const h = Math.abs(cp.y - sp.y);
-                        const r = currentRoundness === 'round' ? rectCornerRadius(w, h) : 0;
-                        return <rect x={x} y={y} width={w} height={h} rx={r} ry={r} {...previewStyle} />;
-                    }
-                    if (tool === 'circle') {
-                        const radius = Math.sqrt(Math.pow(cp.x - sp.x, 2) + Math.pow(cp.y - sp.y, 2));
-                        return <circle cx={sp.x} cy={sp.y} r={radius} {...previewStyle} />;
-                    }
-                    if (tool === 'line') {
-                        return <line x1={sp.x} y1={sp.y} x2={cp.x} y2={cp.y} {...previewStyle} />;
-                    }
-                    return null;
-                })()}
-
-                {/* Snap indicator while dragging an edge endpoint */}
-                {snapPoint && (
-                    <circle
-                        cx={snapPoint.x}
-                        cy={snapPoint.y}
-                        r={12}
-                        style={{ fill: 'color-mix(in srgb, var(--primary) 20%, transparent)', stroke: 'var(--primary)' }}
-                        strokeWidth={strokeInv * 1.5}
-                    />
-                )}
-
-                {/* Edge tool preview */}
-                {edgePreview && (() => {
-                    const { startPoint: sp, endPoint: ep, hoverTarget, color, strokeWidth: sw } = edgePreview;
-                    const previewShape = {
-                        startPoint: sp,
-                        endPoint: ep,
-                        curveType: edgePreview.curveType,
-                        roundness: edgePreview.roundness,
-                        startConnectionPoint: edgePreview.startConnectionPoint,
-                        endConnectionPoint: hoverTarget?.connectionPoint ?? null,
-                    };
-                    const { endAngle: angle } = getEdgeArrowAngles(previewShape);
-                    return (
-                        <g>
-                            <g className={INK}>
-                            <path
-                                d={getEdgePath(previewShape)}
-                                stroke={color}
-                                strokeWidth={sw}
-                                fill="none"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <ArrowHead x={ep.x} y={ep.y} angle={angle} size={arrowSize} color={color} />
-                            </g>
-                            {/* Snap indicator at hover target */}
-                            {hoverTarget && (
-                                <circle
-                                    cx={hoverTarget.position.x}
-                                    cy={hoverTarget.position.y}
-                                    r={12}
-                                    style={{ fill: 'color-mix(in srgb, var(--primary) 20%, transparent)', stroke: 'var(--primary)' }}
-                                    strokeWidth={strokeInv * 1.5}
-                                />
-                            )}
-                        </g>
-                    );
-                })()}
-
-            </g>
+            {marquee && (
+                <rect {...box(marquee, 0)} style={{ fill: 'color-mix(in srgb, var(--primary) 8%, transparent)', stroke: PRIMARY }} strokeWidth={1} />
+            )}
         </svg>
     );
 };
