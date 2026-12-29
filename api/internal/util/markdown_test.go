@@ -197,3 +197,32 @@ func TestMarkdownToTipTap_ImageParagraphBecomesImageBlock(t *testing.T) {
 		t.Fatalf("mixed paragraph should stay a paragraph, got %s", doc.Content[2].Type)
 	}
 }
+
+func TestMarkdownToTipTap_ToDos(t *testing.T) {
+	p := func(s string) string {
+		return `{"type":"paragraph","content":[{"type":"text","text":"` + s + `"}]}`
+	}
+	doc := func(s string) string { return `{"type":"doc","content":[` + s + `]}` }
+	open := `"attrs":{"checked":false}`
+	done := `"attrs":{"checked":true}`
+
+	for name, tc := range map[string]struct{ in, want string }{
+		"open and done": {"- [ ] a\n- [x] b\n* [X] c",
+			doc(`{"type":"taskList","content":[{"type":"taskItem","content":[` + p("a") + `],` + open + `},{"type":"taskItem","content":[` + p("b") + `],` + done + `}]},{"type":"taskList","content":[{"type":"taskItem","content":[` + p("c") + `],` + done + `}]}`)},
+		"no text yet": {"- [ ] ",
+			doc(`{"type":"taskList","content":[{"type":"taskItem","content":[{"type":"paragraph"}],` + open + `}]}`)},
+		"nested": {"- [ ] a\n  - [x] b",
+			doc(`{"type":"taskList","content":[{"type":"taskItem","content":[` + p("a") + `,{"type":"taskList","content":[{"type":"taskItem","content":[` + p("b") + `],` + done + `}]}],` + open + `}]}`)},
+		"mixed with plain items": {"1. a\n2. [ ] b\n3. c",
+			doc(`{"type":"orderedList","content":[{"type":"listItem","content":[` + p("a") + `]}]},{"type":"taskList","content":[{"type":"taskItem","content":[` + p("b") + `],` + open + `}]},{"type":"orderedList","content":[{"type":"listItem","content":[` + p("c") + `]}],"attrs":{"start":3}}`)},
+		"plain list": {"- a", doc(`{"type":"bulletList","content":[{"type":"listItem","content":[` + p("a") + `]}]}`)},
+	} {
+		got, err := MarkdownToTipTap(tc.in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != tc.want {
+			t.Errorf("%s:\n got %s\nwant %s", name, got, tc.want)
+		}
+	}
+}

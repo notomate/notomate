@@ -30,7 +30,7 @@ type TipTapMark struct {
 // MarkdownToTipTap converts markdown text to TipTap JSON format
 func MarkdownToTipTap(markdown string) (string, error) {
 	// Parse markdown using goldmark
-	md := goldmark.New(goldmark.WithExtensions(extension.Table))
+	md := goldmark.New(goldmark.WithExtensions(extension.Table, extension.TaskList))
 	reader := text.NewReader([]byte(markdown))
 	doc := md.Parser().Parse(reader)
 
@@ -42,9 +42,7 @@ func MarkdownToTipTap(markdown string) (string, error) {
 
 	// Process all children of the document
 	for child := doc.FirstChild(); child != nil; child = child.NextSibling() {
-		if node := convertNode(child, []byte(markdown)); node != nil {
-			tiptapDoc.Content = append(tiptapDoc.Content, *node)
-		}
+		tiptapDoc.Content = append(tiptapDoc.Content, convertBlock(child, []byte(markdown))...)
 	}
 
 	// If there's no content, add an empty paragraph
@@ -63,6 +61,18 @@ func MarkdownToTipTap(markdown string) (string, error) {
 	return string(jsonBytes), nil
 }
 
+// convertBlock converts a block to zero or more TipTap nodes: a list mixing
+// to-dos and plain items becomes several lists.
+func convertBlock(n ast.Node, source []byte) []TipTapNode {
+	if n.Kind() == ast.KindList {
+		return convertList(n, source)
+	}
+	if node := convertNode(n, source); node != nil {
+		return []TipTapNode{*node}
+	}
+	return nil
+}
+
 // convertNode converts a goldmark AST node to a TipTap node
 func convertNode(n ast.Node, source []byte) *TipTapNode {
 	switch n.Kind() {
@@ -78,10 +88,6 @@ func convertNode(n ast.Node, source []byte) *TipTapNode {
 		return convertCodeBlock(n, source)
 	case ast.KindFencedCodeBlock:
 		return convertFencedCodeBlock(n, source)
-	case ast.KindList:
-		return convertList(n, source)
-	case ast.KindListItem:
-		return convertListItem(n, source)
 	case ast.KindThematicBreak:
 		return &TipTapNode{Type: "horizontalRule"}
 	case ast.KindHTMLBlock:
@@ -156,9 +162,7 @@ func convertBlockquote(n ast.Node, source []byte) *TipTapNode {
 	}
 
 	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		if childNode := convertNode(child, source); childNode != nil {
-			node.Content = append(node.Content, *childNode)
-		}
+		node.Content = append(node.Content, convertBlock(child, source)...)
 	}
 
 	return node
@@ -213,35 +217,44 @@ func convertFencedCodeBlock(n ast.Node, source []byte) *TipTapNode {
 	return node
 }
 
-func convertList(n ast.Node, source []byte) *TipTapNode {
+// convertList converts a list. The editor keeps to-dos in lists of their own,
+// so a new list starts wherever to-dos and plain items meet.
+func convertList(n ast.Node, source []byte) []TipTapNode {
 	list := n.(*ast.List)
-	var listType string
+	plainType := "bulletList"
 	if list.IsOrdered() {
-		listType = "orderedList"
-	} else {
-		listType = "bulletList"
+		plainType = "orderedList"
 	}
 
-	node := &TipTapNode{
-		Type:    listType,
-		Content: []TipTapNode{},
-	}
-
-	// Add order attribute for ordered lists
-	if list.IsOrdered() && list.Start != 1 {
-		if node.Attrs == nil {
-			node.Attrs = make(map[string]interface{})
-		}
-		node.Attrs["start"] = list.Start
-	}
-
+	var lists []TipTapNode
+	number := list.Start
 	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		if childNode := convertNode(child, source); childNode != nil {
-			node.Content = append(node.Content, *childNode)
+		item := convertListItem(child, source)
+		listType := plainType
+		if item.Type == "taskItem" {
+			listType = "taskList"
 		}
+		if len(lists) == 0 || lists[len(lists)-1].Type != listType {
+			node := TipTapNode{Type: listType}
+			if listType == "orderedList" && number != 1 {
+				node.Attrs = map[string]interface{}{"start": number}
+			}
+			lists = append(lists, node)
+		}
+		last := &lists[len(lists)-1]
+		last.Content = append(last.Content, *item)
+		number++
 	}
+	return lists
+}
 
-	return node
+// taskCheckBox returns the box that starts a to-do ("- [ ] text"), or nil.
+func taskCheckBox(item ast.Node) *extast.TaskCheckBox {
+	if item.FirstChild() == nil {
+		return nil
+	}
+	box, _ := item.FirstChild().FirstChild().(*extast.TaskCheckBox)
+	return box
 }
 
 func convertListItem(n ast.Node, source []byte) *TipTapNode {
@@ -249,11 +262,13 @@ func convertListItem(n ast.Node, source []byte) *TipTapNode {
 		Type:    "listItem",
 		Content: []TipTapNode{},
 	}
+	if box := taskCheckBox(n); box != nil {
+		node.Type = "taskItem"
+		node.Attrs = map[string]interface{}{"checked": box.IsChecked}
+	}
 
 	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		if childNode := convertNode(child, source); childNode != nil {
-			node.Content = append(node.Content, *childNode)
-		}
+		node.Content = append(node.Content, convertBlock(child, source)...)
 	}
 
 	// If list item has no block content, wrap inline content in a paragraph
