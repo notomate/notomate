@@ -13,7 +13,7 @@ import {
 import { useCurrentUserStore } from "@/stores/current-user"
 import { toast } from "@/stores/toast"
 import { cn } from "@/lib/utils"
-import OneColumn from "@/components/onecolumn/OneColumn"
+import SectionPage from "@/components/sectionpage/SectionPage"
 
 const errorMessage = (error: unknown) => {
     const data = isAxiosError<{ message?: string; error?: string }>(error) ? error.response?.data : undefined
@@ -24,6 +24,7 @@ const inputClass = "px-3 py-2 border dark:border-neutral-700 rounded-lg bg-white
 
 const MarketplacePage = () => {
     const workspaceId = useCurrentWorkspaceId()
+    const workflowsPath = `/workspaces/${workspaceId}/workflows`
     const { t } = useTranslation()
     const { user: currentUser } = useCurrentUserStore()
     const [query, setQuery] = useState("")
@@ -57,65 +58,55 @@ const MarketplacePage = () => {
         return counts
     }, [actions])
 
-    return <OneColumn>
-        <div className="w-full px-4 xl:px-4">
-            <div className="flex flex-col min-h-screen pb-6 gap-4 max-w-5xl">
-                <div className="py-2.5 flex items-center">
-                    <div className="flex gap-3 items-center sm:text-xl font-semibold h-10 min-w-0">
-                        <Link to=".." relative="path" className="hover:underline shrink-0">{t("pages.workflows.title")}</Link>
-                        <span className="opacity-40 shrink-0">/</span>
-                        <span className="truncate">{t("pages.workflows.marketplace.title")}</span>
+    return <SectionPage title={t("pages.workflows.marketplace.title")} parents={[{ label: t("pages.workflows.title"), to: workflowsPath }]}>
+        <div className="max-w-5xl flex flex-col gap-4">
+            <section className="bg-white dark:bg-neutral-800 rounded shadow-sm p-5 flex flex-col gap-3">
+                <div>
+                    <div className="text-lg font-semibold">{t("pages.workflows.marketplace.sourcesTitle")}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{t("pages.workflows.marketplace.sourcesHint")}</div>
+                </div>
+                {canManage && <AddSourceForm workspaceId={workspaceId} />}
+                {sourcesPending ? (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader size={14} className="animate-spin" />{t("pages.workflows.marketplace.loading")}</div>
+                ) : sources.length === 0 ? (
+                    <div className="text-sm text-muted-foreground py-2">{t("pages.workflows.marketplace.noSources")}</div>
+                ) : (
+                    <ul className="list-none divide-y divide-neutral-100 dark:divide-neutral-700">
+                        {sources.map(s => <SourceRow key={s.id} source={s} count={countBySource.get(s.id) ?? 0} canManage={canManage} workspaceId={workspaceId} />)}
+                    </ul>
+                )}
+                {canManage && (
+                    <div className="text-xs text-muted-foreground">
+                        {t("pages.workflows.marketplace.privateHint")}{" "}
+                        <Link to="../settings" relative="path" className="underline">{t("pages.workflows.settingsTitle")}</Link>
+                    </div>
+                )}
+            </section>
+
+            <section className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="text-lg font-semibold">
+                        {t("pages.workflows.marketplace.actionsTitle")}
+                        <span className="ml-2 text-sm font-normal text-muted-foreground">{actions.length}</span>
+                    </div>
+                    <div className="relative w-full sm:w-72">
+                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t("pages.workflows.marketplace.search")}
+                            className={cn(inputClass, "w-full pl-9")} />
                     </div>
                 </div>
-
-                <section className="bg-white dark:bg-neutral-800 rounded shadow-sm p-5 flex flex-col gap-3">
-                    <div>
-                        <div className="text-lg font-semibold">{t("pages.workflows.marketplace.sourcesTitle")}</div>
-                        <div className="text-xs text-muted-foreground mt-0.5">{t("pages.workflows.marketplace.sourcesHint")}</div>
+                {actionsPending ? null : filtered.length === 0 ? (
+                    <div className="bg-white dark:bg-neutral-800 rounded shadow-sm p-8 text-center text-sm text-muted-foreground">
+                        {actions.length === 0 ? t("pages.workflows.marketplace.noActions") : t("pages.workflows.marketplace.noResults")}
                     </div>
-                    {canManage && <AddSourceForm workspaceId={workspaceId} />}
-                    {sourcesPending ? (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader size={14} className="animate-spin" />{t("pages.workflows.marketplace.loading")}</div>
-                    ) : sources.length === 0 ? (
-                        <div className="text-sm text-muted-foreground py-2">{t("pages.workflows.marketplace.noSources")}</div>
-                    ) : (
-                        <ul className="list-none divide-y divide-neutral-100 dark:divide-neutral-700">
-                            {sources.map(s => <SourceRow key={s.id} source={s} count={countBySource.get(s.id) ?? 0} canManage={canManage} workspaceId={workspaceId} />)}
-                        </ul>
-                    )}
-                    {canManage && (
-                        <div className="text-xs text-muted-foreground">
-                            {t("pages.workflows.marketplace.privateHint")}{" "}
-                            <Link to="../settings" relative="path" className="underline">{t("pages.workflows.settingsTitle")}</Link>
-                        </div>
-                    )}
-                </section>
-
-                <section className="flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="text-lg font-semibold">
-                            {t("pages.workflows.marketplace.actionsTitle")}
-                            <span className="ml-2 text-sm font-normal text-muted-foreground">{actions.length}</span>
-                        </div>
-                        <div className="relative w-full sm:w-72">
-                            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                            <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t("pages.workflows.marketplace.search")}
-                                className={cn(inputClass, "w-full pl-9")} />
-                        </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {filtered.map(a => <ActionCard key={a.id} action={a} source={sourceById.get(a.source_id)} />)}
                     </div>
-                    {actionsPending ? null : filtered.length === 0 ? (
-                        <div className="bg-white dark:bg-neutral-800 rounded shadow-sm p-8 text-center text-sm text-muted-foreground">
-                            {actions.length === 0 ? t("pages.workflows.marketplace.noActions") : t("pages.workflows.marketplace.noResults")}
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {filtered.map(a => <ActionCard key={a.id} action={a} source={sourceById.get(a.source_id)} />)}
-                        </div>
-                    )}
-                </section>
-            </div>
+                )}
+            </section>
         </div>
-    </OneColumn>
+    </SectionPage>
 }
 
 const AddSourceForm = ({ workspaceId }: { workspaceId: string }) => {

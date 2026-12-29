@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { isAxiosError } from "axios"
 import { useTranslation } from "react-i18next"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { useNavigate, useParams } from "react-router-dom"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { Code, History, Play, Save, Trash2, Loader, Workflow as WorkflowIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -11,7 +11,9 @@ import {
     WorkflowValidationError,
 } from "@/api/workflow"
 import { toast } from "@/stores/toast"
-import OneColumn from "@/components/onecolumn/OneColumn"
+import SectionPage from "@/components/sectionpage/SectionPage"
+import HeaderAction from "@/components/sectionpage/HeaderAction"
+import { Button } from "@/components/ui/button"
 import WorkflowDefinitionEditor from "./WorkflowDefinitionEditor"
 import DispatchDialog from "./DispatchDialog"
 import VisualWorkflowEditor from "./visual/VisualWorkflowEditor"
@@ -47,6 +49,7 @@ const WorkflowEditPage = () => {
 
 const WorkflowEditForm = () => {
     const currentWorkspaceId = useCurrentWorkspaceId()
+    const workflowsPath = `/workspaces/${currentWorkspaceId}/workflows`
     const { workflowId } = useParams()
     const isNew = !workflowId
     const { t } = useTranslation()
@@ -160,91 +163,66 @@ const WorkflowEditForm = () => {
         return () => window.removeEventListener("keydown", shortcut)
     }, [canSave, name, definition, saveMutation])
 
-    return <OneColumn>
-        <div className="w-full px-4 xl:px-4">
-            <div className="flex flex-col min-h-full pb-6">
-                <div className="py-2.5 flex items-center justify-between gap-2">
-                    <div className="flex gap-3 items-center sm:text-xl font-semibold h-10 min-w-0">
-                        <Link to=".." relative="path" className="hover:underline shrink-0">
-                            {t("pages.workflows.title")}
-                        </Link>
-                        <span className="opacity-40 shrink-0">/</span>
-                        <span className="truncate">{isNew ? t("pages.workflows.newWorkflow") : workflow?.name}</span>
+    return <SectionPage
+        title={isNew ? t("pages.workflows.newWorkflow") : workflow?.name}
+        parents={[{ label: t("pages.workflows.title"), to: workflowsPath }]}
+        actions={
+            <>
+                {!isNew && (
+                    <>
+                        <HeaderAction icon={History} label={t("pages.workflows.runs")} to="runs" />
+                        <HeaderAction
+                            icon={Play}
+                            label={t("pages.workflows.dispatch")}
+                            title={dirty ? t("pages.workflows.saveBeforeRun") : undefined}
+                            onClick={() => setShowDispatch(true)}
+                            disabled={!ready || busy || dirty}
+                        />
+                        <HeaderAction
+                            icon={Trash2}
+                            label={t("actions.delete")}
+                            iconOnly
+                            danger
+                            onClick={() => { if (confirm(t("pages.workflows.deleteConfirm"))) deleteMutation.mutate() }}
+                            disabled={!ready || busy}
+                        />
+                    </>
+                )}
+                <Button onClick={save} disabled={!canSave} className="h-9 px-3 rounded-lg">
+                    {saveMutation.isPending ? <Loader size={16} className="animate-spin" /> : <Save size={16} />}
+                    {t("actions.save")}
+                </Button>
+            </>
+        }
+    >
+        {!isNew && isPending ? <div role="status" className="flex items-center gap-2 py-12 text-muted-foreground"><Loader size={18} className="animate-spin" />{t("pages.workflows.loadingEditor")}</div>
+            : !isNew && isError ? <div role="alert" className="py-12"><p>{t("pages.workflows.loadFailed")}</p><button onClick={() => refetch()} className="mt-3 underline">{t("pages.workflows.retry")}</button></div>
+            : <div className="w-full min-w-0 flex flex-col gap-4">
+                <div className="flex flex-wrap items-end justify-between gap-3 py-3">
+                    <div className="flex flex-col gap-2 w-full sm:max-w-md">
+                        <label htmlFor="workflow-name" className="text-sm font-semibold">{t("pages.workflows.name")}</label>
+                        <input id="workflow-name" className="w-full px-3 py-2 border dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 focus-visible:outline-primary"
+                            value={name} disabled={busy} onChange={event => setName(event.target.value)} placeholder={t("pages.workflows.namePlaceholder")} />
                     </div>
-                    <div className="flex items-center gap-1 shrink-0 [&_button]:whitespace-nowrap [&_a]:whitespace-nowrap">
-                        {!isNew && (
-                            <>
-                                <Link
-                                    to="runs"
-                                    title={t("pages.workflows.runs")}
-                                    className="p-2 sm:px-3 flex gap-2 items-center text-muted-foreground dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded"
-                                >
-                                    <History size={16} />
-                                    <span className="hidden sm:inline">{t("pages.workflows.runs")}</span>
-                                </Link>
-                                <button
-                                    onClick={() => setShowDispatch(true)}
-                                    disabled={!ready || busy || dirty}
-                                    title={dirty ? t("pages.workflows.saveBeforeRun") : t("pages.workflows.dispatch")}
-                                    className="p-2 sm:px-3 flex gap-2 items-center text-muted-foreground dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
-                                >
-                                    <Play size={16} />
-                                    <span className="hidden sm:inline">{t("pages.workflows.dispatch")}</span>
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        if (confirm(t("pages.workflows.deleteConfirm"))) deleteMutation.mutate()
-                                    }}
-                                    disabled={!ready || busy}
-                                    aria-label={t("actions.delete")}
-                                    className="p-2 sm:px-3 flex gap-2 items-center text-red-500 dark:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
-                                >
-                                    <Trash2 size={16} />
-                                </button>
-                            </>
-                        )}
-                        <button
-                            onClick={save}
-                            disabled={!canSave}
-                            className="px-3 sm:px-4 py-2 flex gap-2 items-center bg-primary text-primary-foreground rounded-lg hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {saveMutation.isPending ? <Loader size={16} className="animate-spin" /> : <Save size={16} />}
-                            {t("actions.save")}
-                        </button>
-                    </div>
+                    <span role="status" className="text-xs text-muted-foreground">{t(saveMutation.isPending ? "pages.workflows.saving" : dirty || isNew ? "pages.workflows.unsavedChanges" : "pages.workflows.allChangesSaved")}</span>
                 </div>
-
-                {!isNew && isPending ? <div role="status" className="flex items-center gap-2 py-12 text-muted-foreground"><Loader size={18} className="animate-spin" />{t("pages.workflows.loadingEditor")}</div>
-                    : !isNew && isError ? <div role="alert" className="py-12"><p>{t("pages.workflows.loadFailed")}</p><button onClick={() => refetch()} className="mt-3 underline">{t("pages.workflows.retry")}</button></div>
-                    : <div className="w-full min-w-0 flex flex-col gap-4">
-                        <div className="flex flex-wrap items-end justify-between gap-3 py-3">
-                            <div className="flex flex-col gap-2 w-full sm:max-w-md">
-                                <label htmlFor="workflow-name" className="text-sm font-semibold">{t("pages.workflows.name")}</label>
-                                <input id="workflow-name" className="w-full px-3 py-2 border dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 focus-visible:outline-primary"
-                                    value={name} disabled={busy} onChange={event => setName(event.target.value)} placeholder={t("pages.workflows.namePlaceholder")} />
-                            </div>
-                            <span role="status" className="text-xs text-muted-foreground">{t(saveMutation.isPending ? "pages.workflows.saving" : dirty || isNew ? "pages.workflows.unsavedChanges" : "pages.workflows.allChangesSaved")}</span>
-                        </div>
-                        <div role="tablist" className="flex gap-1 border-b dark:border-neutral-700 -mt-2">
-                            {([["visual", WorkflowIcon, "pages.workflows.visual.tabVisual"], ["yaml", Code, "pages.workflows.visual.tabYaml"]] as const).map(([key, Icon, label]) => (
-                                <button key={key} role="tab" type="button" aria-selected={tab === key} onClick={() => setTab(key)}
-                                    className={cn("px-3 py-2 -mb-px flex gap-2 items-center text-sm border-b-2",
-                                        tab === key ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
-                                    <Icon size={15} />{t(label)}
-                                </button>
-                            ))}
-                        </div>
-                        {tab === "visual"
-                            ? <VisualWorkflowEditor value={definition} errors={validationErrors} layoutKey={workflowId ?? "new"}
-                                onChange={value => { setDefinition(value); setValidationErrors([]) }}
-                                onShowLine={() => setTab("yaml")} />
-                            : <WorkflowDefinitionEditor value={definition} disabled={busy} errors={validationErrors}
-                                onChange={value => { setDefinition(value); setValidationErrors([]) }} />}
-                        {!isNew && dirty && <p className="text-xs text-muted-foreground">{t("pages.workflows.saveBeforeRun")}</p>}
-                    </div>}
-
-            </div>
-        </div>
+                <div role="tablist" className="flex gap-1 border-b dark:border-neutral-700 -mt-2">
+                    {([["visual", WorkflowIcon, "pages.workflows.visual.tabVisual"], ["yaml", Code, "pages.workflows.visual.tabYaml"]] as const).map(([key, Icon, label]) => (
+                        <button key={key} role="tab" type="button" aria-selected={tab === key} onClick={() => setTab(key)}
+                            className={cn("px-3 py-2 -mb-px flex gap-2 items-center text-sm border-b-2",
+                                tab === key ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                            <Icon size={15} />{t(label)}
+                        </button>
+                    ))}
+                </div>
+                {tab === "visual"
+                    ? <VisualWorkflowEditor value={definition} errors={validationErrors} layoutKey={workflowId ?? "new"}
+                        onChange={value => { setDefinition(value); setValidationErrors([]) }}
+                        onShowLine={() => setTab("yaml")} />
+                    : <WorkflowDefinitionEditor value={definition} disabled={busy} errors={validationErrors}
+                        onChange={value => { setDefinition(value); setValidationErrors([]) }} />}
+                {!isNew && dirty && <p className="text-xs text-muted-foreground">{t("pages.workflows.saveBeforeRun")}</p>}
+            </div>}
 
         {showDispatch && (
             <DispatchDialog
@@ -254,7 +232,7 @@ const WorkflowEditForm = () => {
                 onClose={() => setShowDispatch(false)}
             />
         )}
-    </OneColumn>
+    </SectionPage>
 }
 
 export default WorkflowEditPage

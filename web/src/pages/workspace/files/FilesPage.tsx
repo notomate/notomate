@@ -3,13 +3,14 @@ import { useMutation, useInfiniteQuery, useQueryClient } from '@tanstack/react-q
 import useUploadComplete from '@/hooks/use-upload-complete';
 import { deleteFile, FileInfo, getFileDownloadUrl, listFiles, renameFile, uploadFile } from '../../../api/file';
 import { useToastStore } from '../../../stores/toast';
-import { FileIcon, X, Check, Search, Filter, FileText, Upload, LayoutGrid, List } from 'lucide-react';
+import { FileIcon, X, Check, Filter, FileText, Upload, LayoutGrid, List } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useDocumentTitle from "@/hooks/use-document-title"
 import LoadError from "@/components/loaderror/LoadError"
 import { motion, AnimatePresence } from 'motion/react';
 import useCurrentWorkspaceId from '@/hooks/use-currentworkspace-id';
-import { Tooltip } from 'radix-ui';
+import SectionPage from '@/components/sectionpage/SectionPage';
+import HeaderAction from '@/components/sectionpage/HeaderAction';
 import FilesGridSkeleton from '@/components/skeletons/FilesGridSkeleton';
 import FilesListSkeleton from '@/components/skeletons/FilesListSkeleton';
 import ProgressiveImage from "@/components/image/ProgressiveImage"
@@ -59,7 +60,6 @@ const FilesPage = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
     const [extFilter, setExtFilter] = useState<string>('');
-    const [isSearchVisible, setIsSearchVisible] = useState(false);
     const [viewMode, setViewModeState] = useState<ViewMode>(loadViewMode);
     const [editingFileId, setEditingFileId] = useState<string | null>(null);
     const [editingFileName, setEditingFileName] = useState('');
@@ -281,7 +281,7 @@ const FilesPage = () => {
 
     const listColumns = "grid items-center gap-3 px-3 grid-cols-[minmax(0,1fr)_28px] sm:grid-cols-[minmax(0,1fr)_64px_88px_112px_28px]";
 
-    const viewToggleButton = (mode: ViewMode, className = 'p-2.5') => {
+    const viewToggleButton = (mode: ViewMode) => {
         const Icon = mode === 'grid' ? LayoutGrid : List;
         const label = t(mode === 'grid' ? 'files.grid_view' : 'files.list_view');
         return (
@@ -291,7 +291,7 @@ const FilesPage = () => {
                 aria-label={label}
                 aria-pressed={viewMode === mode}
                 title={label}
-                className={`${className} rounded-lg transition-colors ${viewMode === mode
+                className={`p-1.5 rounded-lg transition-colors ${viewMode === mode
                     ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-sm'
                     : 'hover:text-neutral-900 dark:hover:text-neutral-100'}`}
             >
@@ -301,248 +301,160 @@ const FilesPage = () => {
     };
 
     return (
-        <div className="h-full overflow-auto bg-neutral-50 dark:bg-neutral-950">
-            <div className="w-full px-4">
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    onChange={handleFileUpload}
-                    className="hidden"
-                    aria-label="file upload input"
-                />
-                <div className="py-2">
-                    {
-                        isSearchVisible ? <div className="block sm:hidden py-1">
-                            <div className="w-full flex items-center gap-2 py-2 rounded-lg bg-neutral-50 dark:bg-neutral-950 dark:text-neutral-100">
-                                <Search size={16} className="text-muted-foreground" />
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={e => setSearchQuery(e.target.value)}
-                                    className="bg-transparent flex-1 outline-none"
-                                    placeholder={t("placeholder.search")}
-                                />
-                                <button title="toggle search" onClick={() => setIsSearchVisible(false)}>
-                                    <X size={16} className="text-muted-foreground" />
-                                </button>
-                            </div>
-                        </div>
-                            :
-                            <div className="flex justify-between items-center">
-                                <div className="flex items-center gap-3 h-10">
-                                    <div className="flex gap-2 items-center max-w-[calc(100vw-165px)] overflow-x-auto whitespace-nowrap sm:text-xl font-semibold hide-scrollbar">
-                                        {t("menu.files")}
-                                    </div>
-                                </div>
-                                <div className="flex items-center text-muted-foreground">
-                                    <div className="hidden sm:block px-1.5">
-                                        <div className="flex items-center gap-2 py-2 px-3 rounded-lg bg-neutral-50 dark:bg-neutral-950 dark:text-neutral-100">
-                                            <Search size={16} className="text-muted-foreground" />
-                                            <input
-                                                type="text"
-                                                value={searchQuery}
-                                                onChange={e => setSearchQuery(e.target.value)}
-                                                className="flex-1 bg-transparent w-32 outline-none"
-                                                placeholder={t("placeholder.search")}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="hidden sm:block px-1.5">
-                                        <div className="flex items-center gap-2 py-2 px-3 rounded-lg bg-neutral-50 dark:bg-neutral-950 dark:text-neutral-100">
-                                            <Filter size={16} className="text-muted-foreground" />
-                                            <select
-                                                value={extFilter}
-                                                onChange={(e) => setExtFilter(e.target.value)}
-                                                aria-label='filter'
-                                                className="bg-transparent appearance-none"
-                                            >
-                                                <option value="">{t('files.all_types')}</option>
-                                                {getFileExtensions().map(ext => (
-                                                    <option key={ext} value={ext}>{ext}</option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div className="hidden sm:flex items-center gap-0.5 mx-1.5 p-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-900">
-                                        {viewToggleButton('grid', 'p-1.5')}
-                                        {viewToggleButton('list', 'p-1.5')}
-                                    </div>
-                                    <div className="hidden sm:block px-1.5">
-                                        <Tooltip.Root>
-                                            <Tooltip.Trigger asChild>
-                                                <button
-                                                    onClick={triggerFileInput}
-                                                    className="p-2.5 rounded-xl dark:border-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                    aria-label="upload file"
-                                                >
-                                                    <Upload size={18} />
-                                                </button>
-                                            </Tooltip.Trigger>
-                                            <Tooltip.Portal>
-                                                <Tooltip.Content
-                                                    className="z-tooltip select-none rounded-lg bg-gray-900 text-white dark:bg-gray-100 dark:text-black px-2 py-1 text-sm"
-                                                    side="bottom"
-                                                >
-                                                    <Tooltip.Arrow className="fill-gray-900 dark:fill-gray-100" />
-                                                    {t("actions.selectFileToUpload")}
-                                                </Tooltip.Content>
-                                            </Tooltip.Portal>
-                                        </Tooltip.Root>
-                                    </div>
-                                    <div className="sm:hidden flex items-center">
+        <SectionPage
+            title={t("menu.files")}
+            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: t("placeholder.search") }}
+            actions={
+                <>
+                    <div className="hidden sm:flex items-center gap-2 h-9 px-2 text-sm text-muted-foreground">
+                        <Filter size={16} className="shrink-0" />
+                        <select
+                            value={extFilter}
+                            onChange={(e) => setExtFilter(e.target.value)}
+                            aria-label={t('files.all_types')}
+                            className="bg-transparent appearance-none"
+                        >
+                            <option value="">{t('files.all_types')}</option>
+                            {getFileExtensions().map(ext => (
+                                <option key={ext} value={ext}>{ext}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-900 text-muted-foreground">
+                        {viewToggleButton('grid')}
+                        {viewToggleButton('list')}
+                    </div>
+                    <HeaderAction
+                        icon={viewMode === 'grid' ? List : LayoutGrid}
+                        label={t(viewMode === 'grid' ? 'files.list_view' : 'files.grid_view')}
+                        onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+                        className="sm:hidden"
+                    />
+                    <HeaderAction icon={Upload} label={t("actions.selectFileToUpload")} iconOnly onClick={triggerFileInput} />
+                </>
+            }
+        >
+            <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                onChange={handleFileUpload}
+                className="hidden"
+                aria-label="file upload input"
+            />
+            <div className="flex flex-col gap-2 sm:gap-5">
+                <div className="w-full">
+                    {viewMode === 'grid' ? (
+                        isLoading ? <FilesGridSkeleton /> :
+                            <div className="grid grid-cols-auto-fill-140 gap-4">
+                                {files.map((file) => (
+                                    <motion.div
+                                        key={file.id}
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        className="relative border border-neutral-200 dark:border-neutral-700 rounded-lg overflow-hidden hover:shadow-md transition-shadow bg-white dark:bg-neutral-800"
+                                    >
+                                        {/* Thumbnail/Icon Area; opens the preview when the file has one */}
                                         <button
-                                            onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-                                            aria-label={t(viewMode === 'grid' ? 'files.list_view' : 'files.grid_view')}
-                                            className="p-3"
+                                            type="button"
+                                            onClick={() => setPreviewFile(file)}
+                                            disabled={!canPreview(file)}
+                                            aria-label={t('files.preview')}
+                                            className="w-full aspect-square relative bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center overflow-hidden enabled:cursor-zoom-in"
                                         >
-                                            {viewMode === 'grid' ? <List size={20} /> : <LayoutGrid size={20} />}
+                                            {isImageFile(file.ext) ? (
+                                                <ProgressiveImage
+                                                    cover
+                                                    variantWidth={320}
+                                                    src={getFileDownloadUrl(currentWorkspaceId!, file.name)}
+                                                    alt={file.original_name}
+                                                    className="w-full h-full"
+                                                />
+                                            ) : isTextFile(file.ext) ? (
+                                                <FileText className="h-16 w-16 text-green-500" />
+                                            ) : (
+                                                <FileIcon className="h-16 w-16 text-muted-foreground" />
+                                            )}
                                         </button>
-                                        <button
-                                            onClick={triggerFileInput}
-                                            className="p-3 disabled:opacity-50 disabled:cursor-not-allowed"
-                                            aria-label="upload file"
-                                        >
-                                            <Upload size={20} />
-                                        </button>
-                                        {
-                                            !isSearchVisible && <Tooltip.Root>
-                                                <Tooltip.Trigger asChild>
-                                                    <button aria-label="toggle the search" className="p-3" onClick={() => setIsSearchVisible(!isSearchVisible)}>
-                                                        <Search size={20} />
-                                                    </button>
-                                                </Tooltip.Trigger>
-                                                <Tooltip.Portal>
-                                                    <Tooltip.Content
-                                                        className="z-tooltip select-none rounded-lg bg-gray-900 text-white dark:bg-gray-100 dark:text-black px-2 py-1 text-sm"
-                                                        side="bottom"
-                                                    >
-                                                        <Tooltip.Arrow className="fill-gray-900 dark:fill-gray-100" />
-                                                        {t("actions.filter")}
-                                                    </Tooltip.Content>
-                                                </Tooltip.Portal>
-                                            </Tooltip.Root>
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-                    }
-                </div>
 
-                <div className="flex flex-col gap-2 sm:gap-5">
-                    <div className="w-full">
-                        {viewMode === 'grid' ? (
-                            isLoading ? <FilesGridSkeleton /> :
-                                <div className="grid grid-cols-auto-fill-140 gap-4">
+                                        {/* File Info */}
+                                        <div className="p-2.5">
+                                            {editingFileId === file.id ? renderRenameInput(file) : (
+                                                <div className="flex items-start gap-1">
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="font-medium text-sm text-neutral-900 dark:text-neutral-100 truncate" title={file.original_name}>
+                                                            {file.original_name}
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground truncate">
+                                                            {formatFileSize(file.size)} · {extLabel(file.ext)}
+                                                        </div>
+                                                    </div>
+                                                    {renderActions(file, '-mr-1 shrink-0')}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </motion.div>
+                                ))}
+                            </div>
+                    ) : (
+                        <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 overflow-hidden">
+                            <div className={`${listColumns} py-2 text-xs font-medium text-muted-foreground border-b border-neutral-200 dark:border-neutral-700`}>
+                                <span>{t('files.col_name')}</span>
+                                <span className="hidden sm:block">{t('files.col_type')}</span>
+                                <span className="hidden sm:block text-right">{t('files.col_size')}</span>
+                                <span className="hidden sm:block">{t('files.col_updated')}</span>
+                                <span />
+                            </div>
+                            {isLoading ? <FilesListSkeleton /> :
+                                <div className="divide-y divide-neutral-200 dark:divide-neutral-700">
                                     {files.map((file) => (
                                         <motion.div
                                             key={file.id}
-                                            initial={{ opacity: 0, y: 20 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className="relative border border-neutral-200 dark:border-neutral-700 rounded-lg overflow-hidden hover:shadow-md transition-shadow bg-white dark:bg-neutral-800"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            className={`${listColumns} py-2 hover:bg-neutral-50 dark:hover:bg-neutral-700/40`}
                                         >
-                                            {/* Thumbnail/Icon Area; opens the preview when the file has one */}
-                                            <button
-                                                type="button"
-                                                onClick={() => setPreviewFile(file)}
-                                                disabled={!canPreview(file)}
-                                                aria-label={t('files.preview')}
-                                                className="w-full aspect-square relative bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center overflow-hidden enabled:cursor-zoom-in"
-                                            >
-                                                {isImageFile(file.ext) ? (
-                                                    <ProgressiveImage
-                                                        cover
-                                                        variantWidth={320}
-                                                        src={getFileDownloadUrl(currentWorkspaceId!, file.name)}
-                                                        alt={file.original_name}
-                                                        className="w-full h-full"
-                                                    />
-                                                ) : isTextFile(file.ext) ? (
-                                                    <FileText className="h-16 w-16 text-green-500" />
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                {renderListThumb(file)}
+                                                {editingFileId === file.id ? (
+                                                    <div className="flex-1 min-w-0">{renderRenameInput(file)}</div>
                                                 ) : (
-                                                    <FileIcon className="h-16 w-16 text-muted-foreground" />
-                                                )}
-                                            </button>
-
-                                            {/* File Info */}
-                                            <div className="p-2.5">
-                                                {editingFileId === file.id ? renderRenameInput(file) : (
-                                                    <div className="flex items-start gap-1">
-                                                        <div className="min-w-0 flex-1">
-                                                            <div className="font-medium text-sm text-neutral-900 dark:text-neutral-100 truncate" title={file.original_name}>
-                                                                {file.original_name}
-                                                            </div>
-                                                            <div className="text-xs text-muted-foreground truncate">
-                                                                {formatFileSize(file.size)} · {extLabel(file.ext)}
-                                                            </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setPreviewFile(file)}
+                                                            disabled={!canPreview(file)}
+                                                            title={file.original_name}
+                                                            className="block max-w-full truncate text-left text-sm text-neutral-900 dark:text-neutral-100 enabled:hover:underline disabled:cursor-default"
+                                                        >
+                                                            {file.original_name}
+                                                        </button>
+                                                        <div className="sm:hidden text-xs text-muted-foreground truncate">
+                                                            {formatFileSize(file.size)} · {new Date(file.updated_at).toLocaleDateString()}
                                                         </div>
-                                                        {renderActions(file, '-mr-1 shrink-0')}
                                                     </div>
                                                 )}
                                             </div>
+                                            <span className="hidden sm:block text-xs text-muted-foreground">{extLabel(file.ext)}</span>
+                                            <span className="hidden sm:block text-xs text-muted-foreground text-right tabular-nums">{formatFileSize(file.size)}</span>
+                                            <span className="hidden sm:block text-xs text-muted-foreground tabular-nums">{new Date(file.updated_at).toLocaleDateString()}</span>
+                                            {renderActions(file)}
                                         </motion.div>
                                     ))}
                                 </div>
-                        ) : (
-                            <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 overflow-hidden">
-                                <div className={`${listColumns} py-2 text-xs font-medium text-muted-foreground border-b border-neutral-200 dark:border-neutral-700`}>
-                                    <span>{t('files.col_name')}</span>
-                                    <span className="hidden sm:block">{t('files.col_type')}</span>
-                                    <span className="hidden sm:block text-right">{t('files.col_size')}</span>
-                                    <span className="hidden sm:block">{t('files.col_updated')}</span>
-                                    <span />
-                                </div>
-                                {isLoading ? <FilesListSkeleton /> :
-                                    <div className="divide-y divide-neutral-200 dark:divide-neutral-700">
-                                        {files.map((file) => (
-                                            <motion.div
-                                                key={file.id}
-                                                initial={{ opacity: 0 }}
-                                                animate={{ opacity: 1 }}
-                                                className={`${listColumns} py-2 hover:bg-neutral-50 dark:hover:bg-neutral-700/40`}
-                                            >
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    {renderListThumb(file)}
-                                                    {editingFileId === file.id ? (
-                                                        <div className="flex-1 min-w-0">{renderRenameInput(file)}</div>
-                                                    ) : (
-                                                        <div className="min-w-0 flex-1">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setPreviewFile(file)}
-                                                                disabled={!canPreview(file)}
-                                                                title={file.original_name}
-                                                                className="block max-w-full truncate text-left text-sm text-neutral-900 dark:text-neutral-100 enabled:hover:underline disabled:cursor-default"
-                                                            >
-                                                                {file.original_name}
-                                                            </button>
-                                                            <div className="sm:hidden text-xs text-muted-foreground truncate">
-                                                                {formatFileSize(file.size)} · {new Date(file.updated_at).toLocaleDateString()}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <span className="hidden sm:block text-xs text-muted-foreground">{extLabel(file.ext)}</span>
-                                                <span className="hidden sm:block text-xs text-muted-foreground text-right tabular-nums">{formatFileSize(file.size)}</span>
-                                                <span className="hidden sm:block text-xs text-muted-foreground tabular-nums">{new Date(file.updated_at).toLocaleDateString()}</span>
-                                                {renderActions(file)}
-                                            </motion.div>
-                                        ))}
-                                    </div>
-                                }
-                            </div>
-                        )}
+                            }
+                        </div>
+                    )}
 
-                        <div ref={loadMoreRef} className="h-8"></div>
-                        {isFetchingNextPage && (viewMode === 'grid' ? <FilesGridSkeleton count={4} /> : <FilesListSkeleton count={4} />)}
-                        {!isLoading && !hasNextPage && files.length > 0 && (
-                            <div className="text-center py-4 text-muted-foreground">{t("messages.noMore")}</div>
-                        )}
-                        {isError && !data && <LoadError onRetry={() => refetch()} />}
-                        {!isLoading && !isError && files.length === 0 && (
-                            <div className="text-center py-8 text-muted-foreground">{t('files.no_files')}</div>
-                        )}
-                    </div>
+                    <div ref={loadMoreRef} className="h-8"></div>
+                    {isFetchingNextPage && (viewMode === 'grid' ? <FilesGridSkeleton count={4} /> : <FilesListSkeleton count={4} />)}
+                    {!isLoading && !hasNextPage && files.length > 0 && (
+                        <div className="text-center py-4 text-muted-foreground">{t("messages.noMore")}</div>
+                    )}
+                    {isError && !data && <LoadError onRetry={() => refetch()} />}
+                    {!isLoading && !isError && files.length === 0 && (
+                        <div className="text-center py-8 text-muted-foreground">{t('files.no_files')}</div>
+                    )}
                 </div>
             </div>
 
@@ -613,7 +525,7 @@ const FilesPage = () => {
                     />
                 )}
             </AnimatePresence>
-        </div>
+        </SectionPage>
     );
 };
 

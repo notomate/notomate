@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import useDocumentTitle from "@/hooks/use-document-title"
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom"
-import { ChevronDown, Hash, Plus } from "lucide-react"
+import { Hash, Plus } from "lucide-react"
 import { ChannelData, createChannel, deleteChannel, getChannels, updateChannel } from "@/api/channel"
 import { getWorkspaceMembers } from "@/api/workspace"
 import { useCurrentUserStore } from "@/stores/current-user"
@@ -14,6 +14,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { useIsLg } from "@/hooks/use-media-query"
 import ChannelView from "./ChannelView"
+import MessagingLayout from "./MessagingLayout"
 
 const MessagingPage: FC = () => {
   const { t } = useTranslation()
@@ -141,53 +142,36 @@ const MessagingPage: FC = () => {
   )
 
   return (
-    <div className="flex h-full min-h-0">
-      <div className="hidden lg:flex w-56 shrink-0 border-x dark:border-neutral-700 flex-col overflow-hidden">
-        {channelListContent}
-      </div>
-
-      <div className="flex-1 flex flex-col min-w-0">
-        {activeChannel ? (
-          <ChannelView
-            workspaceId={currentWorkspaceId}
-            channel={activeChannel}
-            members={members}
-            canManageChannel={isOwnerOrAdmin}
-            onRenameChannel={() => setDialogMode("rename")}
-            onDeleteChannel={handleDeleteChannel}
-            onOpenChannelList={() => setIsChannelSheetOpen(true)}
-          />
-        ) : (
-          <>
-            {/* Single column: the same header as a channel, so the channel list (and New channel) stays reachable. */}
-            <div className="lg:hidden shrink-0 flex items-center gap-2 px-4 py-3 border-b dark:border-neutral-700">
-              <button
-                aria-label={t("messaging.channels") as string}
-                className="flex items-center gap-1.5 min-w-0"
-                onClick={() => setIsChannelSheetOpen(true)}
-              >
-                <Hash size={16} className="text-muted-foreground shrink-0" />
-                <span className="font-medium text-base text-gray-800 dark:text-gray-100 truncate">{t("messaging.channels")}</span>
-                <ChevronDown size={14} className="text-muted-foreground shrink-0" />
-              </button>
+    <>
+      {activeChannel ? (
+        <ChannelView
+          workspaceId={currentWorkspaceId}
+          channel={activeChannel}
+          members={members}
+          canManageChannel={isOwnerOrAdmin}
+          onRenameChannel={() => setDialogMode("rename")}
+          onDeleteChannel={handleDeleteChannel}
+          onOpenChannelList={() => setIsChannelSheetOpen(true)}
+          channelList={channelListContent}
+        />
+      ) : (
+        <MessagingLayout channelList={channelListContent} onOpenChannelList={() => setIsChannelSheetOpen(true)}>
+          {!isLoadingChannels && (
+            <div className="flex-1 flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground text-center px-4">
+              <span>{channels.length === 0 ? t("messaging.noChannels") : t("messaging.selectChannel")}</span>
+              {channels.length === 0 && (
+                <button
+                  className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 border dark:border-neutral-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  onClick={() => setDialogMode("create")}
+                >
+                  <Plus size={14} />
+                  {t("messaging.newChannel")}
+                </button>
+              )}
             </div>
-            {!isLoadingChannels && (
-              <div className="flex-1 flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground text-center px-4">
-                <span>{channels.length === 0 ? t("messaging.noChannels") : t("messaging.selectChannel")}</span>
-                {channels.length === 0 && (
-                  <button
-                    className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 border dark:border-neutral-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                    onClick={() => setDialogMode("create")}
-                  >
-                    <Plus size={14} />
-                    {t("messaging.newChannel")}
-                  </button>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </div>
+          )}
+        </MessagingLayout>
+      )}
 
       {/* Mobile channel list bottom sheet */}
       <BottomSheet
@@ -232,7 +216,7 @@ const MessagingPage: FC = () => {
           </div>
         </div>
       </Modal>
-    </div>
+    </>
   )
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router-dom"
+import { useParams } from "react-router-dom"
 import { useQuery, useMutation } from "@tanstack/react-query"
 import { CircleSlash } from "lucide-react"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
@@ -9,7 +9,7 @@ import { cancelWorkflowRun } from "@/api/runner"
 import { getWorkspaceMembers } from "@/api/workspace"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { toast } from "@/stores/toast"
-import OneColumn from "@/components/onecolumn/OneColumn"
+import SectionPage from "@/components/sectionpage/SectionPage"
 import StatusBadge from "./StatusBadge"
 
 const JobLogs = ({ workspaceId, runId, job }: { workspaceId: string; runId: string; job: WorkflowJobData }) => {
@@ -67,6 +67,7 @@ const JobLogs = ({ workspaceId, runId, job }: { workspaceId: string; runId: stri
 
 const RunDetailPage = () => {
     const currentWorkspaceId = useCurrentWorkspaceId()
+    const workflowsPath = `/workspaces/${currentWorkspaceId}/workflows`
     const { workflowId, runId } = useParams()
     const { t } = useTranslation()
     const [selectedJobId, setSelectedJobId] = useState<string | null>(null)
@@ -110,63 +111,50 @@ const RunDetailPage = () => {
     const jobs = run?.jobs ?? []
     const selectedJob = jobs.find(j => j.id === selectedJobId) ?? jobs[0]
 
-    return <OneColumn>
-        <div className="w-full px-4 xl:px-4">
-            <div className="flex flex-col min-h-screen">
-                <div className="py-2.5 flex items-center gap-3 sm:text-xl font-semibold h-14 min-w-0">
-                    <Link to="../../.." relative="path" className="hover:underline shrink-0">
-                        {t("pages.workflows.title")}
-                    </Link>
-                    <span className="opacity-40 shrink-0">/</span>
-                    <Link to="../.." relative="path" className="hover:underline truncate">
-                        {workflow?.name}
-                    </Link>
-                    <span className="opacity-40 shrink-0">/</span>
-                    <span className="shrink-0">#{run?.run_number}</span>
-                </div>
+    return <SectionPage
+        title={run ? `#${run.run_number}` : ""}
+        parents={[{ label: t("pages.workflows.title"), to: workflowsPath }, { label: workflow?.name, to: `${workflowsPath}/${workflowId}` }]}
+    >
+        <div className="bg-white dark:bg-neutral-800 rounded shadow-sm w-full max-w-4xl p-5 flex flex-col gap-4">
+            <div className="flex items-center gap-4 flex-wrap">
+                {run && <StatusBadge status={run.status} />}
+                <span className="text-sm text-muted-foreground">
+                    {run?.event} · {run && new Date(run.created_at).toLocaleString()}
+                </span>
+                {isOwnerOrAdmin && run && (run.status === 'queued' || run.status === 'running') && (
+                    <button
+                        onClick={() => cancelMutation.mutate()}
+                        disabled={cancelMutation.isPending}
+                        className="ml-auto px-3 py-1.5 flex gap-2 items-center text-sm text-red-500 dark:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
+                    >
+                        <CircleSlash size={15} />
+                        {t("actions.cancel")}
+                    </button>
+                )}
+            </div>
 
-                <div className="bg-white dark:bg-neutral-800 rounded shadow-sm w-full max-w-4xl p-5 flex flex-col gap-4">
-                    <div className="flex items-center gap-4 flex-wrap">
-                        {run && <StatusBadge status={run.status} />}
-                        <span className="text-sm text-muted-foreground">
-                            {run?.event} · {run && new Date(run.created_at).toLocaleString()}
-                        </span>
-                        {isOwnerOrAdmin && run && (run.status === 'queued' || run.status === 'running') && (
-                            <button
-                                onClick={() => cancelMutation.mutate()}
-                                disabled={cancelMutation.isPending}
-                                className="ml-auto px-3 py-1.5 flex gap-2 items-center text-sm text-red-500 dark:text-red-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded disabled:opacity-50"
-                            >
-                                <CircleSlash size={15} />
-                                {t("actions.cancel")}
-                            </button>
-                        )}
-                    </div>
-
-                    <div className="flex flex-col gap-3">
-                        <div className="text-sm font-semibold">{t("pages.workflows.jobs")}</div>
-                        <div className="flex gap-2 flex-wrap">
-                            {jobs.map(job => (
-                                <button
-                                    key={job.id}
-                                    onClick={() => setSelectedJobId(job.id)}
-                                    className={`px-3 py-1.5 rounded text-sm flex items-center gap-2 border ${selectedJob?.id === job.id
-                                        ? "border-blue-500 bg-blue-50 dark:bg-blue-950"
-                                        : "border-neutral-200 dark:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800"}`}
-                                >
-                                    {job.name}
-                                    <StatusBadge status={job.status} />
-                                </button>
-                            ))}
-                        </div>
-                        {selectedJob && run && (
-                            <JobLogs workspaceId={currentWorkspaceId} runId={run.id} job={selectedJob} />
-                        )}
-                    </div>
+            <div className="flex flex-col gap-3">
+                <div className="text-sm font-semibold">{t("pages.workflows.jobs")}</div>
+                <div className="flex gap-2 flex-wrap">
+                    {jobs.map(job => (
+                        <button
+                            key={job.id}
+                            onClick={() => setSelectedJobId(job.id)}
+                            className={`px-3 py-1.5 rounded text-sm flex items-center gap-2 border ${selectedJob?.id === job.id
+                                ? "border-blue-500 bg-blue-50 dark:bg-blue-950"
+                                : "border-neutral-200 dark:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800"}`}
+                        >
+                            {job.name}
+                            <StatusBadge status={job.status} />
+                        </button>
+                    ))}
                 </div>
+                {selectedJob && run && (
+                    <JobLogs workspaceId={currentWorkspaceId} runId={run.id} job={selectedJob} />
+                )}
             </div>
         </div>
-    </OneColumn>
+    </SectionPage>
 }
 
 export default RunDetailPage

@@ -1,11 +1,10 @@
-import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import useCurrentWorkspaceId from "@/hooks/use-currentworkspace-id"
 import { getWorkspaceMembers } from "@/api/workspace"
 import { useCurrentUserStore } from "@/stores/current-user"
 import Loader from "@/components/loader/Loader"
-import OneColumn from "@/components/onecolumn/OneColumn"
+import SectionPage from "@/components/sectionpage/SectionPage"
 import WorkflowVarsSecretsSection from "./WorkflowVarsSecretsSection"
 import WorkflowFilesSection from "./WorkflowFilesSection"
 import ConnectedRunnersSection from "./ConnectedRunnersSection"
@@ -17,6 +16,7 @@ import GitHubTokenSection from "./GitHubTokenSection"
 // authoring rather than the workspace as a whole.
 const WorkflowSettingsPage = () => {
     const currentWorkspaceId = useCurrentWorkspaceId()
+    const workflowsPath = `/workspaces/${currentWorkspaceId}/workflows`
     const { t } = useTranslation()
     const { user: currentUser } = useCurrentUserStore()
 
@@ -33,16 +33,8 @@ const WorkflowSettingsPage = () => {
     const isInstanceOwnerOrAdmin = currentUser?.role === 'owner' || currentUser?.role === 'admin'
 
     return (
-        <OneColumn>
-            <div className="w-full max-w-3xl p-4 lg:p-6 flex flex-col gap-4">
-                <h1 className="flex gap-3 items-center min-w-0 text-lg lg:text-xl font-semibold">
-                    <Link to=".." relative="path" className="hover:underline shrink-0">
-                        {t("pages.workflows.title")}
-                    </Link>
-                    <span className="opacity-40 shrink-0">/</span>
-                    <span className="truncate">{t("pages.workflows.settingsTitle")}</span>
-                </h1>
-
+        <SectionPage title={t("pages.workflows.settingsTitle")} parents={[{ label: t("pages.workflows.title"), to: workflowsPath }]}>
+            <div className="max-w-3xl flex flex-col gap-4">
                 {isPending ? (
                     <Loader />
                 ) : isOwnerOrAdmin || isInstanceOwnerOrAdmin ? (
@@ -60,7 +52,7 @@ const WorkflowSettingsPage = () => {
                     <p className="text-sm text-muted-foreground">{t("pages.workflows.settingsNoAccess")}</p>
                 )}
             </div>
-        </OneColumn>
+        </SectionPage>
     )
 }
 

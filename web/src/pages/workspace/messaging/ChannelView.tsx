@@ -1,7 +1,7 @@
-import { FC, useEffect, useRef, useState } from "react"
+import { FC, ReactNode, useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { Hash, Send, Pencil, Trash2, Ellipsis, ChevronDown, type LucideIcon } from "lucide-react"
+import { Send, Pencil, Trash2, Ellipsis, type LucideIcon } from "lucide-react"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import { ChannelData } from "@/api/channel"
 import { MessageData, deleteMessage, getMessages, updateMessage } from "@/api/message"
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 import { menuIconClass, menuItemClass, menuListClass, menuSurfaceClass } from "@/components/ui/menu"
 import { useIsLg } from "@/hooks/use-media-query"
+import MessagingLayout from "./MessagingLayout"
 
 interface ChannelViewProps {
   workspaceId: string
@@ -24,7 +25,9 @@ interface ChannelViewProps {
   canManageChannel: boolean
   onRenameChannel: () => void
   onDeleteChannel: () => void
-  onOpenChannelList?: () => void
+  onOpenChannelList: () => void
+  /** The channel list column. */
+  channelList: ReactNode
 }
 
 function formatRelativeTime(t: (key: string, opts?: any) => string, dateString?: string) {
@@ -99,7 +102,7 @@ const ActionsMenu: FC<{ items: ActionItem[], small?: boolean }> = ({ items, smal
   )
 }
 
-const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canManageChannel, onRenameChannel, onDeleteChannel, onOpenChannelList }) => {
+const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canManageChannel, onRenameChannel, onDeleteChannel, onOpenChannelList, channelList }) => {
   const { t } = useTranslation()
   const { user } = useCurrentUserStore()
   const { addToast } = useToastStore()
@@ -208,30 +211,13 @@ const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canM
   }
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 h-full">
-      <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b dark:border-neutral-700">
-        <div className="flex items-center gap-1.5 min-w-0">
-          {onOpenChannelList ? (
-            <button
-              aria-label={t("messaging.channels") as string}
-              className="flex items-center gap-1.5 min-w-0 lg:pointer-events-none"
-              onClick={onOpenChannelList}
-            >
-              <Hash size={16} className="text-muted-foreground shrink-0" />
-              <span className="font-medium text-base text-gray-800 dark:text-gray-100 truncate">{channel.name}</span>
-              <ChevronDown size={14} className="text-muted-foreground shrink-0 lg:hidden" />
-            </button>
-          ) : (
-            <>
-              <Hash size={16} className="text-muted-foreground shrink-0" />
-              <span className="font-medium text-base text-gray-800 dark:text-gray-100 truncate">{channel.name}</span>
-            </>
-          )}
-          {channel.description && (
-            <span className="text-sm text-muted-foreground truncate hidden sm:inline">— {channel.description}</span>
-          )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
+    <MessagingLayout
+      channelList={channelList}
+      channelName={channel.name}
+      description={channel.description}
+      onOpenChannelList={onOpenChannelList}
+      actions={
+        <>
           {onlineMembers.length > 0 && (
             <div className="flex items-center -space-x-2" title={onlineMembers.map(m => m.user_name).join(", ")}>
               {onlineMembers.slice(0, 5).map(member => (
@@ -259,8 +245,9 @@ const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canM
               { icon: Trash2, label: t("messaging.deleteChannel"), onSelect: onDeleteChannel, danger: true },
             ]} />
           )}
-        </div>
-      </div>
+        </>
+      }
+    >
 
       <div className="flex-1 overflow-y-auto px-4 py-3 bg-gray-100 dark:bg-neutral-950">
         {messages.length === 0 && (
@@ -360,7 +347,7 @@ const ChannelView: FC<ChannelViewProps> = ({ workspaceId, channel, members, canM
           </button>
         </div>
       </div>
-    </div>
+    </MessagingLayout>
   )
 }
 

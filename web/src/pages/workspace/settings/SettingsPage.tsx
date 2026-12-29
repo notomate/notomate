@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { deleteWorkspace, getWorkspaceMembers, updateWorkspace, workspaceExportUrl } from "@/api/workspace"
-import OneColumn from "@/components/onecolumn/OneColumn"
+import SectionPage from "@/components/sectionpage/SectionPage"
 import SettingsCard from "@/components/settings/SettingsCard"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -84,10 +84,8 @@ const Settings = () => {
     }
 
     return (
-        <OneColumn>
-            <div className="w-full max-w-3xl p-4 lg:p-6 flex flex-col gap-4">
-                <h1 className="text-lg lg:text-xl font-semibold">{t("menu.workspaceSettings")}</h1>
-
+        <SectionPage title={t("menu.workspaceSettings")}>
+            <div className="max-w-3xl flex flex-col gap-4">
                 {isOwner && workspace && (
                     <WorkspaceNameSection key={workspaceId} workspaceId={workspaceId} currentName={workspace.name} />
                 )}
@@ -132,7 +130,7 @@ const Settings = () => {
                     />
                 )}
             </div>
-        </OneColumn>
+        </SectionPage>
     )
 }
 
