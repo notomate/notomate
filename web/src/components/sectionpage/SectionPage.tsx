@@ -1,7 +1,7 @@
 import { Fragment, ReactNode, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
-import { ArrowLeft, Search, X } from "lucide-react"
+import { Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import HeaderAction from "./HeaderAction"
 
@@ -26,7 +26,6 @@ interface SectionPageProps {
 const SectionPage = ({ title, parents = [], search, actions, className, children }: SectionPageProps) => {
     const { t } = useTranslation()
     const [searchOpen, setSearchOpen] = useState(false)
-    const backTo = parents[parents.length - 1]?.to
 
     const searchBox = (inputClassName: string, autoFocus = false) => search && (
         <>
@@ -60,24 +59,16 @@ const SectionPage = ({ title, parents = [], search, actions, className, children
                         </button>
                     </div>
                 )}
-                <div className={cn("flex flex-1 items-center gap-2 min-w-0", searchOpen && "max-sm:hidden")}>
-                    {/* Phones have no room for the whole path: an arrow takes the first page's place. */}
-                    {backTo && (
-                        <Link to={backTo} aria-label={t("actions.back")} className="sm:hidden shrink-0 p-2 -ms-2 rounded-md text-icon hover:bg-icon-hover">
-                            <ArrowLeft size={18} className="rtl:rotate-180" />
-                        </Link>
-                    )}
-                    <div className="flex flex-1 items-center gap-2 min-w-0 text-lg lg:text-xl font-semibold text-heading">
-                        {parents.map(({ label, to }, i) => (
-                            <Fragment key={i}>
-                                {to
-                                    ? <Link to={to} className={cn("hover:underline", i === 0 ? "shrink-0 max-sm:hidden" : "min-w-0 truncate")}>{label}</Link>
-                                    : <span className="shrink-0">{label}</span>}
-                                <span aria-hidden className={cn("shrink-0 font-normal opacity-40", to && i === 0 && "max-sm:hidden")}>/</span>
-                            </Fragment>
-                        ))}
-                        <h1 className={cn("text-lg lg:text-xl font-semibold truncate", parents.length > 1 ? "shrink-0" : "min-w-0")}>{title}</h1>
-                    </div>
+                <div className={cn("flex flex-1 items-center gap-1.5 sm:gap-2 min-w-0 overflow-hidden text-lg lg:text-xl font-semibold text-heading", searchOpen && "max-sm:hidden")}>
+                    {parents.map(({ label, to }, i) => (
+                        <Fragment key={i}>
+                            {to
+                                ? <Link to={to} className={cn("hover:underline", i === 0 ? "shrink-0" : "min-w-0 truncate")}>{label}</Link>
+                                : <span className="shrink-0">{label}</span>}
+                            <span aria-hidden className="shrink-0 font-normal opacity-40">/</span>
+                        </Fragment>
+                    ))}
+                    <h1 className={cn("text-lg lg:text-xl font-semibold truncate", parents.length > 1 ? "shrink-0" : "min-w-0")}>{title}</h1>
                 </div>
                 {(search || actions) && (
                     <div className={cn("flex shrink-0 items-center gap-1", searchOpen && "max-sm:hidden")}>

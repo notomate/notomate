@@ -190,7 +190,7 @@ const WorkflowEditForm = () => {
                 )}
                 <Button onClick={save} disabled={!canSave} className="h-9 px-3 rounded-lg">
                     {saveMutation.isPending ? <Loader size={16} className="animate-spin" /> : <Save size={16} />}
-                    {t("actions.save")}
+                    <span className="max-sm:sr-only">{t("actions.save")}</span>
                 </Button>
             </>
         }
