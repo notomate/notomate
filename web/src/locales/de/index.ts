@@ -415,6 +415,8 @@ export default {
       title: "Einstellungen",
       deleteBlankNotes: "Leere Notizen beim Verlassen löschen",
       deleteBlankNotesDescription: "Eine private Notiz ohne Titel und Inhalt wird gelöscht, wenn du sie verlässt. Geteilte, angeheftete, untergeordnete und kommentierte Notizen bleiben erhalten.",
+      autoLoadEmbeds: "Einbettungen automatisch laden",
+      autoLoadEmbedsDescription: "Beiträge von Threads, Instagram und TikTok in Notizen werden sofort geladen. Wenn deaktiviert, werden sie erst beim Anklicken geladen.",
       keyScope: "Zugriff",
       scopeMcpRead: "MCP nur lesen",
       scopeMcpWrite: "MCP lesen und schreiben",

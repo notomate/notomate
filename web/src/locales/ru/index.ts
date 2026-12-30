@@ -409,6 +409,8 @@ export default {
       title: "Настройки",
       deleteBlankNotes: "Удалять пустые заметки при выходе",
       deleteBlankNotesDescription: "Личная заметка без заголовка и содержимого удаляется, когда вы её покидаете. Общие, закреплённые, вложенные и прокомментированные заметки сохраняются.",
+      autoLoadEmbeds: "Загружать встроенные публикации автоматически",
+      autoLoadEmbedsDescription: "Публикации Threads, Instagram и TikTok в заметках загружаются сразу. Если отключено, они загружаются по нажатию.",
       keyScope: "Доступ",
       scopeMcpRead: "MCP только чтение",
       scopeMcpWrite: "MCP чтение и запись",

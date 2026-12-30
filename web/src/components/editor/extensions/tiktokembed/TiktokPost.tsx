@@ -1,18 +1,18 @@
 import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { TiktokIcon } from "@/components/noteeditor/icons"
-import ClickToLoad from "../shared/ClickToLoad"
+import EmbedGate from "../shared/EmbedGate"
 import { extractTiktokVideoId } from "./tiktokUrl"
 
-/** A TikTok video, loaded on click. */
+/** A TikTok video. */
 const TiktokPost: React.FC<{ url: string }> = ({ url }) => {
   const { t } = useTranslation()
   const videoId = extractTiktokVideoId(url)
   if (!videoId) return null
   return (
-    <ClickToLoad site={t('editor.TiktokEmbed')} icon={<TiktokIcon />} url={url}>
+    <EmbedGate site={t('editor.TiktokEmbed')} icon={<TiktokIcon />} url={url}>
       <TiktokPlayer url={url} videoId={videoId} />
-    </ClickToLoad>
+    </EmbedGate>
   )
 }
 

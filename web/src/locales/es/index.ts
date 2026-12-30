@@ -415,6 +415,8 @@ export default {
       title: "Preferencias",
       deleteBlankNotes: "Eliminar las notas vacías al salir",
       deleteBlankNotesDescription: "Una nota privada sin título ni contenido se elimina al salir de ella. Las notas compartidas, fijadas, anidadas o con comentarios se conservan.",
+      autoLoadEmbeds: "Cargar contenido incrustado automáticamente",
+      autoLoadEmbedsDescription: "Las publicaciones de Threads, Instagram y TikTok en las notas se cargan de inmediato. Si se desactiva, se cargan al hacer clic.",
       keyScope: "Acceso",
       scopeMcpRead: "MCP solo lectura",
       scopeMcpWrite: "MCP lectura y escritura",

@@ -1,5 +1,6 @@
 import { ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useCurrentUserStore } from "@/stores/current-user"
 
 interface Props {
   /** The site's name, as shown on the button. */
@@ -9,8 +10,11 @@ interface Props {
   children: ReactNode
 }
 
-/** Holds back an embedded post, and with it every request to its site, until the reader asks for it. */
-const ClickToLoad: React.FC<Props> = (props) => (
+/**
+ * Shows an embedded post at once, or, for readers who turned off loading embeds
+ * automatically, only when they ask for it: until then nothing is requested from its site.
+ */
+const EmbedGate: React.FC<Props> = (props) => (
   // Keyed so another post has to be asked for again.
   <Gate key={props.url} {...props} />
 )
@@ -18,7 +22,8 @@ const ClickToLoad: React.FC<Props> = (props) => (
 const Gate: React.FC<Props> = ({ site, icon, url, children }) => {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  if (open) return <>{children}</>
+  const autoLoad = useCurrentUserStore(s => s.user?.preferences?.autoLoadEmbeds !== false)
+  if (autoLoad || open) return <>{children}</>
   return (
     <button
       type="button"
@@ -39,4 +44,4 @@ const Gate: React.FC<Props> = ({ site, icon, url, children }) => {
   )
 }
 
-export default ClickToLoad
+export default EmbedGate

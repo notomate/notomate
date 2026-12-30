@@ -26,11 +26,14 @@ const PRESET_COLORS = [
 // Dragging in the color picker changes the color many times a second.
 const SAVE_DELAY_MS = 400
 
+// Preferences that are on until switched off.
+const SWITCHES = ['deleteBlankNotes', 'autoLoadEmbeds'] as const
+type Switch = typeof SWITCHES[number]
+
 const PreferencesSection = ({ user }: { user: User }) => {
     const { t, i18n } = useTranslation()
     const { theme, setTheme, primaryColor, setPrimaryColor } = useTheme()!
     const savePreferences = useCurrentUserStore((s) => s.savePreferences)
-    const deleteBlankNotes = user.preferences?.deleteBlankNotes !== false
     const pendingRef = useRef<{ timer: number; save: () => void } | null>(null)
 
     // What is on screen, for a delayed save: the sidebar can change these too.
@@ -72,11 +75,12 @@ const PreferencesSection = ({ user }: { user: User }) => {
         scheduleSave()
     }
 
-    const toggleDeleteBlankNotes = () => {
-        savePreferences({ deleteBlankNotes: !deleteBlankNotes }).catch(() => {
+    const toggle = (key: Switch) => {
+        const on = user.preferences?.[key] !== false
+        savePreferences({ [key]: !on }).catch(() => {
             // The switch must show what the server will do.
             useCurrentUserStore.setState((s) => s.user
-                ? { user: { ...s.user, preferences: { ...s.user.preferences, deleteBlankNotes } } }
+                ? { user: { ...s.user, preferences: { ...s.user.preferences, [key]: on } } }
                 : s)
             toast.error(t("messages.settingsUpdateFailed"))
         })
@@ -164,25 +168,31 @@ const PreferencesSection = ({ user }: { user: User }) => {
                     </SettingsRow>
                 </div>
             </SettingsCard>
-            <SettingsCard
-                title={t("pages.preferences.deleteBlankNotes")}
-                description={t("pages.preferences.deleteBlankNotesDescription")}
-                action={
-                    <button
-                        type="button"
-                        role="switch"
-                        aria-checked={deleteBlankNotes}
-                        aria-label={t("pages.preferences.deleteBlankNotes")}
-                        onClick={toggleDeleteBlankNotes}
-                        className={cn(
-                            "w-9 h-5 rounded-full p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-primary/50",
-                            deleteBlankNotes ? "bg-primary" : "bg-gray-300 dark:bg-neutral-600",
-                        )}
-                    >
-                        <span className={cn("block w-4 h-4 rounded-full bg-white transition-transform", deleteBlankNotes && "translate-x-4 rtl:-translate-x-4")} />
-                    </button>
-                }
-            />
+            {SWITCHES.map((key) => {
+                const on = user.preferences?.[key] !== false
+                return (
+                    <SettingsCard
+                        key={key}
+                        title={t(`pages.preferences.${key}`)}
+                        description={t(`pages.preferences.${key}Description`)}
+                        action={
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={on}
+                                aria-label={t(`pages.preferences.${key}`)}
+                                onClick={() => toggle(key)}
+                                className={cn(
+                                    "w-9 h-5 rounded-full p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-primary/50",
+                                    on ? "bg-primary" : "bg-gray-300 dark:bg-neutral-600",
+                                )}
+                            >
+                                <span className={cn("block w-4 h-4 rounded-full bg-white transition-transform", on && "translate-x-4 rtl:-translate-x-4")} />
+                            </button>
+                        }
+                    />
+                )
+            })}
         </>
     )
 }

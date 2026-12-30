@@ -410,6 +410,8 @@ export default {
       title: "偏好设置",
       deleteBlankNotes: "离开时删除空白笔记",
       deleteBlankNotesDescription: "没有标题和内容的私人笔记，会在您离开时删除。共享、置顶、有评论的笔记和子笔记不会删除。",
+      autoLoadEmbeds: "自动加载嵌入内容",
+      autoLoadEmbedsDescription: "笔记中的 Threads、Instagram 和 TikTok 帖子会直接加载。关闭后，点击才会加载。",
       keyScope: "权限",
       scopeMcpRead: "MCP 只读",
       scopeMcpWrite: "MCP 读写",

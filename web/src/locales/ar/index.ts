@@ -427,6 +427,8 @@ export default {
       title: "التفضيلات",
       deleteBlankNotes: "حذف الملاحظات الفارغة عند مغادرتها",
       deleteBlankNotesDescription: "تُحذف الملاحظة الخاصة التي ليس لها عنوان ولا محتوى عند مغادرتها. لا تُحذف الملاحظات المشتركة أو المثبتة أو الفرعية أو التي عليها تعليقات.",
+      autoLoadEmbeds: "تحميل المحتوى المضمّن تلقائيًا",
+      autoLoadEmbedsDescription: "تُحمَّل منشورات Threads وInstagram وTikTok في الملاحظات فورًا. عند إيقاف هذا الخيار، تُحمَّل عند النقر عليها.",
       keyScope: "الوصول",
       scopeMcpRead: "MCP للقراءة فقط",
       scopeMcpWrite: "MCP قراءة وكتابة",

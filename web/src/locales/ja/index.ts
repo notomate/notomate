@@ -409,6 +409,8 @@ export default {
       title: "環境設定",
       deleteBlankNotes: "空のノートを離れるときに削除",
       deleteBlankNotesDescription: "タイトルも内容もない非公開ノートは、離れると削除されます。共有ノート、ピン留めしたノート、サブノート、コメント付きのノートは残ります。",
+      autoLoadEmbeds: "埋め込みを自動で読み込む",
+      autoLoadEmbedsDescription: "ノート内の Threads、Instagram、TikTok の投稿をすぐに読み込みます。オフにすると、クリックしたときに読み込みます。",
       keyScope: "アクセス権",
       scopeMcpRead: "MCP 読み取り専用",
       scopeMcpWrite: "MCP 読み書き",
