@@ -1353,6 +1353,7 @@ export default {
         "example": "예: {{url}}",
         "unresolved": "이 공유 링크를 열 수 없습니다. 다시 시도하거나 브라우저에서 전체 URL을 붙여넣으세요.",
         "resolving": "링크 여는 중",
+        "load": "{{site}} 게시물 불러오기",
         "loading": "{{site}} 게시물 불러오는 중…"
     },
     "CalendarNode":"캘린더 이벤트",

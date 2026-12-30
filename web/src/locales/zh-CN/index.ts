@@ -1354,6 +1354,7 @@ export default {
         "example": "示例：{{url}}",
         "unresolved": "无法打开此分享链接。请重试，或从浏览器粘贴完整网址。",
         "resolving": "正在打开链接",
+        "load": "加载 {{site}} 帖子",
         "loading": "正在加载 {{site}} 帖子…"
     },
     "CalendarNode":"日历事件",

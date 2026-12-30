@@ -1359,6 +1359,7 @@ export default {
         "example": "Ejemplo: {{url}}",
         "unresolved": "No se pudo abrir este enlace para compartir. Inténtalo de nuevo o pega la URL completa desde el navegador.",
         "resolving": "Abriendo enlace",
+        "load": "Cargar publicación de {{site}}",
         "loading": "Cargando publicación de {{site}}…"
     },
     "CalendarNode":"Evento de Calendario",

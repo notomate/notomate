@@ -3,14 +3,10 @@ import { Edit3, LoaderCircle } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
+import { TiktokIcon } from "@/components/noteeditor/icons"
 import { isShareLink, resolveShareLink } from "@/api/shareLink"
-import { extractTiktokVideoId, isValidTiktokUrl } from "./tiktokUrl"
-
-const TiktokIcon = () => (
-  <svg height="18" width="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="fill-current">
-    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.34 6.34 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.16 8.16 0 0 0 4.77 1.52V6.76a4.85 4.85 0 0 1-1-.07z"/>
-  </svg>
-)
+import TiktokPost from "./TiktokPost"
+import { isValidTiktokUrl } from "./tiktokUrl"
 
 const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes, selected, editor, getPos }) => {
   const { t } = useTranslation()
@@ -25,44 +21,12 @@ const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes,
   // Bumped to drop the answer of a lookup the user cancelled or edited away.
   const lookupRef = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (isEditing) {
       setTimeout(() => inputRef.current?.focus(), 0)
     }
   }, [isEditing])
-
-  useEffect(() => {
-    if (isEditing || !url || !containerRef.current) return
-    const videoId = extractTiktokVideoId(url)
-    if (!videoId) return
-
-    const container = containerRef.current
-    container.innerHTML = ''
-
-    const blockquote = document.createElement('blockquote')
-    blockquote.className = 'tiktok-embed'
-    blockquote.setAttribute('cite', url)
-    blockquote.setAttribute('data-video-id', videoId)
-    blockquote.style.cssText = 'max-width:605px;min-width:325px;'
-    const section = document.createElement('section')
-    blockquote.appendChild(section)
-    container.appendChild(blockquote)
-
-    const existing = document.getElementById('tiktok-embed-js')
-    if (existing) existing.remove()
-
-    const script = document.createElement('script')
-    script.id = 'tiktok-embed-js'
-    script.src = 'https://www.tiktok.com/embed.js'
-    script.async = true
-    container.appendChild(script)
-
-    return () => {
-      container.innerHTML = ''
-    }
-  }, [url, isEditing])
 
   useEffect(() => () => { lookupRef.current++ }, [])
 
@@ -118,8 +82,7 @@ const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes,
 
   if (isEditing || !url) {
     return (
-      // Keyed: reusing the embed's elements would leave the site's own markup in the form.
-      <NodeViewWrapper key="form" className="tiktok-embed-node select-none border dark:border-neutral-700 rounded p-3 bg-gray-100 dark:bg-neutral-800">
+      <NodeViewWrapper className="tiktok-embed-node select-none border dark:border-neutral-700 rounded p-3 bg-gray-100 dark:bg-neutral-800">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-muted-foreground">
             <TiktokIcon />
@@ -161,7 +124,9 @@ const TiktokEmbedComponent: React.FC<NodeViewProps> = ({ node, updateAttributes,
   return (
     <NodeViewWrapper>
       <div className="relative group">
-        <div ref={containerRef} className={selected ? 'ring-2 ring-neutral-400 dark:ring-neutral-500 rounded' : ''} />
+        <div className={selected ? 'ring-2 ring-neutral-400 dark:ring-neutral-500 rounded' : ''}>
+          <TiktokPost url={url} />
+        </div>
         {isTouchDevice && isEditable && (
           <NodeTouchMenu visible={selected} actions={nodeActions} />
         )}

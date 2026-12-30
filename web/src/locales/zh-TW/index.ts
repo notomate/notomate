@@ -1354,6 +1354,7 @@ export default {
         "example": "範例：{{url}}",
         "unresolved": "無法開啟這個分享連結。請再試一次，或從瀏覽器貼上完整網址。",
         "resolving": "正在開啟連結",
+        "load": "載入 {{site}} 貼文",
         "loading": "正在載入 {{site}} 貼文…"
     },
     "CalendarNode":"行事曆事件",

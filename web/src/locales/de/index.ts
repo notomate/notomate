@@ -1359,6 +1359,7 @@ export default {
         "example": "Beispiel: {{url}}",
         "unresolved": "Dieser Freigabelink konnte nicht geöffnet werden. Versuche es erneut oder füge die vollständige URL aus dem Browser ein.",
         "resolving": "Link wird geöffnet",
+        "load": "{{site}}-Beitrag laden",
         "loading": "{{site}}-Beitrag wird geladen…"
     },
     "CalendarNode":"Kalender-Ereignis",

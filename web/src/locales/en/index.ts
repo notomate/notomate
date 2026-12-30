@@ -1278,6 +1278,7 @@ export default {
         "example": "Example: {{url}}",
         "unresolved": "Couldn't open this share link. Try again, or paste the full URL from your browser.",
         "resolving": "Opening link",
+        "load": "Load {{site}} post",
         "loading": "Loading {{site}} post…"
     },
     "CalendarNode":"Calendar Event",

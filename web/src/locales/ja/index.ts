@@ -1353,6 +1353,7 @@ export default {
         "example": "例: {{url}}",
         "unresolved": "この共有リンクを開けませんでした。もう一度試すか、ブラウザから完全な URL を貼り付けてください。",
         "resolving": "リンクを開いています",
+        "load": "{{site}} の投稿を読み込む",
         "loading": "{{site}} の投稿を読み込み中…"
     },
     "CalendarNode":"カレンダーイベント",
