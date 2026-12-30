@@ -24,7 +24,8 @@ The manifests read `notomate-secrets` from their namespace:
 ```bash
 kubectl -n <namespace> create secret generic notomate-secrets \
   --from-literal=APP_SECRET="$(openssl rand -hex 32)"
-  # optional keys: APP_DISABLE_SIGNUP=true, RUNNER_REGISTRATION_TOKEN=...
+  # optional keys: APP_DISABLE_SIGNUP=true, RUNNER_REGISTRATION_TOKEN=...,
+  # and SIGNIN_* and APP_TRUSTED_PROXIES to limit failed sign-ins (see .env.example)
 ```
 
 ## Deploying a release

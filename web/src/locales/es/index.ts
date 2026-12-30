@@ -560,6 +560,7 @@ export default {
     passwordUpdateFailed: "Error al actualizar la contraseña",
     currentPasswordIncorrect: "La contraseña actual es incorrecta",
     tooManyAttempts: "Demasiados intentos, inténtalo de nuevo en un minuto",
+    signInLocked: "Demasiados inicios de sesión fallidos, inténtalo de nuevo en {{minutes}} min",
     avatarUploadFailed: "No se pudo actualizar el avatar",
     avatarInvalidType: "Por favor selecciona un archivo de imagen",
     avatarTooLarge: "La imagen es demasiado grande (máx. 5MB)",

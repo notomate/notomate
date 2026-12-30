@@ -554,6 +554,7 @@ export default {
     passwordUpdateFailed: "비밀번호 업데이트 실패",
     currentPasswordIncorrect: "현재 비밀번호가 올바르지 않습니다",
     tooManyAttempts: "시도 횟수가 너무 많습니다. 1분 후에 다시 시도해주세요",
+    signInLocked: "로그인 실패 횟수가 너무 많습니다. {{minutes}}분 후에 다시 시도해주세요",
     avatarUploadFailed: "아바타 업데이트에 실패했습니다",
     avatarInvalidType: "이미지 파일을 선택해주세요",
     avatarTooLarge: "이미지가 너무 큽니다 (최대 5MB)",

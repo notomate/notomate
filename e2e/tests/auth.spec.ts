@@ -28,6 +28,17 @@ test('a wrong password is refused, the right one signs in', async ({ page, conte
   await expect(page.getByRole('button', { name: 'New Note' }).first()).toBeVisible()
 })
 
+test('too many wrong passwords lock the account for a while', async ({ page, context, account }) => {
+  await context.clearCookies()
+  for (let i = 0; i < 5; i++) {
+    const answer = page.waitForResponse('**/api/v1/signin')
+    await signIn(page, account.email, 'not-the-password')
+    expect((await answer).status()).toBe(401)
+  }
+  await signIn(page, account.email, account.password)
+  await expect(page.getByText('please try again in 15 min').first()).toBeVisible()
+})
+
 test('a page behind sign-in sends visitors to sign in', async ({ page }) => {
   await page.goto('/home')
   await expect(page).toHaveURL(/\/signin/)

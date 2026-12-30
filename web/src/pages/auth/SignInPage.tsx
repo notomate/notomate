@@ -47,7 +47,8 @@ const SignIn: React.FC = () => {
             if (errorMessage.toLowerCase().includes('disabled')) {
                 toast.error(t("messages.accountDisabled"));
             } else if (error?.response?.status === 429) {
-                toast.error(t("messages.tooManyAttempts"));
+                const minutes = Math.ceil(Number(error.response.headers["retry-after"]) / 60);
+                toast.error(minutes > 1 ? t("messages.signInLocked", { minutes }) : t("messages.tooManyAttempts"));
             } else {
                 toast.error(t("messages.signInFailed"));
             }

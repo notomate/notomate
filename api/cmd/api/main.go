@@ -32,6 +32,10 @@ func main() {
 		log.Print("Warning: APP_SECRET is shorter than 32 characters and may be guessable")
 	}
 
+	if err := config.CheckSignInLimits(); err != nil {
+		log.Fatal(err)
+	}
+
 	if m := config.C.GetInt(config.NOTE_VERSION_INTERVAL_MINUTES); m >= 1 {
 		noteversion.Interval = time.Duration(m) * time.Minute
 	} else {

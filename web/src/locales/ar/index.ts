@@ -572,6 +572,7 @@ export default {
     passwordUpdateFailed: "فشل تحديث كلمة المرور",
     currentPasswordIncorrect: "كلمة المرور الحالية غير صحيحة",
     tooManyAttempts: "محاولات كثيرة جدًا، يرجى المحاولة مرة أخرى بعد دقيقة",
+    signInLocked: "محاولات تسجيل دخول فاشلة كثيرة جدًا، يرجى المحاولة مرة أخرى بعد {{minutes}} دقيقة",
     avatarUploadFailed: "فشل تحديث الصورة الرمزية",
     avatarInvalidType: "الرجاء اختيار ملف صورة",
     avatarTooLarge: "الصورة كبيرة جدًا (الحد الأقصى 5 ميجابايت)",

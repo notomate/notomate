@@ -555,6 +555,7 @@ export default {
     passwordUpdateFailed: "密碼更新失敗",
     currentPasswordIncorrect: "目前的密碼不正確",
     tooManyAttempts: "嘗試次數過多，請一分鐘後再試",
+    signInLocked: "登入失敗次數過多，請 {{minutes}} 分鐘後再試",
     avatarUploadFailed: "頭像更新失敗",
     avatarInvalidType: "請選擇圖片檔案",
     avatarTooLarge: "圖片太大（最大 5MB）",

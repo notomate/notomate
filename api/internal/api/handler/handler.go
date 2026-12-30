@@ -2,6 +2,7 @@ package handler
 
 import (
 	"github.com/notomate/notomate/internal/actionmarket"
+	"github.com/notomate/notomate/internal/config"
 	"github.com/notomate/notomate/internal/db"
 	"github.com/notomate/notomate/internal/github"
 	"github.com/notomate/notomate/internal/googlemaps"
@@ -22,7 +23,8 @@ type Handler struct {
 	shareLinks     *sharelink.Resolver
 	signInWith     []*sso.Provider
 	// Handlers are copied by value; these are shared.
-	signIns         *attemptLimiter
+	signIns         *failureLimiter
+	signInIPs       *failureLimiter
 	passwordChanges *attemptLimiter
 }
 
@@ -50,7 +52,8 @@ func NewHandler(r db.DB, s storage.Storage) *Handler {
 		shareLinks:   sharelink.NewResolver(),
 		signInWith:   sso.FromConfig(),
 
-		signIns:         newAttemptLimiter(passwordAttempts, passwordAttemptRefill),
+		signIns:         newFailureLimiter(config.SIGNIN_LOCK_FAILURES, config.SIGNIN_LOCK_MINUTES),
+		signInIPs:       newFailureLimiter(config.SIGNIN_IP_BLOCK_FAILURES, config.SIGNIN_IP_BLOCK_MINUTES),
 		passwordChanges: newAttemptLimiter(passwordAttempts, passwordAttemptRefill),
 	}
 }

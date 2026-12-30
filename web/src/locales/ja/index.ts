@@ -554,6 +554,7 @@ export default {
     passwordUpdateFailed: "パスワードの更新に失敗しました",
     currentPasswordIncorrect: "現在のパスワードが正しくありません",
     tooManyAttempts: "試行回数が多すぎます。1分後にもう一度お試しください",
+    signInLocked: "ログインの失敗回数が多すぎます。{{minutes}}分後にもう一度お試しください",
     avatarUploadFailed: "アバターの更新に失敗しました",
     avatarInvalidType: "画像ファイルを選択してください",
     avatarTooLarge: "画像が大きすぎます（最大5MB）",

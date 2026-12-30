@@ -2,6 +2,10 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"net/netip"
+	"strconv"
+	"strings"
 
 	"github.com/spf13/viper"
 )
@@ -66,6 +70,14 @@ const (
 	AUTH_OIDC_CLIENT_ID       = "auth_oidc_client_id"
 	AUTH_OIDC_CLIENT_SECRET   = "auth_oidc_client_secret"
 
+	// Limits on wrong passwords at sign-in. 0 failures turns a limit off.
+	SIGNIN_LOCK_FAILURES     = "signin_lock_failures"
+	SIGNIN_LOCK_MINUTES      = "signin_lock_minutes"
+	SIGNIN_IP_BLOCK_FAILURES = "signin_ip_block_failures"
+	SIGNIN_IP_BLOCK_MINUTES  = "signin_ip_block_minutes"
+	// APP_TRUSTED_PROXIES are the proxies in front of nginx (see TrustedProxies).
+	APP_TRUSTED_PROXIES = "app_trusted_proxies"
+
 	RUNNER_REGISTRATION_TOKEN      = "runner_registration_token"
 	WORKFLOW_NOTE_DEBOUNCE_SECONDS = "workflow_note_debounce_seconds"
 	WORKFLOW_LOG_MAX_LINES         = "workflow_log_max_lines"
@@ -109,6 +121,13 @@ func Init() {
 	C.SetDefault(GRPC_PORT, "50051")
 	C.SetDefault(MESSAGING_ADDR, "")
 	C.SetDefault(AUTH_OIDC_NAME, "OpenID Connect")
+	C.SetDefault(SIGNIN_LOCK_FAILURES, 5)
+	C.SetDefault(SIGNIN_LOCK_MINUTES, 15)
+	// Off: behind a proxy that is not in APP_TRUSTED_PROXIES everyone has the
+	// same address, and one person could block them all.
+	C.SetDefault(SIGNIN_IP_BLOCK_FAILURES, 0)
+	C.SetDefault(SIGNIN_IP_BLOCK_MINUTES, 60)
+	C.SetDefault(APP_TRUSTED_PROXIES, "")
 	C.SetDefault(RUNNER_REGISTRATION_TOKEN, "")
 	C.SetDefault(WORKFLOW_NOTE_DEBOUNCE_SECONDS, 10)
 	C.SetDefault(WORKFLOW_LOG_MAX_LINES, 10000)
@@ -138,4 +157,43 @@ func CheckAppSecret() error {
 		return errors.New("APP_SECRET is the public default: set it to a long random string, e.g. from `openssl rand -hex 32`")
 	}
 	return nil
+}
+
+// CheckSignInLimits refuses settings that are not understood: read as 0, a typo
+// would turn a limit off.
+func CheckSignInLimits() error {
+	for key, least := range map[string]int{
+		SIGNIN_LOCK_FAILURES:     0,
+		SIGNIN_LOCK_MINUTES:      1,
+		SIGNIN_IP_BLOCK_FAILURES: 0,
+		SIGNIN_IP_BLOCK_MINUTES:  1,
+	} {
+		if n, err := strconv.Atoi(C.GetString(key)); err != nil || n < least {
+			return fmt.Errorf("%s must be a whole number, at least %d", strings.ToUpper(key), least)
+		}
+	}
+	_, err := TrustedProxies()
+	return err
+}
+
+// TrustedProxies reads APP_TRUSTED_PROXIES, addresses and CIDR ranges with
+// commas in between. Only these are believed about whom they forward for.
+func TrustedProxies() ([]netip.Prefix, error) {
+	var proxies []netip.Prefix
+	for _, s := range strings.Split(C.GetString(APP_TRUSTED_PROXIES), ",") {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		if ip, err := netip.ParseAddr(s); err == nil {
+			proxies = append(proxies, netip.PrefixFrom(ip, ip.BitLen()))
+			continue
+		}
+		p, err := netip.ParsePrefix(s)
+		if err != nil {
+			return nil, fmt.Errorf("APP_TRUSTED_PROXIES: %q is not an IP address or CIDR range", s)
+		}
+		proxies = append(proxies, p)
+	}
+	return proxies, nil
 }

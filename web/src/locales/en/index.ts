@@ -561,6 +561,7 @@ export default {
     passwordUpdateFailed: "Failed to update password",
     currentPasswordIncorrect: "The current password is incorrect",
     tooManyAttempts: "Too many attempts, please try again in a minute",
+    signInLocked: "Too many failed sign-ins, please try again in {{minutes}} min",
     networkError: "Network error. Please try again",
     fileUploaded: "File uploaded successfully",
     fileUploadFailed: "File upload failed",

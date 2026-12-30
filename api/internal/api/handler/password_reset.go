@@ -68,5 +68,6 @@ func (h Handler) ResetPassword(c echo.Context) error {
 	if err := h.db.UpdateUser(user); err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, "failed to update user")
 	}
+	h.signIns.reset(user.ID + " " + clientIP(c))
 	return c.NoContent(http.StatusNoContent)
 }

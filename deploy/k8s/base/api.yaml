@@ -64,6 +64,36 @@ spec:
                   name: notomate-secrets
                   key: RUNNER_REGISTRATION_TOKEN
                   optional: true
+            - name: SIGNIN_LOCK_FAILURES
+              valueFrom:
+                secretKeyRef:
+                  name: notomate-secrets
+                  key: SIGNIN_LOCK_FAILURES
+                  optional: true
+            - name: SIGNIN_LOCK_MINUTES
+              valueFrom:
+                secretKeyRef:
+                  name: notomate-secrets
+                  key: SIGNIN_LOCK_MINUTES
+                  optional: true
+            - name: SIGNIN_IP_BLOCK_FAILURES
+              valueFrom:
+                secretKeyRef:
+                  name: notomate-secrets
+                  key: SIGNIN_IP_BLOCK_FAILURES
+                  optional: true
+            - name: SIGNIN_IP_BLOCK_MINUTES
+              valueFrom:
+                secretKeyRef:
+                  name: notomate-secrets
+                  key: SIGNIN_IP_BLOCK_MINUTES
+                  optional: true
+            - name: APP_TRUSTED_PROXIES
+              valueFrom:
+                secretKeyRef:
+                  name: notomate-secrets
+                  key: APP_TRUSTED_PROXIES
+                  optional: true
           volumeMounts:
             - name: data
               mountPath: /usr/local/app/bin

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -87,16 +88,30 @@ func (h *Handler) SignIn(c echo.Context) error {
 			passwordHash = []byte(users[0].PasswordHash)
 		}
 	}
-	attempt := account + " " + clientIP(c)
-	if !h.signIns.allow(attempt) {
-		return tooManyAttempts(c)
+	ip := clientIP(c)
+	// Per address too, so that nobody can lock someone else out.
+	attempt := account + " " + ip
+	if wait := h.signIns.take(attempt); wait > 0 {
+		return tooManyFailures(c, wait)
+	}
+	if wait := h.signInIPs.take(ip); wait > 0 {
+		h.signIns.giveBack(attempt)
+		return tooManyFailures(c, wait)
 	}
 	if bcrypt.CompareHashAndPassword(passwordHash, []byte(req.Password)) != nil || len(users) == 0 || users[0].PasswordHash == "" {
+		if h.signIns.locked(attempt) {
+			log.Printf("Sign-in: locked account %q for %s after too many wrong passwords", account, ip)
+		}
+		if h.signInIPs.locked(ip) {
+			log.Printf("Sign-in: blocked %s after too many wrong passwords", ip)
+		}
 		return c.JSON(http.StatusUnauthorized, map[string]string{
 			"error": "Login failed",
 		})
 	}
 	h.signIns.reset(attempt)
+	// Only this attempt: an account of one's own must not clear the others.
+	h.signInIPs.giveBack(ip)
 
 	existingUser := users[0]
 

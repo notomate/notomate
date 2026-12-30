@@ -554,6 +554,7 @@ export default {
     passwordUpdateFailed: "Не удалось обновить пароль",
     currentPasswordIncorrect: "Текущий пароль неверен",
     tooManyAttempts: "Слишком много попыток, повторите через минуту",
+    signInLocked: "Слишком много неудачных попыток входа, повторите через {{minutes}} мин.",
     avatarUploadFailed: "Не удалось обновить аватар",
     avatarInvalidType: "Пожалуйста, выберите файл изображения",
     avatarTooLarge: "Изображение слишком большое (макс. 5МБ)",

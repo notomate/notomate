@@ -69,6 +69,10 @@ People can sign up and in with Google, GitHub, or any OpenID Connect server such
 - The first account of the instance, its owner, is created with an email and password.
 - With `APP_DISABLE_SIGNUP`, only accounts that are already linked can sign in this way.
 
+### Limiting failed sign-ins
+
+After 5 wrong passwords an account is locked for 15 minutes for the address they came from. An address can also be blocked after too many wrong passwords on any accounts; set `SIGNIN_IP_BLOCK_FAILURES` in `.env` to turn that on. Behind a proxy or tunnel, set `APP_TRUSTED_PROXIES` first, or everyone is blocked together. The `SIGNIN_*` settings in [`.env.example`](./.env.example) change the numbers; restarting `notomate-api` lifts all locks and blocks.
+
 ### Keeping notes safe
 
 - **Deleted notes** go to the workspace's trash for 30 days (`TRASH_RETENTION_DAYS`), and whoever created them can restore them.

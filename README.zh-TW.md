@@ -69,6 +69,10 @@ Notomate 在 `/mcp` 提供 [MCP](https://modelcontextprotocol.io) 端點，讓 A
 - 站台的第一個帳號（擁有者）要用電子郵件和密碼建立。
 - 設定 `APP_DISABLE_SIGNUP` 後，只有已連結的帳號能用這種方式登入。
 
+### 限制登入失敗次數
+
+同一個 IP 對同一個帳號輸錯密碼 5 次後，該帳號會對這個 IP 鎖定 15 分鐘。也可以在同一個 IP 輸錯太多次密碼（不限帳號）後封鎖該 IP，在 `.env` 設定 `SIGNIN_IP_BLOCK_FAILURES` 即可開啟。如果前面還有反向代理或 tunnel，請先設定 `APP_TRUSTED_PROXIES`，否則所有人會一起被封鎖。次數與時間可用 [`.env.example`](./.env.example) 中的 `SIGNIN_*` 調整；重新啟動 `notomate-api` 會解除所有鎖定與封鎖。
+
 ### 保護你的筆記
 
 - **刪除的筆記**會先在工作區的垃圾桶保留 30 天（`TRASH_RETENTION_DAYS`），建立者可以復原。
