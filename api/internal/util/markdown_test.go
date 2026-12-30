@@ -186,15 +186,16 @@ func TestMarkdownToTipTap_ImageParagraphBecomesImageBlock(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &doc); err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.Content) != 3 {
-		t.Fatalf("got %d blocks, want 3: %s", len(doc.Content), out)
+	if len(doc.Content) != 5 {
+		t.Fatalf("got %d blocks, want 5: %s", len(doc.Content), out)
 	}
 	img := doc.Content[1]
 	if img.Type != "image" || img.Attrs["src"] != "/api/v1/workspaces/ws/files/a.png" || img.Attrs["alt"] != "chart" {
 		t.Fatalf("expected image block, got %+v", img)
 	}
-	if doc.Content[2].Type != "paragraph" {
-		t.Fatalf("mixed paragraph should stay a paragraph, got %s", doc.Content[2].Type)
+	// The editor has no images inside a paragraph, so one there splits it.
+	if doc.Content[2].Type != "paragraph" || doc.Content[3].Type != "image" || doc.Content[4].Type != "paragraph" {
+		t.Fatalf("expected text, image and text: %s", out)
 	}
 }
 

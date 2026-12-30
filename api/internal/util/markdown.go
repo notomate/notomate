@@ -3,6 +3,9 @@ package util
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"reflect"
+	"regexp"
 	"strings"
 
 	"github.com/yuin/goldmark"
@@ -10,6 +13,7 @@ import (
 	"github.com/yuin/goldmark/extension"
 	extast "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 )
 
 // TipTapNode represents a node in the TipTap JSON structure
@@ -27,79 +31,196 @@ type TipTapMark struct {
 	Attrs map[string]interface{} `json:"attrs,omitempty"`
 }
 
+// ErrMarkdownTooDeep is returned for Markdown nested deeper than any note is;
+// converting it could exhaust the stack.
+var ErrMarkdownTooDeep = errors.New("the Markdown is nested too deeply")
+
+const (
+	maxMarkdownDepth = 300
+	// <details> on one line are parsed again for each level.
+	maxDetailsDepth = 10
+)
+
 // MarkdownToTipTap converts markdown text to TipTap JSON format
 func MarkdownToTipTap(markdown string) (string, error) {
-	// Parse markdown using goldmark
-	md := goldmark.New(goldmark.WithExtensions(extension.Table, extension.TaskList))
-	reader := text.NewReader([]byte(markdown))
-	doc := md.Parser().Parse(reader)
-
-	// Convert AST to TipTap JSON
-	tiptapDoc := TipTapNode{
-		Type:    "doc",
-		Content: []TipTapNode{},
-	}
-
-	// Process all children of the document
-	for child := doc.FirstChild(); child != nil; child = child.NextSibling() {
-		tiptapDoc.Content = append(tiptapDoc.Content, convertBlock(child, []byte(markdown))...)
-	}
-
-	// If there's no content, add an empty paragraph
-	if len(tiptapDoc.Content) == 0 {
-		tiptapDoc.Content = append(tiptapDoc.Content, TipTapNode{
-			Type: "paragraph",
-		})
-	}
-
-	// Convert to JSON
-	jsonBytes, err := json.Marshal(tiptapDoc)
+	nodes, err := ParseMarkdown(markdown, false)
 	if err != nil {
 		return "", err
 	}
-
+	// If there's no content, add an empty paragraph
+	if len(nodes) == 0 {
+		nodes = []TipTapNode{{Type: "paragraph"}}
+	}
+	jsonBytes, err := json.Marshal(TipTapNode{Type: "doc", Content: nodes})
+	if err != nil {
+		return "", err
+	}
 	return string(jsonBytes), nil
 }
 
-// convertBlock converts a block to zero or more TipTap nodes: a list mixing
-// to-dos and plain items becomes several lists.
-func convertBlock(n ast.Node, source []byte) []TipTapNode {
-	if n.Kind() == ast.KindList {
-		return convertList(n, source)
+// ParseMarkdown converts markdown text to the blocks of a TipTap document.
+//
+// With wiki, bare web addresses become links, and Obsidian's [[links]] and
+// ![[embeds]] become nodes for the caller to resolve: a WikiLinkType node with
+// attrs target and label, or an image with the target as src and wiki: true.
+func ParseMarkdown(markdown string, wiki bool) ([]TipTapNode, error) {
+	return parseMarkdown(markdown, wiki, 0)
+}
+
+func parseMarkdown(markdown string, wiki bool, detailsDepth int) ([]TipTapNode, error) {
+	if deepContainers.MatchString(markdown) {
+		return nil, ErrMarkdownTooDeep
 	}
-	if node := convertNode(n, source); node != nil {
+	extensions := []goldmark.Extender{extension.Table, extension.TaskList, strikethrough{}}
+	if wiki {
+		extensions = append(extensions, extension.Linkify, wikiLinks{})
+	}
+	source := []byte(markdown)
+	doc := goldmark.New(goldmark.WithExtensions(extensions...)).Parser().Parse(text.NewReader(source))
+	if tooDeep(doc) {
+		return nil, ErrMarkdownTooDeep
+	}
+	c := converter{wiki: wiki, detailsDepth: detailsDepth}
+	return c.convertChildren(doc, source), nil
+}
+
+// Quotes and lists opened on one line.
+var deepContainers = regexp.MustCompile(`(?m)^[ \t]*(?:(?:>|[-+*][ \t]|\d+[.)][ \t])[ \t]*){50}`)
+
+// tooDeep walks the tree without recursion, which is what it guards.
+func tooDeep(root ast.Node) bool {
+	depth := 0
+	for n := root; ; {
+		if child := n.FirstChild(); child != nil {
+			if depth++; depth > maxMarkdownDepth {
+				return true
+			}
+			n = child
+			continue
+		}
+		for n != root && n.NextSibling() == nil {
+			n = n.Parent()
+			depth--
+		}
+		if n == root {
+			return false
+		}
+		n = n.NextSibling()
+	}
+}
+
+type converter struct {
+	wiki         bool
+	detailsDepth int
+}
+
+// convertChildren converts the blocks inside a block.
+func (c converter) convertChildren(parent ast.Node, source []byte) []TipTapNode {
+	out := []TipTapNode{}
+	for child := parent.FirstChild(); child != nil; child = child.NextSibling() {
+		if child.Kind() == ast.KindHTMLBlock {
+			nodes, last := c.convertHTML(child, source)
+			out = append(out, nodes...)
+			child = last
+			continue
+		}
+		out = append(out, c.convertBlock(child, source)...)
+	}
+	return out
+}
+
+// convertBlock converts a block to zero or more TipTap nodes: a list mixing
+// to-dos and plain items becomes several lists, and the editor's image is a
+// block, so one inside a paragraph splits it.
+func (c converter) convertBlock(n ast.Node, source []byte) []TipTapNode {
+	switch n.Kind() {
+	case ast.KindList:
+		return c.convertList(n, source)
+	case ast.KindHeading, ast.KindParagraph, ast.KindTextBlock:
+		return splitImages(*c.convertNode(n, source))
+	}
+	if node := c.convertNode(n, source); node != nil {
 		return []TipTapNode{*node}
 	}
 	return nil
 }
 
+// splitImages takes the images out of a paragraph or heading: what is before,
+// the image and what is after become blocks of their own.
+func splitImages(n TipTapNode) []TipTapNode {
+	var out []TipTapNode
+	rest := []TipTapNode{}
+	flush := func() {
+		part := trimInline(rest)
+		if len(part) > 0 {
+			block := n
+			block.Content = part
+			out = append(out, block)
+		}
+		rest = []TipTapNode{}
+	}
+	images := false
+	for _, child := range n.Content {
+		if child.Type != "image" {
+			rest = append(rest, child)
+			continue
+		}
+		images = true
+		flush()
+		child.Marks = nil
+		out = append(out, child)
+	}
+	if !images {
+		return []TipTapNode{n}
+	}
+	flush()
+	return out
+}
+
+// trimInline drops line breaks and spaces at both ends.
+func trimInline(nodes []TipTapNode) []TipTapNode {
+	blank := func(n TipTapNode) bool {
+		return n.Type == "hardBreak" || (n.Type == "text" && strings.TrimSpace(n.Text) == "")
+	}
+	for len(nodes) > 0 && blank(nodes[0]) {
+		nodes = nodes[1:]
+	}
+	for len(nodes) > 0 && blank(nodes[len(nodes)-1]) {
+		nodes = nodes[:len(nodes)-1]
+	}
+	if len(nodes) > 0 && nodes[0].Type == "text" {
+		nodes[0].Text = strings.TrimLeft(nodes[0].Text, " \n")
+	}
+	if last := len(nodes) - 1; last >= 0 && nodes[last].Type == "text" {
+		nodes[last].Text = strings.TrimRight(nodes[last].Text, " \n")
+	}
+	return nodes
+}
+
 // convertNode converts a goldmark AST node to a TipTap node
-func convertNode(n ast.Node, source []byte) *TipTapNode {
+func (c converter) convertNode(n ast.Node, source []byte) *TipTapNode {
 	switch n.Kind() {
 	case extast.KindTable:
-		return convertTable(n, source)
+		return c.convertTable(n, source)
 	case ast.KindParagraph:
-		return convertParagraph(n, source)
+		return c.convertParagraph(n, source)
 	case ast.KindHeading:
-		return convertHeading(n, source)
+		return c.convertHeading(n, source)
 	case ast.KindBlockquote:
-		return convertBlockquote(n, source)
+		return c.convertBlockquote(n, source)
 	case ast.KindCodeBlock:
-		return convertCodeBlock(n, source)
+		return c.convertCodeBlock(n, source)
 	case ast.KindFencedCodeBlock:
-		return convertFencedCodeBlock(n, source)
+		return c.convertFencedCodeBlock(n, source)
 	case ast.KindThematicBreak:
 		return &TipTapNode{Type: "horizontalRule"}
-	case ast.KindHTMLBlock:
-		// Skip HTML blocks
-		return nil
 	default:
 		// For other block-level nodes, try to process children
-		return convertParagraph(n, source)
+		return c.convertParagraph(n, source)
 	}
 }
 
-func convertTable(n ast.Node, source []byte) *TipTapNode {
+func (c converter) convertTable(n ast.Node, source []byte) *TipTapNode {
 	table := &TipTapNode{Type: "table"}
 	for row := n.FirstChild(); row != nil; row = row.NextSibling() {
 		tableRow := TipTapNode{Type: "tableRow"}
@@ -111,7 +232,7 @@ func convertTable(n ast.Node, source []byte) *TipTapNode {
 			// TipTap cells require block content, even when the cell is empty.
 			tableRow.Content = append(tableRow.Content, TipTapNode{
 				Type:    cellType,
-				Content: []TipTapNode{*convertParagraph(cell, source)},
+				Content: []TipTapNode{linkImages(*c.convertParagraph(cell, source))},
 			})
 		}
 		table.Content = append(table.Content, tableRow)
@@ -119,26 +240,18 @@ func convertTable(n ast.Node, source []byte) *TipTapNode {
 	return table
 }
 
-func convertParagraph(n ast.Node, source []byte) *TipTapNode {
-	// The editor's image is a block node, so a paragraph that is only an
-	// image becomes that image; inside a paragraph it would be dropped.
-	if n.ChildCount() == 1 && n.FirstChild().Kind() == ast.KindImage {
-		return convertImage(n.FirstChild(), source)
-	}
-
+func (c converter) convertParagraph(n ast.Node, source []byte) *TipTapNode {
 	node := &TipTapNode{
 		Type:    "paragraph",
 		Content: []TipTapNode{},
 	}
 
-	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		node.Content = append(node.Content, convertInlineNode(child, source)...)
-	}
+	node.Content = c.convertInline(n, source)
 
 	return node
 }
 
-func convertHeading(n ast.Node, source []byte) *TipTapNode {
+func (c converter) convertHeading(n ast.Node, source []byte) *TipTapNode {
 	heading := n.(*ast.Heading)
 	node := &TipTapNode{
 		Type: "heading",
@@ -148,27 +261,23 @@ func convertHeading(n ast.Node, source []byte) *TipTapNode {
 		Content: []TipTapNode{},
 	}
 
-	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		node.Content = append(node.Content, convertInlineNode(child, source)...)
-	}
+	node.Content = c.convertInline(n, source)
 
 	return node
 }
 
-func convertBlockquote(n ast.Node, source []byte) *TipTapNode {
+func (c converter) convertBlockquote(n ast.Node, source []byte) *TipTapNode {
 	node := &TipTapNode{
 		Type:    "blockquote",
 		Content: []TipTapNode{},
 	}
 
-	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		node.Content = append(node.Content, convertBlock(child, source)...)
-	}
+	node.Content = c.convertChildren(n, source)
 
 	return node
 }
 
-func convertCodeBlock(n ast.Node, source []byte) *TipTapNode {
+func (c converter) convertCodeBlock(n ast.Node, source []byte) *TipTapNode {
 	var buf bytes.Buffer
 	lines := n.Lines()
 	for i := 0; i < lines.Len(); i++ {
@@ -187,7 +296,7 @@ func convertCodeBlock(n ast.Node, source []byte) *TipTapNode {
 	}
 }
 
-func convertFencedCodeBlock(n ast.Node, source []byte) *TipTapNode {
+func (c converter) convertFencedCodeBlock(n ast.Node, source []byte) *TipTapNode {
 	fenced := n.(*ast.FencedCodeBlock)
 	var buf bytes.Buffer
 	lines := n.Lines()
@@ -219,7 +328,7 @@ func convertFencedCodeBlock(n ast.Node, source []byte) *TipTapNode {
 
 // convertList converts a list. The editor keeps to-dos in lists of their own,
 // so a new list starts wherever to-dos and plain items meet.
-func convertList(n ast.Node, source []byte) []TipTapNode {
+func (c converter) convertList(n ast.Node, source []byte) []TipTapNode {
 	list := n.(*ast.List)
 	plainType := "bulletList"
 	if list.IsOrdered() {
@@ -229,7 +338,7 @@ func convertList(n ast.Node, source []byte) []TipTapNode {
 	var lists []TipTapNode
 	number := list.Start
 	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		item := convertListItem(child, source)
+		item := c.convertListItem(child, source)
 		listType := plainType
 		if item.Type == "taskItem" {
 			listType = "taskList"
@@ -257,7 +366,7 @@ func taskCheckBox(item ast.Node) *extast.TaskCheckBox {
 	return box
 }
 
-func convertListItem(n ast.Node, source []byte) *TipTapNode {
+func (c converter) convertListItem(n ast.Node, source []byte) *TipTapNode {
 	node := &TipTapNode{
 		Type:    "listItem",
 		Content: []TipTapNode{},
@@ -267,9 +376,7 @@ func convertListItem(n ast.Node, source []byte) *TipTapNode {
 		node.Attrs = map[string]interface{}{"checked": box.IsChecked}
 	}
 
-	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		node.Content = append(node.Content, convertBlock(child, source)...)
-	}
+	node.Content = c.convertChildren(n, source)
 
 	// If list item has no block content, wrap inline content in a paragraph
 	if len(node.Content) == 0 {
@@ -281,184 +388,140 @@ func convertListItem(n ast.Node, source []byte) *TipTapNode {
 	return node
 }
 
-// convertInlineNode converts one inline AST node to zero or more TipTap
-// nodes. It returns a slice (rather than a single node) because emphasis/
-// strong spans can contain multiple child nodes - e.g. a literal delimiter
-// character goldmark couldn't pair (as in "workflow_dispatch" inside
-// "_..._"), or a nested mark like a link inside italic text - and every
-// child has to make it into the output, not just the first one.
-func convertInlineNode(n ast.Node, source []byte) []TipTapNode {
-	switch n.Kind() {
-	case ast.KindText:
-		if node := convertText(n, source, nil); node != nil {
-			return []TipTapNode{*node}
-		}
-		return nil
-	case ast.KindEmphasis:
-		emphasis := n.(*ast.Emphasis)
-		mark := TipTapMark{Type: "italic"}
-		if emphasis.Level == 2 {
-			mark = TipTapMark{Type: "bold"}
-		}
-		return convertMarkedChildren(n, source, mark)
-	case ast.KindCodeSpan:
-		if node := convertCodeSpan(n, source); node != nil {
-			return []TipTapNode{*node}
-		}
-		return nil
-	case ast.KindLink:
-		if node := convertLink(n, source); node != nil {
-			return []TipTapNode{*node}
-		}
-		return nil
-	case ast.KindImage:
-		if node := convertImage(n, source); node != nil {
-			return []TipTapNode{*node}
-		}
-		return nil
-	case ast.KindAutoLink:
-		if node := convertAutoLink(n, source); node != nil {
-			return []TipTapNode{*node}
-		}
-		return nil
-	default:
-		// For unknown inline nodes, try to extract text
-		if textNode, ok := n.(*ast.Text); ok {
-			return []TipTapNode{{
-				Type: "text",
-				Text: string(textNode.Segment.Value(source)),
-			}}
-		}
-		return nil
-	}
-}
-
-// convertMarkedChildren converts every child of an emphasis/strong node and
-// prepends mark to each resulting node, so nested spans (e.g. a link or a
-// nested emphasis for bold+italic) keep their own marks in addition to it.
-func convertMarkedChildren(n ast.Node, source []byte, mark TipTapMark) []TipTapNode {
-	var out []TipTapNode
+// convertInline converts the inline content of a block or a span, joining
+// neighbouring text with the same formatting.
+func (c converter) convertInline(n ast.Node, source []byte) []TipTapNode {
+	out := []TipTapNode{}
 	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		for _, node := range convertInlineNode(child, source) {
-			node.Marks = append([]TipTapMark{mark}, node.Marks...)
-			out = append(out, node)
+		for _, node := range c.convertInlineNode(child, source) {
+			last := len(out) - 1
+			switch {
+			case node.Type == "text" && node.Text == "":
+			case last >= 0 && node.Type == "text" && out[last].Type == "text" && reflect.DeepEqual(node.Marks, out[last].Marks):
+				out[last].Text += node.Text
+			default:
+				out = append(out, node)
+			}
 		}
 	}
 	return out
 }
 
-func convertText(n ast.Node, source []byte, marks []TipTapMark) *TipTapNode {
-	textNode := n.(*ast.Text)
-	text := string(textNode.Segment.Value(source))
-
-	// Handle soft line breaks
-	if textNode.SoftLineBreak() {
-		text += "\n"
-	}
-
-	// Handle hard line breaks
-	if textNode.HardLineBreak() {
-		return &TipTapNode{
-			Type: "hardBreak",
+// convertInlineNode converts one inline AST node to zero or more TipTap
+// nodes: a span can hold several, e.g. a literal delimiter character goldmark
+// couldn't pair (as in "workflow_dispatch" inside "_..._") or a nested mark
+// like a link inside italic text, and a line break follows its text.
+func (c converter) convertInlineNode(n ast.Node, source []byte) []TipTapNode {
+	switch n := n.(type) {
+	case *ast.Text:
+		value := string(plain(n.Segment.Value(source)))
+		if n.HardLineBreak() {
+			return []TipTapNode{{Type: "text", Text: value}, {Type: "hardBreak"}}
 		}
+		if n.SoftLineBreak() {
+			value += "\n"
+		}
+		return []TipTapNode{{Type: "text", Text: value}}
+	case *ast.String:
+		return []TipTapNode{{Type: "text", Text: string(n.Value)}}
+	case *ast.Emphasis:
+		if n.Level == 2 {
+			return c.convertMarked(n, source, TipTapMark{Type: "bold"})
+		}
+		return c.convertMarked(n, source, TipTapMark{Type: "italic"})
+	case *extast.Strikethrough:
+		return c.convertMarked(n, source, TipTapMark{Type: "strike"})
+	case *ast.CodeSpan:
+		var buf strings.Builder
+		for child := n.FirstChild(); child != nil; child = child.NextSibling() {
+			if t, ok := child.(*ast.Text); ok {
+				buf.Write(t.Segment.Value(source))
+			}
+		}
+		return []TipTapNode{{Type: "text", Text: buf.String(), Marks: []TipTapMark{{Type: "code"}}}}
+	case *ast.Link:
+		return c.convertMarked(n, source, linkMark(string(plain(n.Destination))))
+	case *ast.AutoLink:
+		url := string(n.URL(source))
+		return []TipTapNode{{Type: "text", Text: string(n.Label(source)), Marks: []TipTapMark{linkMark(url)}}}
+	case *ast.Image:
+		return []TipTapNode{{Type: "image", Attrs: map[string]interface{}{
+			"src": string(plain(n.Destination)),
+			"alt": plainText(c.convertInline(n, source)),
+		}}}
+	case *ast.RawHTML:
+		var raw strings.Builder
+		for i := 0; i < n.Segments.Len(); i++ {
+			segment := n.Segments.At(i)
+			raw.Write(segment.Value(source))
+		}
+		if lineBreak.MatchString(raw.String()) {
+			return []TipTapNode{{Type: "hardBreak"}}
+		}
+		if image := htmlImage(raw.String()); image != nil {
+			return []TipTapNode{*image}
+		}
+		// Only the tag: the text it is around stays.
+		return nil
+	case *wikiLink:
+		if n.embed && imageName.MatchString(n.target) {
+			return []TipTapNode{{Type: "image", Attrs: map[string]interface{}{"src": n.target, "alt": "", "wiki": true}}}
+		}
+		return []TipTapNode{{Type: WikiLinkType, Attrs: map[string]interface{}{"target": n.target, "label": n.label}}}
 	}
-
-	node := &TipTapNode{
-		Type: "text",
-		Text: text,
-	}
-
-	if len(marks) > 0 {
-		node.Marks = marks
-	}
-
-	return node
+	return nil
 }
 
-func convertCodeSpan(n ast.Node, source []byte) *TipTapNode {
-	codeSpan := n.(*ast.CodeSpan)
-	var buf bytes.Buffer
-	for i := 0; i < codeSpan.ChildCount(); i++ {
-		child := codeSpan.FirstChild()
-		for j := 0; j < i; j++ {
-			child = child.NextSibling()
-		}
-		if text, ok := child.(*ast.Text); ok {
-			buf.Write(text.Segment.Value(source))
+// convertMarked converts the children of a formatted span and prepends mark
+// to each, so nested spans (e.g. a link or a nested emphasis for bold+italic)
+// keep their own marks in addition to it.
+func (c converter) convertMarked(n ast.Node, source []byte, mark TipTapMark) []TipTapNode {
+	nodes := c.convertInline(n, source)
+	for i := range nodes {
+		if nodes[i].Type == "text" || nodes[i].Type == WikiLinkType {
+			nodes[i].Marks = append([]TipTapMark{mark}, nodes[i].Marks...)
 		}
 	}
-
-	return &TipTapNode{
-		Type: "text",
-		Text: buf.String(),
-		Marks: []TipTapMark{
-			{Type: "code"},
-		},
-	}
+	return nodes
 }
 
-func convertLink(n ast.Node, source []byte) *TipTapNode {
-	link := n.(*ast.Link)
-	marks := []TipTapMark{
-		{
-			Type: "link",
-			Attrs: map[string]interface{}{
-				"href":   string(link.Destination),
-				"target": "_blank",
-			},
-		},
-	}
-
-	// Get link text
-	var text string
-	for child := link.FirstChild(); child != nil; child = child.NextSibling() {
-		if textNode, ok := child.(*ast.Text); ok {
-			text += string(textNode.Segment.Value(source))
-		}
-	}
-
-	return &TipTapNode{
-		Type:  "text",
-		Text:  text,
-		Marks: marks,
-	}
+func linkMark(href string) TipTapMark {
+	return TipTapMark{Type: "link", Attrs: map[string]interface{}{"href": href, "target": "_blank"}}
 }
 
-func convertImage(n ast.Node, source []byte) *TipTapNode {
-	image := n.(*ast.Image)
-
-	// Get alt text
-	var alt string
-	for child := image.FirstChild(); child != nil; child = child.NextSibling() {
-		if textNode, ok := child.(*ast.Text); ok {
-			alt += string(textNode.Segment.Value(source))
-		}
-	}
-
-	return &TipTapNode{
-		Type: "image",
-		Attrs: map[string]interface{}{
-			"src": string(image.Destination),
-			"alt": alt,
-		},
-	}
+// plain resolves backslash escapes and HTML entities.
+func plain(source []byte) []byte {
+	return util.ResolveEntityNames(util.ResolveNumericReferences(util.UnescapePunctuations(source)))
 }
 
-func convertAutoLink(n ast.Node, source []byte) *TipTapNode {
-	autoLink := n.(*ast.AutoLink)
-	url := string(autoLink.URL(source))
-
-	return &TipTapNode{
-		Type: "text",
-		Text: url,
-		Marks: []TipTapMark{
-			{
-				Type: "link",
-				Attrs: map[string]interface{}{
-					"href":   url,
-					"target": "_blank",
-				},
-			},
-		},
+func plainText(nodes []TipTapNode) string {
+	var b strings.Builder
+	for _, n := range nodes {
+		if n.Type == "hardBreak" {
+			b.WriteByte(' ')
+		}
+		b.WriteString(n.Text)
 	}
+	return b.String()
+}
+
+// linkImages turns the images in a table cell, which holds only text, into
+// links to them.
+func linkImages(n TipTapNode) TipTapNode {
+	for i, child := range n.Content {
+		if child.Type != "image" {
+			continue
+		}
+		src, _ := child.Attrs["src"].(string)
+		label, _ := child.Attrs["alt"].(string)
+		if label == "" {
+			label = src
+		}
+		if child.Attrs["wiki"] == true {
+			n.Content[i] = TipTapNode{Type: WikiLinkType, Attrs: map[string]interface{}{"target": src, "label": ""}}
+		} else {
+			n.Content[i] = TipTapNode{Type: "text", Text: label, Marks: []TipTapMark{linkMark(src)}}
+		}
+	}
+	return n
 }
