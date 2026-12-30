@@ -20,6 +20,11 @@ func RegisterUser(api *echo.Group, h handler.Handler, authMiddleware middlewares
 	g.POST("/:id/avatar", h.UploadAvatar)
 	g.DELETE("/:id/avatar", h.RemoveAvatar)
 
+	// Accounts at other services that sign the user in
+	g.GET("/:id/identities", h.ListIdentities)
+	g.POST("/:id/identities/:provider/start", h.StartLinkIdentity)
+	g.DELETE("/:id/identities/:identityId", h.DeleteIdentity)
+
 	// API Key management routes
 	apiKeys := g.Group("/:id/api-keys")
 	apiKeys.GET("", h.ListAPIKeys)            // GET /api/v1/users/:id/api-keys

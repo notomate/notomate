@@ -81,13 +81,17 @@ func (h *Handler) SignIn(c echo.Context) error {
 	// password, so the answer does not tell which emails have an account.
 	account, passwordHash := strings.ToLower(req.Email), unknownUserHash
 	if len(users) > 0 {
-		account, passwordHash = users[0].ID, []byte(users[0].PasswordHash)
+		account = users[0].ID
+		// People who signed up through another service have no password.
+		if users[0].PasswordHash != "" {
+			passwordHash = []byte(users[0].PasswordHash)
+		}
 	}
 	attempt := account + " " + clientIP(c)
 	if !h.signIns.allow(attempt) {
 		return tooManyAttempts(c)
 	}
-	if bcrypt.CompareHashAndPassword(passwordHash, []byte(req.Password)) != nil || len(users) == 0 {
+	if bcrypt.CompareHashAndPassword(passwordHash, []byte(req.Password)) != nil || len(users) == 0 || users[0].PasswordHash == "" {
 		return c.JSON(http.StatusUnauthorized, map[string]string{
 			"error": "Login failed",
 		})

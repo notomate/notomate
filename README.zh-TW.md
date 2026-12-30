@@ -60,6 +60,15 @@ Notomate 在 `/mcp` 提供 [MCP](https://modelcontextprotocol.io) 端點，讓 A
 
 除非你另外選擇，連線預設為唯讀，可在 **設定 → API 金鑰** 中移除。
 
+### 用 Google、GitHub 或自己的身分伺服器登入
+
+可以用 Google、GitHub，或任何 OpenID Connect 伺服器（例如 Keycloak、Authentik）註冊與登入。請在 `.env` 設定 `APP_PUBLIC_URL` 和該服務的 `AUTH_*`，取得方式請見 [`.env.example`](./.env.example)。
+
+- 每個人都可以在 **設定** 連結多個帳號，同一個服務也可以，之後用任何一個都能登入。
+- 如果第三方帳號的電子郵件在這裡已經有人使用，不會自動連結：請先用原本的方式登入，再到設定中連結。
+- 站台的第一個帳號（擁有者）要用電子郵件和密碼建立。
+- 設定 `APP_DISABLE_SIGNUP` 後，只有已連結的帳號能用這種方式登入。
+
 ### 保護你的筆記
 
 - **刪除的筆記**會先在工作區的垃圾桶保留 30 天（`TRASH_RETENTION_DAYS`），建立者可以復原。

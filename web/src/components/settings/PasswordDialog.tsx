@@ -11,13 +11,14 @@ interface PasswordDialogProps {
     account: string
     /** Ask for the current password too, as when people change their own. */
     askCurrent?: boolean
+    title?: string
     /** Resolves to true when the password was changed. */
     onSave: (password: string, currentPassword: string) => Promise<boolean>
     onClose: () => void
 }
 
 /** Mount it to open it, so the typed passwords are gone once it closes. */
-const PasswordDialog = ({ account, askCurrent = false, onSave, onClose }: PasswordDialogProps) => {
+const PasswordDialog = ({ account, askCurrent = false, title, onSave, onClose }: PasswordDialogProps) => {
     const { t } = useTranslation()
     const [current, setCurrent] = useState("")
     const [password, setPassword] = useState("")
@@ -41,7 +42,7 @@ const PasswordDialog = ({ account, askCurrent = false, onSave, onClose }: Passwo
     }
 
     return (
-        <Modal open onOpenChange={(open) => { if (!open && !saving) onClose() }} title={t("pages.preferences.changePassword")}>
+        <Modal open onOpenChange={(open) => { if (!open && !saving) onClose() }} title={title ?? t("pages.preferences.changePassword")}>
             <form className="space-y-4" onSubmit={handleSubmit}>
                 <p className="-mt-2 text-sm text-muted-foreground break-words">{account}</p>
                 {askCurrent && (

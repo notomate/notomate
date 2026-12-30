@@ -5,6 +5,8 @@ import { signIn } from '@/api/auth';
 import logo from '@/assets/app.svg'
 import BrandPanel from '@/components/illustrations/BrandPanel';
 import CollabIllustration from '@/components/illustrations/CollabIllustration';
+import ProviderButtons from '@/components/signinproviders/ProviderButtons';
+import ProviderError from '@/components/signinproviders/ProviderError';
 import ProjectInfo from '@/components/ProjectInfo';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/stores/toast';
@@ -87,6 +89,8 @@ const SignIn: React.FC = () => {
                         </p>
                     </div>
 
+                    <ProviderError />
+
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div className="space-y-2">
                             <Label htmlFor="email">{t("form.email")}</Label>
@@ -143,6 +147,8 @@ const SignIn: React.FC = () => {
                             )}
                         </div>
                     </form>
+
+                    <ProviderButtons />
 
                     <div className="text-center">
                         <a

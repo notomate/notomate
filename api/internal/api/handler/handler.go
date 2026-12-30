@@ -8,6 +8,7 @@ import (
 	"github.com/notomate/notomate/internal/imagevariant"
 	"github.com/notomate/notomate/internal/model"
 	"github.com/notomate/notomate/internal/sharelink"
+	"github.com/notomate/notomate/internal/sso"
 	"github.com/notomate/notomate/internal/storage"
 )
 
@@ -19,6 +20,7 @@ type Handler struct {
 	actionMarket   *actionmarket.Service
 	images         *imagevariant.Service
 	shareLinks     *sharelink.Resolver
+	signInWith     []*sso.Provider
 	// Handlers are copied by value; these are shared.
 	signIns         *attemptLimiter
 	passwordChanges *attemptLimiter
@@ -46,6 +48,7 @@ func NewHandler(r db.DB, s storage.Storage) *Handler {
 		actionMarket: actionmarket.NewService(r, github.NewClient(), encryptionKey),
 		images:       imagevariant.NewService(s, r),
 		shareLinks:   sharelink.NewResolver(),
+		signInWith:   sso.FromConfig(),
 
 		signIns:         newAttemptLimiter(passwordAttempts, passwordAttemptRefill),
 		passwordChanges: newAttemptLimiter(passwordAttempts, passwordAttemptRefill),

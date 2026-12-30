@@ -160,8 +160,9 @@ func (h Handler) ChangePassword(c echo.Context) error {
 	if !h.passwordChanges.allow(id) {
 		return tooManyAttempts(c)
 	}
+	// Someone who signed up through another service sets their first password.
 	// Not 401: the session is fine, and the web app would sign the user out.
-	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.CurrentPassword)) != nil {
+	if u.PasswordHash != "" && bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.CurrentPassword)) != nil {
 		return echo.NewHTTPError(http.StatusForbidden, "The current password is incorrect.")
 	}
 	h.passwordChanges.reset(id)

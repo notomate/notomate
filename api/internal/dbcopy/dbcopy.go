@@ -50,6 +50,7 @@ var tables = []table{
 	{name: "widgets", fks: []fk{{column: "workspace_id", parent: "workspaces"}}, selfRef: "parent_id"},
 	{name: "api_keys", fks: []fk{{column: "user_id", parent: "users"}}},
 	{name: "home_views", fks: []fk{{column: "user_id", parent: "users"}}},
+	{name: "user_identities", fks: []fk{{column: "user_id", parent: "users"}}},
 	{name: "oauth_clients"},
 	{name: "oauth_codes", fks: []fk{{column: "user_id", parent: "users"}}},
 	{name: "oauth_grants", fks: []fk{{column: "user_id", parent: "users"}}},

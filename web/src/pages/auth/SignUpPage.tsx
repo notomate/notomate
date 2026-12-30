@@ -5,6 +5,7 @@ import { signUp } from '@/api/auth';
 import logo from '@/assets/app.svg'
 import BrandPanel from '@/components/illustrations/BrandPanel';
 import CollabIllustration from '@/components/illustrations/CollabIllustration';
+import ProviderButtons from '@/components/signinproviders/ProviderButtons';
 import ProjectInfo from '@/components/ProjectInfo';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/stores/toast';
@@ -169,6 +170,8 @@ const SignUp: React.FC = () => {
               {t("actions.signup")}
             </Button>
           </form>
+
+          <ProviderButtons />
           <ProjectInfo showVersion />
         </div>
       </div>

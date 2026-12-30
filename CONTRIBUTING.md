@@ -70,7 +70,7 @@ CI runs all of them on every push and pull request.
 
 ### Browser tests
 
-They start the real services on an empty SQLite database, so stop your own first: they need ports 8080, 50051, 3000, 4000 and 4173. They test the production build of `web`, so build it after a change.
+They start the real services on an empty SQLite database, so stop your own first: they need ports 8080, 50051, 3000, 4000, 4173 and 4180. They test the production build of `web`, so build it after a change.
 
 ```bash
 (cd web && npm run build)

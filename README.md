@@ -60,6 +60,15 @@ Notomate serves an [MCP](https://modelcontextprotocol.io) endpoint at `/mcp`, so
 
 Connections are read-only unless you choose otherwise, and can be removed under **Settings → API Keys**.
 
+### Signing in with Google, GitHub or your own identity server
+
+People can sign up and in with Google, GitHub, or any OpenID Connect server such as Keycloak or Authentik. Set `APP_PUBLIC_URL` and the service's `AUTH_*` settings in `.env`; [`.env.example`](./.env.example) says where to get them.
+
+- Everyone can link several accounts, also of the same service, under **Settings**, and sign in with any of them.
+- An account whose email is already used here is not linked by itself: sign in the usual way first, then link it.
+- The first account of the instance, its owner, is created with an email and password.
+- With `APP_DISABLE_SIGNUP`, only accounts that are already linked can sign in this way.
+
 ### Keeping notes safe
 
 - **Deleted notes** go to the workspace's trash for 30 days (`TRASH_RETENTION_DAYS`), and whoever created them can restore them.

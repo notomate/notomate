@@ -9,7 +9,7 @@ import (
 )
 
 func (s *DB) CreateUser(u model.User) error {
-	return gorm.G[model.User](s.db).Create(context.Background(), &u)
+	return gorm.G[model.User](s.getDB()).Create(context.Background(), &u)
 }
 
 func (s *DB) FindUsers(f model.UserFilter) ([]model.User, error) {
@@ -70,7 +70,11 @@ func (s *DB) UpdateUserAvatar(u model.User) error {
 }
 
 func (s *DB) DeleteUser(id string) error {
-	_, err := gorm.G[model.User](s.getDB()).Where("id = ?", id).Delete(context.Background())
-
-	return err
+	return s.getDB().Transaction(func(tx *gorm.DB) error {
+		// SQLite doesn't enforce the foreign key that would do this.
+		if err := tx.Where("user_id = ?", id).Delete(&model.UserIdentity{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("id = ?", id).Delete(&model.User{}).Error
+	})
 }

@@ -55,6 +55,17 @@ const (
 	GRPC_PORT             = "grpc_port"
 	MESSAGING_ADDR        = "messaging_addr"
 
+	// Sign-in with other services (see internal/sso). Each is on once its
+	// client id and secret are set.
+	AUTH_GOOGLE_CLIENT_ID     = "auth_google_client_id"
+	AUTH_GOOGLE_CLIENT_SECRET = "auth_google_client_secret"
+	AUTH_GITHUB_CLIENT_ID     = "auth_github_client_id"
+	AUTH_GITHUB_CLIENT_SECRET = "auth_github_client_secret"
+	AUTH_OIDC_ISSUER          = "auth_oidc_issuer"
+	AUTH_OIDC_NAME            = "auth_oidc_name"
+	AUTH_OIDC_CLIENT_ID       = "auth_oidc_client_id"
+	AUTH_OIDC_CLIENT_SECRET   = "auth_oidc_client_secret"
+
 	RUNNER_REGISTRATION_TOKEN      = "runner_registration_token"
 	WORKFLOW_NOTE_DEBOUNCE_SECONDS = "workflow_note_debounce_seconds"
 	WORKFLOW_LOG_MAX_LINES         = "workflow_log_max_lines"
@@ -97,6 +108,7 @@ func Init() {
 	C.SetDefault(APP_PUBLIC_URL, "")
 	C.SetDefault(GRPC_PORT, "50051")
 	C.SetDefault(MESSAGING_ADDR, "")
+	C.SetDefault(AUTH_OIDC_NAME, "OpenID Connect")
 	C.SetDefault(RUNNER_REGISTRATION_TOKEN, "")
 	C.SetDefault(WORKFLOW_NOTE_DEBOUNCE_SECONDS, 10)
 	C.SetDefault(WORKFLOW_LOG_MAX_LINES, 10000)

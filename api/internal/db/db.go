@@ -9,6 +9,7 @@ import (
 type DB interface {
 	Uow
 	UserRepository
+	UserIdentityRepository
 	NoteRepository
 	NoteVersionRepository
 	NoteCollabStateRepository
@@ -49,6 +50,15 @@ type UserRepository interface {
 	UpdateUserWithDisabled(u model.User) error
 	UpdateUserAvatar(u model.User) error
 	DeleteUser(id string) error
+}
+
+// UserIdentityRepository stores the accounts at other services that sign users in.
+type UserIdentityRepository interface {
+	CreateUserIdentity(i model.UserIdentity) error
+	FindUserIdentity(issuer, subject string) (model.UserIdentity, error)
+	// FindUserIdentities returns the user's identities, oldest first.
+	FindUserIdentities(userID string) ([]model.UserIdentity, error)
+	DeleteUserIdentity(id string) error
 }
 type HomeViewRepository interface {
 	// FindHomeViews returns the user's views in order.
