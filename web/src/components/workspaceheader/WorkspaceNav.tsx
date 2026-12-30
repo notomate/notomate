@@ -1,15 +1,11 @@
 import { Link, NavLink } from "react-router-dom"
 import { useTranslation } from "react-i18next"
-import { useQuery } from "@tanstack/react-query"
-import { Edit, Folder, LayoutGrid, MessageSquare, Pin, Settings, Trash2, Workflow, type LucideIcon } from "lucide-react"
-import { getNotes, NoteData } from "@/api/note"
+import { Edit, Pin, Settings } from "lucide-react"
 import useCreateNote from "@/hooks/use-create-note"
 import { cn } from "@/lib/utils"
 import { useWorkspaceStore } from "@/stores/workspace"
 import { navItemClass, navTitleClass, navTitleRowClass } from "./nav-item"
-
-/** Pinned notes fetched for the count; a full page shows as "N+". */
-const PINNED_COUNT_LIMIT = 100
+import { usePinnedCount, workspaceLinks } from "./workspace-links"
 
 interface WorkspaceNavProps {
     workspaceId: string
@@ -22,8 +18,10 @@ interface WorkspaceNavProps {
 
 /**
  * The workspace's name with a settings icon, New note, Pinned and links to the
- * workspace's pages. On the workspace home it is tiles above the notes; from `lg`,
- * there and on the pages it links to, a list in the column beside the content.
+ * workspace's pages. On the workspace home it is a line of tiles above the
+ * notes that scrolls sideways, like HomeNav; from `lg`, there and on the pages it links
+ * to, a list in the column beside the content. Below `lg` those pages have
+ * WorkspaceMenuSheet instead.
  */
 const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
     const { t } = useTranslation()
@@ -31,23 +29,9 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
     const workspaceName = getWorkspaceById(workspaceId)?.name
     const { handleCreateNote, isPending: isCreatingNote } = useCreateNote(workspaceId)
 
-    const { data: pinnedNotes = [] } = useQuery<NoteData[]>({
-        queryKey: ['notes', workspaceId, 'pinned'],
-        queryFn: () => getNotes(workspaceId, 1, PINNED_COUNT_LIMIT, "", undefined, undefined, true),
-        enabled: !!workspaceId,
-        refetchOnWindowFocus: false,
-        staleTime: 0,
-    })
-    const pinnedCount = pinnedNotes.length >= PINNED_COUNT_LIMIT ? `${PINNED_COUNT_LIMIT}+` : String(pinnedNotes.length)
-
+    const pinnedCount = usePinnedCount(workspaceId)
     const base = `/workspaces/${workspaceId}`
-    const links: { to: string, label: string, icon: LucideIcon }[] = [
-        { to: `${base}/files`, label: t("menu.files"), icon: Folder },
-        { to: `${base}/views`, label: t("menu.views"), icon: LayoutGrid },
-        { to: `${base}/workflows`, label: t("menu.workflows"), icon: Workflow },
-        { to: `${base}/messaging`, label: t("menu.messaging"), icon: MessageSquare },
-        { to: `${base}/trash`, label: t("menu.trash"), icon: Trash2 },
-    ]
+    const links = workspaceLinks(workspaceId, t)
 
     const pinnedLabel = (
         <>
@@ -63,7 +47,7 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
     )
 
     return (
-        <div className="px-4 pt-4 lg:pe-0 lg:pb-4">
+        <div className="pt-4 lg:ps-4 lg:pb-4">
             {/* Below lg the name and settings link live in the mobile top bar. */}
             <div className={navTitleRowClass}>
                 {workspaceName && (
@@ -85,8 +69,8 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
                     <Settings size={18} />
                 </NavLink>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 lg:flex lg:flex-col lg:gap-0.5">
-                <button onClick={handleCreateNote} disabled={isCreatingNote} className={navItemClass()}>
+            <div className="flex gap-2 max-lg:px-4 max-lg:overflow-x-auto hide-scrollbar lg:flex-col lg:gap-0.5">
+                <button onClick={handleCreateNote} disabled={isCreatingNote} className={cn(navItemClass(), "max-lg:shrink-0")}>
                     <Edit size={16} className="shrink-0" />
                     <span className="truncate">{t("actions.newNote")}</span>
                 </button>
@@ -95,15 +79,15 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
                         type="button"
                         onClick={() => pinned.onChange(!pinned.active)}
                         aria-pressed={pinned.active}
-                        className={navItemClass(pinned.active)}
+                        className={cn(navItemClass(pinned.active), "max-lg:shrink-0")}
                     >
                         {pinnedLabel}
                     </button>
                 ) : (
-                    <Link to={`${base}?pinned=1`} className={navItemClass()}>{pinnedLabel}</Link>
+                    <Link to={`${base}?pinned=1`} className={cn(navItemClass(), "max-lg:shrink-0")}>{pinnedLabel}</Link>
                 )}
                 {links.map(({ to, label, icon: Icon }) => (
-                    <NavLink key={to} to={to} className={({ isActive }) => navItemClass(isActive)}>
+                    <NavLink key={to} to={to} className={({ isActive }) => cn(navItemClass(isActive), "max-lg:shrink-0")}>
                         {({ isActive }) => (
                             <>
                                 <Icon size={16} className={cn("shrink-0", !isActive && "text-muted-foreground")} />
