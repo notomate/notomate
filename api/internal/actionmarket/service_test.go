@@ -207,6 +207,26 @@ func TestSyncPrivateRepoNeedsToken(t *testing.T) {
 	}
 }
 
+func TestTokenCanBeReplacedAfterSecretChange(t *testing.T) {
+	d := newTestDB(t)
+	key := testKey
+	svc := NewService(d, fakeRepo(t, "", nil), func() string { return key })
+	if err := svc.SaveToken(testWorkspace, "u1", "old"); err != nil {
+		t.Fatal(err)
+	}
+
+	key = "new-secret"
+	if has, err := svc.HasToken(testWorkspace); err != nil || has {
+		t.Fatalf("HasToken = %v, %v, want not set", has, err)
+	}
+	if err := svc.SaveToken(testWorkspace, "u1", "new"); err != nil {
+		t.Fatal(err)
+	}
+	if tok, err := LoadToken(d, key, testWorkspace); err != nil || tok != "new" {
+		t.Fatalf("LoadToken = %q, %v", tok, err)
+	}
+}
+
 func TestActionSourcesAreScopedToWorkspace(t *testing.T) {
 	d := newTestDB(t)
 	svc := NewService(d, fakeRepo(t, "", map[string]string{"action.yml": strings.Replace(composite, "%s", "X", 1)}), func() string { return testKey })

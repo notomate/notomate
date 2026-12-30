@@ -204,6 +204,13 @@ func (s *runnerServer) FetchTask(ctx context.Context, _ *FetchTaskRequest) (*Fet
 		job, err := s.engine.ClaimJob(runner.ID, labels)
 		if err == nil {
 			payload, err := s.buildTaskPayload(job)
+			var unreadable unreadableSecretsError
+			if errors.As(err, &unreadable) {
+				if err := s.failJob(job, unreadable.Error()); err != nil {
+					return nil, err
+				}
+				continue
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -328,15 +335,42 @@ func (s *runnerServer) loadVarsAndSecrets(workspaceID string) (map[string]string
 		return nil, nil, status.Errorf(codes.Internal, "load secrets: %v", err)
 	}
 	secrets := make(map[string]string, len(secretRows))
+	var unreadable unreadableSecretsError
 	for _, sec := range secretRows {
 		plaintext, err := util.Decrypt(sec.ValueEncrypted, config.C.GetString(config.APP_SECRET))
 		if err != nil {
-			return nil, nil, status.Errorf(codes.Internal, "decrypt secret %q: %v", sec.Key, err)
+			unreadable = append(unreadable, sec.Key)
+			continue
 		}
 		secrets[sec.Key] = plaintext
 	}
+	if len(unreadable) > 0 {
+		return nil, nil, unreadable
+	}
 
 	return vars, secrets, nil
+}
+
+// unreadableSecretsError names the workflow secrets that can't be decrypted,
+// which happens to all those saved before APP_SECRET was changed.
+type unreadableSecretsError []string
+
+func (e unreadableSecretsError) Error() string {
+	return "Cannot read these secrets, because APP_SECRET was changed after they were saved: " +
+		strings.Join(e, ", ") + ". Enter their values again, or delete them, then run the workflow again."
+}
+
+// failJob ends a claimed job that can't be handed to its runner, with the
+// reason as its log. Otherwise it would stay running forever.
+func (s *runnerServer) failJob(job model.WorkflowJob, reason string) error {
+	now := time.Now().UTC().Format(time.RFC3339)
+	if err := s.db.AppendWorkflowJobLogs(job.ID, 1, []string{reason}, now); err != nil {
+		return status.Errorf(codes.Internal, "append logs: %v", err)
+	}
+	if err := s.db.UpdateWorkflowJobStatus(job.ID, model.WorkflowRunStatusFailure, "", now); err != nil {
+		return status.Errorf(codes.Internal, "update job: %v", err)
+	}
+	return s.rollUpRunStatus(job.RunID)
 }
 
 func (s *runnerServer) UpdateTask(ctx context.Context, req *UpdateTaskRequest) (*UpdateTaskResponse, error) {

@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -25,6 +26,7 @@ import (
 	"github.com/notomate/notomate/internal/db/sqlitedb"
 	"github.com/notomate/notomate/internal/model"
 	"github.com/notomate/notomate/internal/storage/localfile"
+	"github.com/notomate/notomate/internal/util"
 	"github.com/notomate/notomate/internal/workflow"
 )
 
@@ -254,5 +256,66 @@ func TestRunnerProtocol(t *testing.T) {
 		&UpdateTaskRequest{JobID: job.JobID, Status: model.WorkflowRunStatusFailure}, &taskResp)
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("expected PermissionDenied for foreign job, got %v", err)
+	}
+}
+
+// After APP_SECRET changes, a run fails and says which secrets to enter again,
+// instead of staying "running"; entering them makes runs work again.
+func TestFetchTaskFailsJobWithUnreadableSecrets(t *testing.T) {
+	database, engine, conn := setupRunnerTest(t)
+	ctx := context.Background()
+
+	var reg RegisterResponse
+	if err := conn.Invoke(ctx, "/runner.RunnerService/Register",
+		&RegisterRequest{RegistrationToken: testRegistrationToken, Name: "r1"}, &reg); err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	fetch := func(limit time.Duration) (FetchTaskResponse, error) {
+		fetchCtx, cancel := context.WithTimeout(authCtx(ctx, reg.SessionToken), limit)
+		defer cancel()
+		var resp FetchTaskResponse
+		err := conn.Invoke(fetchCtx, "/runner.RunnerService/FetchTask", &FetchTaskRequest{}, &resp)
+		return resp, err
+	}
+	encrypt := func(value, key string) string {
+		encrypted, err := util.Encrypt(value, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return encrypted
+	}
+
+	run := createTestRun(t, database, engine)
+	for key, value := range map[string]string{
+		"OLD_TOKEN": encrypt("old", "previous-secret"),
+		"GOOD":      encrypt("good", "test-secret"),
+	} {
+		if err := database.CreateWorkflowSecret(model.WorkflowSecret{ID: key, WorkspaceID: "ws1", Key: key, ValueEncrypted: value}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if resp, err := fetch(time.Second); status.Code(err) != codes.DeadlineExceeded && (err != nil || resp.Found) {
+		t.Fatalf("expected no task, got %+v err %v", resp, err)
+	}
+	if got, err := database.FindWorkflowRun(model.WorkflowRun{ID: run.ID}); err != nil || got.Status != model.WorkflowRunStatusFailure {
+		t.Fatalf("run = %+v err %v, want failure", got, err)
+	}
+	jobs, err := database.FindWorkflowJobs(model.WorkflowJobFilter{RunID: run.ID})
+	if err != nil || len(jobs) != 1 || jobs[0].Status != model.WorkflowRunStatusFailure {
+		t.Fatalf("jobs = %+v err %v, want one failure", jobs, err)
+	}
+	logs, err := database.FindWorkflowJobLogs(jobs[0].ID, 0, 0)
+	if err != nil || len(logs) != 1 || !strings.Contains(logs[0].Content, "OLD_TOKEN") || strings.Contains(logs[0].Content, "GOOD") {
+		t.Fatalf("logs = %+v err %v", logs, err)
+	}
+
+	if err := database.UpdateWorkflowSecret("ws1", "OLD_TOKEN", encrypt("new", "test-secret"), "", "u1"); err != nil {
+		t.Fatal(err)
+	}
+	createTestRun(t, database, engine)
+	resp, err := fetch(5 * time.Second)
+	if err != nil || !resp.Found || resp.Job.Secrets["OLD_TOKEN"] != "new" || resp.Job.Secrets["GOOD"] != "good" {
+		t.Fatalf("fetch = %+v err %v", resp, err)
 	}
 }

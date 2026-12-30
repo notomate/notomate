@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -40,7 +41,8 @@ func NewService(d db.DB, client *github.Client, encryptionKey func() string) *Se
 	return &Service{db: d, client: client, encryptionKey: encryptionKey, now: time.Now}
 }
 
-// LoadToken returns the workspace's GitHub token, or "" when none is set.
+// LoadToken returns the workspace's GitHub token, or "" when none is set. One
+// encrypted with an earlier APP_SECRET can't be recovered and counts as not set.
 func LoadToken(d db.DB, encryptionKey, workspaceID string) (string, error) {
 	i, err := d.FindWorkspaceIntegration(workspaceID, model.WorkspaceIntegrationProviderGitHub)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -51,7 +53,8 @@ func LoadToken(d db.DB, encryptionKey, workspaceID string) (string, error) {
 	}
 	plain, err := util.Decrypt(i.ConfigEncrypted, encryptionKey)
 	if err != nil {
-		return "", fmt.Errorf("decrypt github config: %w", err)
+		log.Printf("github: cannot decrypt the token of workspace %s, was APP_SECRET changed? Enter the token again in the workflow settings: %v", workspaceID, err)
+		return "", nil
 	}
 	var cfg tokenConfig
 	if err := json.Unmarshal([]byte(plain), &cfg); err != nil {
