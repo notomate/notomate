@@ -66,8 +66,6 @@ const TrashPage = () => {
         actions={notes.length > 0 && <HeaderAction icon={Trash2} label={t("trash.emptyTrash")} onClick={handleEmpty} disabled={busy} danger />}
     >
         <div className="max-w-3xl">
-            <p className="pb-3 text-sm text-muted-foreground">{t("trash.hint")}</p>
-
             {isLoading ? (
                 <NoteCardSkeleton />
             ) : isError ? (

@@ -39,7 +39,6 @@ export default {
     download: "Download",
   },
   trash: {
-    hint: "Notes you delete in this workspace. Only you can see them.",
     empty: "The trash is empty",
     deletedOn: "Deleted {{date}}",
     purgedOn: "Gone for good on {{date}}",

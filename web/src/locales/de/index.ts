@@ -39,7 +39,6 @@ export default {
     download: "Herunterladen",
   },
   trash: {
-    hint: "Notizen, die Sie in diesem Arbeitsbereich gelöscht haben. Nur Sie können sie sehen.",
     empty: "Der Papierkorb ist leer",
     deletedOn: "Gelöscht am {{date}}",
     purgedOn: "Endgültig gelöscht am {{date}}",

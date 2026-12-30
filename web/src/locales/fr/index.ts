@@ -39,7 +39,6 @@ export default {
     download: "Télécharger",
   },
   trash: {
-    hint: "Les notes que vous avez supprimées dans cet espace de travail. Vous seul pouvez les voir.",
     empty: "La corbeille est vide",
     deletedOn: "Supprimée le {{date}}",
     purgedOn: "Suppression définitive le {{date}}",

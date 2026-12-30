@@ -39,7 +39,6 @@ export default {
     download: "ダウンロード",
   },
   trash: {
-    hint: "このワークスペースであなたが削除したノートです。あなただけが見られます。",
     empty: "ゴミ箱は空です",
     deletedOn: "{{date}} に削除",
     purgedOn: "{{date}} に完全に削除",

@@ -39,7 +39,6 @@ export default {
     download: "Descargar",
   },
   trash: {
-    hint: "Notas que eliminaste en este espacio de trabajo. Solo tú puedes verlas.",
     empty: "La papelera está vacía",
     deletedOn: "Eliminada el {{date}}",
     purgedOn: "Se eliminará para siempre el {{date}}",

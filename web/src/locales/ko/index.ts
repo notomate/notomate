@@ -39,7 +39,6 @@ export default {
     download: "다운로드",
   },
   trash: {
-    hint: "이 워크스페이스에서 삭제한 노트입니다. 본인만 볼 수 있습니다.",
     empty: "휴지통이 비어 있습니다",
     deletedOn: "{{date}}에 삭제됨",
     purgedOn: "{{date}}에 영구 삭제",

@@ -39,7 +39,6 @@ export default {
     download: "下載",
   },
   trash: {
-    hint: "你在這個工作區刪除的筆記，只有你看得到。",
     empty: "垃圾桶是空的",
     deletedOn: "刪除於 {{date}}",
     purgedOn: "{{date}} 永久刪除",

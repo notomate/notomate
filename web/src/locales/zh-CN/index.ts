@@ -39,7 +39,6 @@ export default {
     download: "下载",
   },
   trash: {
-    hint: "你在此工作区删除的笔记，只有你能看到。",
     empty: "回收站是空的",
     deletedOn: "删除于 {{date}}",
     purgedOn: "{{date}} 永久删除",
