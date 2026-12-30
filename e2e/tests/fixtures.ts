@@ -47,11 +47,17 @@ export class Workspace {
 
 /** Every test gets a new signed-in account with a workspace of its own. */
 export const test = base.extend<{ account: Account; workspace: Workspace }>({
-  account: async ({ context }, use) => {
+  account: [async ({ context }, use) => {
     const account = newAccount()
-    await json(await context.request.post('/api/v1/signup', { data: account }))
+    let res = await context.request.post('/api/v1/signup', { data: account })
+    // All tests share an address, which gets 20 sign-ups and then one every 10 seconds.
+    while (res.status() === 429) {
+      await new Promise((resolve) => setTimeout(resolve, 2_000))
+      res = await context.request.post('/api/v1/signup', { data: account })
+    }
+    await json(res)
     await use(account)
-  },
+  }, { timeout: 90_000 }],
   workspace: async ({ context, account }, use) => {
     void account
     await use(await Workspace.create(context.request))

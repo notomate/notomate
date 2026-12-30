@@ -1,10 +1,13 @@
 // Package noteexport writes a workspace as a zip archive that is useful
 // without Notomate: each note as a Markdown file, the attachments, and the
-// views (kanban boards, calendars, ...) as JSON.
+// views (kanban boards, calendars, ...) as JSON. A manifest and each note's own
+// content are added for noteimport, as Markdown can't hold every block.
 package noteexport
 
 import (
 	"archive/zip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -23,6 +26,44 @@ import (
 
 const pageSize = 100
 
+// ManifestName is the archive's manifest. The content of its notes is in
+// ContentFolder, which is hidden as only noteimport reads it.
+const (
+	ManifestName    = "notomate.json"
+	ManifestVersion = 1
+	ContentFolder   = ".notomate"
+	ProblemsName    = "export-problems.txt"
+)
+
+// Manifest says what the files of an archive were in the workspace.
+type Manifest struct {
+	Version     int            `json:"notomate_export"`
+	WorkspaceID string         `json:"workspace_id"`
+	Notes       []ManifestNote `json:"notes"`
+	Files       []ManifestFile `json:"files"`
+	Views       []ManifestView `json:"views"`
+}
+
+type ManifestNote struct {
+	ID       string `json:"id"`
+	ParentID string `json:"parent_id,omitempty"`
+	Path     string `json:"path"`
+	// SHA256 is of the Markdown file: once that is edited, it is what counts,
+	// not the content beside it.
+	SHA256  string `json:"sha256"`
+	Content string `json:"content"` // path of the TipTap JSON
+}
+
+type ManifestFile struct {
+	Name string `json:"name"` // the stored name, as in the file's address
+	Path string `json:"path"`
+}
+
+type ManifestView struct {
+	ID   string `json:"id"`
+	Path string `json:"path"`
+}
+
 type exporter struct {
 	db          db.DB
 	storage     storage.Storage
@@ -35,6 +76,7 @@ type exporter struct {
 	views    map[string]string // view id -> path
 	files    map[string]string // stored file name -> path
 	problems []string
+	manifest Manifest
 }
 
 // Write writes the archive of what the user can see in the workspace: its
@@ -44,6 +86,13 @@ func Write(w io.Writer, database db.DB, store storage.Storage, workspaceID, user
 	e := &exporter{
 		db: database, storage: store, workspaceID: workspaceID, userID: userID, zip: zip.NewWriter(w),
 		used: map[string]bool{}, notes: map[string]string{}, views: map[string]string{}, files: map[string]string{},
+		manifest: Manifest{
+			Version: ManifestVersion, WorkspaceID: workspaceID,
+			Notes: []ManifestNote{}, Files: []ManifestFile{}, Views: []ManifestView{},
+		},
+	}
+	for _, name := range []string{ManifestName, ProblemsName, ContentFolder} {
+		e.used[strings.ToLower(name)] = true
 	}
 	// Names first, as notes link to each other, to files and to views.
 	noteIDs, err := e.nameNotes()
@@ -74,9 +123,16 @@ func Write(w io.Writer, database db.DB, store storage.Storage, workspaceID, user
 		}
 	}
 	if len(e.problems) > 0 {
-		if err := e.write("export-problems.txt", "", []byte(strings.Join(e.problems, "\n")+"\n")); err != nil {
+		if err := e.write(ProblemsName, "", []byte(strings.Join(e.problems, "\n")+"\n")); err != nil {
 			return err
 		}
+	}
+	manifest, err := json.MarshalIndent(e.manifest, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := e.write(ManifestName, "", manifest); err != nil {
+		return err
 	}
 	return e.zip.Close()
 }
@@ -199,7 +255,18 @@ func (e *exporter) writeNote(id string) error {
 		View: func(id string) string { return relative(at, e.views[id]) },
 	}))
 	b.WriteString("\n")
-	return e.write(at, n.UpdatedAt, []byte(b.String()))
+	if err := e.write(at, n.UpdatedAt, []byte(b.String())); err != nil {
+		return err
+	}
+	content := path.Join(ContentFolder, safeName(n.ID)+".json")
+	if err := e.write(content, n.UpdatedAt, []byte(n.Content)); err != nil {
+		return err
+	}
+	sum := sha256.Sum256([]byte(b.String()))
+	e.manifest.Notes = append(e.manifest.Notes, ManifestNote{
+		ID: n.ID, ParentID: n.ParentID, Path: at, SHA256: hex.EncodeToString(sum[:]), Content: content,
+	})
+	return nil
 }
 
 type viewFile struct {
@@ -226,6 +293,7 @@ func (e *exporter) writeView(v model.View) error {
 	if err != nil {
 		return err
 	}
+	e.manifest.Views = append(e.manifest.Views, ManifestView{ID: v.ID, Path: e.views[v.ID]})
 	return e.write(e.views[v.ID], v.UpdatedAt, body)
 }
 
@@ -242,6 +310,7 @@ func (e *exporter) writeFile(f model.File) error {
 	if err != nil {
 		return err
 	}
+	e.manifest.Files = append(e.manifest.Files, ManifestFile{Name: f.Name, Path: at})
 	_, err = io.Copy(dst, src)
 	return err
 }

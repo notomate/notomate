@@ -58,7 +58,8 @@ func (h Handler) Upload(c echo.Context) error {
 // the resumable (tus) upload.
 func (h Handler) persistWorkspaceFile(workspaceId string, user model.User, originalName string, size int64, r io.Reader) (model.File, error) {
 	ext := filepath.Ext(originalName)
-	newFileName := time.Now().Format("20060102150405") + "_" + randStringRunes(4) + ext
+	// Long enough for an import, which saves thousands of files in a second.
+	newFileName := time.Now().Format("20060102150405") + "_" + randStringRunes(12) + ext
 
 	// Peek at the head of images for their dimensions; Save then reads the
 	// same buffered stream, so the file is still read only once.

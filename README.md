@@ -77,6 +77,7 @@ After 5 wrong passwords an account is locked for 15 minutes for the address they
 
 - **Deleted notes** go to the workspace's trash for 30 days (`TRASH_RETENTION_DAYS`), and whoever created them can restore them.
 - **Export:** workspace settings download the notes you can see as Markdown, with their files.
+- **Import:** workspace settings also take back such an export, as well as a zip of Markdown files (an Obsidian vault, say) or a single `.md` file. Comments, version history and workflows are not part of an export.
 - **Forgotten passwords:** under **Settings → User Management**, the owner creates a link that sets a new password once, within 24 hours. An owner who forgot their own runs `docker compose exec notomate-api ./cli reset-password`.
 
 An export is not a backup of the instance. For that, back up the database and the uploaded files.

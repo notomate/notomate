@@ -26,6 +26,13 @@ const (
 	HeaderFileHeight = "Notomate-File-Height"
 )
 
+// Metadata "purpose" of an upload that is imported rather than kept as a
+// file. The response then carries the id to ask for its progress with.
+const (
+	uploadPurposeImport = "import"
+	HeaderImportID      = "Notomate-Import-Id"
+)
+
 type tusUserKey struct{}
 
 // ContextWithUser stores the authenticated user on a request context so the
@@ -116,12 +123,20 @@ func (r *ResumableUploads) preCreate(hook tusd.HookEvent) (tusd.HTTPResponse, tu
 	if err != nil || len(members) == 0 {
 		return tusd.HTTPResponse{}, tusd.FileInfoChanges{}, tusd.NewError("ERR_FORBIDDEN", "restricted to workspace members only", http.StatusForbidden)
 	}
-	return tusd.HTTPResponse{}, tusd.FileInfoChanges{MetaData: tusd.MetaData{
+	kept := tusd.MetaData{
 		"workspaceId": workspaceId,
 		"filename":    filepath.Base(filename),
 		"filetype":    meta["filetype"],
 		"userId":      user.ID,
-	}}, nil
+	}
+	if meta["purpose"] == uploadPurposeImport {
+		kept["purpose"] = uploadPurposeImport
+		kept["visibility"] = "private"
+		if meta["visibility"] == "workspace" {
+			kept["visibility"] = "workspace"
+		}
+	}
+	return tusd.HTTPResponse{}, tusd.FileInfoChanges{MetaData: kept}, nil
 }
 
 func (r *ResumableUploads) preFinish(hook tusd.HookEvent) (tusd.HTTPResponse, error) {
@@ -142,6 +157,11 @@ func (r *ResumableUploads) preFinish(hook tusd.HookEvent) (tusd.HTTPResponse, er
 		return tusd.HTTPResponse{}, err
 	}
 	meta := hook.Upload.MetaData
+	if meta["purpose"] == uploadPurposeImport {
+		reader.Close()
+		id := r.startImport(ctx, upload, hook.Upload, user)
+		return tusd.HTTPResponse{Header: tusd.HTTPHeader{HeaderImportID: id}}, nil
+	}
 	file, err := r.h.persistWorkspaceFile(meta["workspaceId"], user, meta["filename"], hook.Upload.Size, reader)
 	reader.Close()
 	if err != nil {

@@ -26,6 +26,7 @@ type Handler struct {
 	signIns         *failureLimiter
 	signInIPs       *failureLimiter
 	passwordChanges *attemptLimiter
+	imports         *importJobs
 }
 
 // WorkflowEngine is the part of the workflow trigger engine handlers need:
@@ -55,6 +56,7 @@ func NewHandler(r db.DB, s storage.Storage) *Handler {
 		signIns:         newFailureLimiter(config.SIGNIN_LOCK_FAILURES, config.SIGNIN_LOCK_MINUTES),
 		signInIPs:       newFailureLimiter(config.SIGNIN_IP_BLOCK_FAILURES, config.SIGNIN_IP_BLOCK_MINUTES),
 		passwordChanges: newAttemptLimiter(passwordAttempts, passwordAttemptRefill),
+		imports:         newImportJobs(),
 	}
 }
 

@@ -49,6 +49,8 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 	g.PUT("/:workspaceId", h.UpdateWorkspace)
 	g.DELETE("/:workspaceId", h.DeleteWorkspace)
 	g.GET("/:workspaceId/export", h.ExportWorkspace, member)
+	// An import starts as a resumable upload; see handler/import.go
+	g.GET("/:workspaceId/imports/:id", h.GetImport, member)
 
 	// Structured search over the index built by internal/search. Members
 	// only: unlike the notes list it is not meant for outside visitors.

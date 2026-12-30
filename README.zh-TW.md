@@ -77,6 +77,7 @@ Notomate 在 `/mcp` 提供 [MCP](https://modelcontextprotocol.io) 端點，讓 A
 
 - **刪除的筆記**會先在工作區的垃圾桶保留 30 天（`TRASH_RETENTION_DAYS`），建立者可以復原。
 - **匯出：**在工作區設定可以把你看得到的筆記下載成 Markdown，並附上檔案。
+- **匯入：**在工作區設定可以匯入上述匯出檔，也可以匯入 Markdown 檔的 zip（例如 Obsidian 筆記庫）或單一 `.md` 檔。留言、版本紀錄與工作流程不包含在匯出檔中。
 - **忘記密碼：**擁有者在 **設定 → 使用者管理** 產生連結，24 小時內可以設定一次新密碼。擁有者忘記自己的密碼時，請執行 `docker compose exec notomate-api ./cli reset-password`。
 
 匯出不等於整個站台的備份。要備份站台，請備份資料庫與上傳的檔案。

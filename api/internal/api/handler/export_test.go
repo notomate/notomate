@@ -78,6 +78,10 @@ func TestExportWorkspace(t *testing.T) {
 		"views/Board.json":          {`"name": "Board"`, `"a": 1`, `"To do"`, `"items": []`},
 		"files/my cat.png":          {"PNG"},
 		"export-problems.txt":       {"files/lost.pdf"},
+		".notomate/root.json":       {`{"type":"viewNode","attrs":{"viewId":"v1","name":"Board"}}`},
+		".notomate/child.json":      {},
+		".notomate/same.json":       {},
+		"notomate.json":             {`"path": "notes/Trip Tokyo/Day 1.md"`, `"parent_id": "root"`, `"name": "stored.png"`, `"path": "views/Board.json"`},
 	} {
 		body, ok := got[name]
 		if !ok {

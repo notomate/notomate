@@ -14,6 +14,7 @@ import { useCurrentUserStore } from "@/stores/current-user"
 import { toast } from "@/stores/toast"
 import { useWorkspaceStore } from "@/stores/workspace"
 import GoogleMapsSection from "./GoogleMapsSection"
+import ImportSection from "./ImportSection"
 import MembersSection from "./MembersSection"
 
 const WorkspaceNameSection = ({ workspaceId, currentName }: { workspaceId: string; currentName: string }) => {
@@ -112,6 +113,8 @@ const Settings = () => {
                         }
                     />
                 )}
+
+                {workspace && <ImportSection key={`import-${workspaceId}`} workspaceId={workspaceId} />}
 
                 {isOwner && (
                     <SettingsCard
