@@ -29,3 +29,14 @@ test('deleting from the trash is for good', async ({ page, workspace }) => {
   await expect(page.getByText('The trash is empty')).toBeVisible()
   expect((await page.request.post(`${workspace.api}/trash/${id}/restore`)).status()).toBe(404)
 })
+
+test('the trash shows notes as cards, with their formatting', async ({ page, workspace, account }) => {
+  const id = await workspace.createNote('Groceries', '## To buy\n\n- Milk')
+  await page.request.delete(`${workspace.api}/notes/${id}`)
+
+  await page.goto(`${workspace.path}/trash`)
+  await expect(page.getByRole('heading', { name: 'To buy' })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Milk' })).toBeVisible()
+  await expect(page.locator('.note-renderer').locator('../..').getByText(account.username)).toBeVisible()
+  await expect(page.getByText(/^Deleted /)).toBeVisible()
+})

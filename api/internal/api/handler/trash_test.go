@@ -69,6 +69,8 @@ func TestTrash(t *testing.T) {
 	}
 	if got := list(env.member); len(got) != 3 || got[0].PurgeAt == nil {
 		t.Fatalf("trash: %+v", got)
+	} else if got[0].WorkspaceID != "ws1" || got[0].CreatedByID != env.member.ID || got[0].CreatedBy != env.member.Name {
+		t.Errorf("trashed note lacks what a note card shows: %+v", got[0])
 	}
 	if got := list(env.outsider); len(got) != 0 {
 		t.Errorf("someone else sees the trash: %+v", got)

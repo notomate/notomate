@@ -1,4 +1,4 @@
-import { FC } from "react"
+import { FC, ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { NoteData } from "@/api/note"
@@ -22,6 +22,10 @@ interface NoteCardProps {
     commentsReadOnly?: boolean
     showComments?: boolean
     showActions?: boolean
+    /** Buttons at the end of the header, before the note's menu. */
+    actions?: ReactNode
+    /** Shown below the content. */
+    footer?: ReactNode
     /** Makes the creator clickable, e.g. to filter a list by that creator. */
     onCreatorClick?: (note: NoteData) => void
     /** Names the note's workspace, for lists that mix workspaces (the home page). */
@@ -32,7 +36,7 @@ interface NoteCardProps {
     showHeader?: boolean
 }
 
-const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showComments = true, showActions = false, onCreatorClick, workspaceBadge, showPinned, showHeader = true }) => {
+const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind = "edit", parentNoteTitle, parentNoteLinkTo, workspaceId, commentsReadOnly, showComments = true, showActions = false, actions, footer, onCreatorClick, workspaceBadge, showPinned, showHeader = true }) => {
     const { t } = useTranslation()
     // Cards that open the note read-only, or don't open it at all, keep their to-dos read-only too.
     const { content, onToggleTodo } = useNoteTodos(note, showLink && linkKind === "edit")
@@ -90,13 +94,14 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                             )}
                         </span>
                     )}
-                    {(showLink || (showActions && noteWorkspaceId && note.id)) && (
+                    {(showLink || actions || (showActions && noteWorkspaceId && note.id)) && (
                         <div className="ms-auto shrink-0 flex items-center gap-1.5 -my-1">
                             {showLink && (
                                 <Link to={linkTo || ""} title={linkKind === "open" ? t("actions.openNote") : t("actions.edit")} className="p-1 text-muted-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-md">
                                     {linkKind === "open" ? <ArrowUpRight size={16} /> : <SquarePen size={16} />}
                                 </Link>
                             )}
+                            {actions}
                             {showActions && noteWorkspaceId && note.id && (
                                 <NoteCardMenu note={note} workspaceId={noteWorkspaceId} />
                             )}
@@ -108,6 +113,7 @@ const NoteCard: FC<NoteCardProps> = ({ note, linkTo, showLink = true, linkKind =
                         <Renderer content={content} workspaceId={note.workspace_id} onToggleTodo={onToggleTodo} />
                     )}
                 </div>
+                {footer}
                 {showComments && noteWorkspaceId && note.id && (
                     <NoteCardComments workspaceId={noteWorkspaceId} noteId={note.id} commentCount={note.comment_count} readOnly={commentsReadOnly} />
                 )}

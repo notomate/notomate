@@ -10,13 +10,8 @@ import (
 )
 
 type TrashedNoteResponse struct {
-	ID         string `json:"id"`
-	Title      string `json:"title"`
-	Content    string `json:"content"`
-	Visibility string `json:"visibility"`
-	CreatedAt  string `json:"created_at"`
-	UpdatedAt  string `json:"updated_at"`
-	DeletedAt  string `json:"deleted_at"`
+	GetNoteResponse
+	DeletedAt string `json:"deleted_at"`
 	// PurgeAt is when the note is deleted for good; null if never.
 	PurgeAt *string `json:"purge_at"`
 }
@@ -52,12 +47,29 @@ func (h Handler) GetTrash(c echo.Context) error {
 	if err != nil {
 		return err
 	}
+	users := h.newUserLookup()
 	days := trash.RetentionDays()
 	res := make([]TrashedNoteResponse, 0, len(notes))
 	for _, n := range notes {
+		createdByName, createdByAvatarUrl := users.info(n.CreatedBy)
 		r := TrashedNoteResponse{
-			ID: n.ID, Title: n.Title, Content: n.Content, Visibility: n.Visibility,
-			CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, DeletedAt: *n.DeletedAt,
+			GetNoteResponse: GetNoteResponse{
+				ID:                 n.ID,
+				WorkspaceID:        n.WorkspaceID,
+				ParentID:           n.ParentID,
+				Visibility:         n.Visibility,
+				Pinned:             n.Pinned,
+				ArchivedAt:         n.ArchivedAt,
+				Title:              n.Title,
+				Content:            n.Content,
+				CreatedAt:          n.CreatedAt,
+				CreatedBy:          createdByName,
+				CreatedByID:        n.CreatedBy,
+				CreatedByAvatarUrl: createdByAvatarUrl,
+				UpdatedAt:          n.UpdatedAt,
+				UpdatedBy:          users.name(n.UpdatedBy),
+			},
+			DeletedAt: *n.DeletedAt,
 		}
 		if at, err := time.Parse(time.RFC3339, r.DeletedAt); err == nil && days > 0 {
 			purgeAt := at.AddDate(0, 0, days).Format(time.RFC3339)

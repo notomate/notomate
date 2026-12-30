@@ -77,10 +77,8 @@ export const deleteNote = async (workspaceId: string, id: string) => {
   return response.data;
 };
 
-export interface TrashedNote {
+export interface TrashedNote extends NoteData {
   id: string;
-  title: string;
-  content: string;
   deleted_at: string;
   /** When the server deletes it for good; null if it never does. */
   purge_at: string | null;
