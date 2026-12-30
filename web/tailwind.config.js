@@ -79,14 +79,14 @@ export default {
           '60%': { gridTemplateRows: '1fr', opacity: '0', transform: 'translate(var(--toast-x, 0), var(--toast-y, 0))' },
           to: { gridTemplateRows: '0fr', opacity: '0', transform: 'translate(var(--toast-x, 0), var(--toast-y, 0))' },
         },
-        'toast-countdown': {
+        countdown: {
           to: { transform: 'scaleX(0)' },
         },
       },
       animation: {
         'toast-in': 'toast-in 0.25s ease-out',
         'toast-out': 'toast-out 0.3s ease-in forwards',
-        'toast-countdown': 'toast-countdown 5s linear forwards',
+        countdown: 'countdown 5s linear forwards',
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },

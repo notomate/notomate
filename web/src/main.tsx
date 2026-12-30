@@ -41,7 +41,7 @@ const render = () => ReactDOM.createRoot(document.getElementById('root')!).rende
         </ThemeProvider>
       </QueryClientProvider>
     </Tooltip.Provider>
-    {/* Below md the upload panel and toasts share one full-width stack pinned
+    {/* Below md the upload panel and toasts share one stack pinned
         to the top so they never overlap each other; from md up the wrapper
         dissolves and each keeps its own floating corner. */}
     <div className="fixed inset-x-0 top-0 z-toast flex flex-col pointer-events-none md:contents">
