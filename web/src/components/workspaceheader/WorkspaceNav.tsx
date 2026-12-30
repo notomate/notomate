@@ -48,7 +48,7 @@ const WorkspaceNav = ({ workspaceId, pinned }: WorkspaceNavProps) => {
 
     return (
         <div className="pt-4 lg:ps-4 lg:pb-4">
-            {/* Below lg the name and settings link live in the mobile top bar. */}
+            {/* Below lg the name is in the mobile top bar and the settings link in the menu it opens. */}
             <div className={navTitleRowClass}>
                 {workspaceName && (
                     <Link to={base} className={navTitleClass}>
