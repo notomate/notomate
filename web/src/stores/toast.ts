@@ -16,13 +16,15 @@ interface ToastStore {
   removeToast: (id: string) => void;
 }
 
+let nextId = 0;
+
 export const useToastStore = create<ToastStore>((set) => ({
   toasts: [],
   addToast: (toast) =>
     set((state) => ({
       toasts: [
         ...state.toasts,
-        { id: Date.now().toString(), ...toast },
+        { id: String(nextId++), ...toast },
       ],
     })),
   removeToast: (id) =>

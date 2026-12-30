@@ -1,7 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import RequireAuth from './components/requireauth/RequireAuth';
-import { Toast } from './components/toast/Toast'
-import { useToastStore } from './stores/toast';
 import AppLayout from './components/applayout/AppLayout';
 import TopLevelPageLayout from './components/applayout/TopLevelPageLayout';
 import RedirectIfSignedIn from './components/requireauth/RedirectIfSignedIn';
@@ -55,7 +53,6 @@ const FullPageLoader = () => (
 );
 
 function App() {
-  const toasts = useToastStore((s) => s.toasts);
   const { i18n } = useTranslation();
 
   const { isLoading } = useAuth();
@@ -77,8 +74,7 @@ function App() {
   }
 
   return (
-    <>
-      <Suspense fallback={<FullPageLoader />}>
+    <Suspense fallback={<FullPageLoader />}>
       {/* No `location` prop: with one, useNavigationType() inside always says POP. */}
       <Routes>
         <Route element={<RedirectIfSignedIn />}>
@@ -141,13 +137,7 @@ function App() {
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
-      </Suspense>
-      {
-        toasts.map((t) => (
-          <Toast key={t.id} toast={t} />
-        ))
-      }
-    </>
+    </Suspense>
   )
 }
 
