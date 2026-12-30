@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"math"
@@ -85,7 +84,9 @@ func NewService(d db.DB, s storage.Storage, client *Client, encryptionKey func()
 	}
 }
 
-// GetConfig returns ErrNotConfigured when the workspace has no key.
+// GetConfig returns ErrNotConfigured when the workspace has no usable key. That
+// includes one encrypted with an earlier APP_SECRET: it can't be recovered, and
+// failing on it would keep admins from saving a new one.
 func (s *Service) GetConfig(workspaceID string) (Config, error) {
 	i, err := s.db.FindWorkspaceIntegration(workspaceID, model.WorkspaceIntegrationProviderGoogleMaps)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -96,7 +97,8 @@ func (s *Service) GetConfig(workspaceID string) (Config, error) {
 	}
 	plain, err := util.Decrypt(i.ConfigEncrypted, s.encryptionKey())
 	if err != nil {
-		return Config{}, fmt.Errorf("decrypt google maps config: %w", err)
+		log.Printf("google maps: cannot decrypt the key of workspace %s, was APP_SECRET changed? Enter the key again in the workspace settings: %v", workspaceID, err)
+		return Config{}, ErrNotConfigured
 	}
 	var cfg Config
 	if err := json.Unmarshal([]byte(plain), &cfg); err != nil {

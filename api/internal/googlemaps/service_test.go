@@ -151,6 +151,23 @@ func TestConfigRoundTripIsEncrypted(t *testing.T) {
 	}
 }
 
+func TestConfigCanBeReplacedAfterSecretChange(t *testing.T) {
+	env := newTestEnv(t, 0)
+	env.configure(t)
+	env.svc.encryptionKey = func() string { return "new-secret" }
+
+	if _, err := env.svc.GetConfig(testWorkspace); !errors.Is(err, ErrNotConfigured) {
+		t.Fatalf("err = %v, want ErrNotConfigured", err)
+	}
+	if err := env.svc.SaveConfig(testWorkspace, "u", Config{ServerKey: "replacement"}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := env.svc.GetConfig(testWorkspace)
+	if err != nil || cfg.ServerKey != "replacement" {
+		t.Fatalf("cfg = %+v, err = %v", cfg, err)
+	}
+}
+
 func TestSearchIsCachedUntilExpiry(t *testing.T) {
 	env := newTestEnv(t, 0)
 	env.configure(t)
