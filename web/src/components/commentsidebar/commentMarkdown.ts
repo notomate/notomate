@@ -2,17 +2,28 @@ import MarkdownIt from 'markdown-it'
 import Token from 'markdown-it/lib/token.mjs'
 
 // Mentions are stored inline in the comment body as @[Display Name](userId),
-// e.g. "thanks @[Jane Doe](2f6a...) can you take a look?"
-const MENTION_RE = /^@\[([^\]]+)\]\(([\w-]+)\)/
+// e.g. "thanks @[Jane Doe](2f6a...) can you take a look?". Brackets and backslashes in the
+// name are escaped with a backslash; a balanced [pair] is also read unescaped, because older
+// comments have it that way. claude-notomate-action reads the same format (src/event.ts).
+const MENTION_SOURCE = String.raw`@\[((?:\\.|\[[^\[\]\\]*\]|[^\]\\])+)\]\(([\w-]+)\)`
+const MENTION_RE = new RegExp(MENTION_SOURCE, 'y')
+
+const unescapeLabel = (label: string) => label.replace(/\\([\\[\]])/g, '$1')
+
+/** Replaces every mention token in a comment body. */
+export function replaceMentions(body: string, replace: (label: string, userId: string) => string): string {
+  return body.replace(new RegExp(MENTION_SOURCE, 'g'), (_, label: string, userId: string) => replace(unescapeLabel(label), userId))
+}
 
 function mentionPlugin(md: MarkdownIt) {
   md.inline.ruler.before('link', 'mention', (state, silent) => {
-    const match = MENTION_RE.exec(state.src.slice(state.pos))
+    MENTION_RE.lastIndex = state.pos
+    const match = MENTION_RE.exec(state.src)
     if (!match) return false
 
     if (!silent) {
       const token = state.push('mention', '', 0)
-      token.meta = { label: match[1], userId: match[2] }
+      token.meta = { label: unescapeLabel(match[1]), userId: match[2] }
     }
 
     state.pos += match[0].length
@@ -94,7 +105,7 @@ export const md = new MarkdownIt({
 }).use(mentionPlugin).use(taskListPlugin).use(attachmentPlugin)
 
 export function mentionToken(label: string, userId: string): string {
-  return `@[${label}](${userId})`
+  return `@[${label.replace(/[\\[\]]/g, '\\$&')}](${userId})`
 }
 
 export function renderCommentBody(body: string): string {

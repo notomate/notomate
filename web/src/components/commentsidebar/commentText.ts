@@ -1,4 +1,4 @@
-import { mentionToken } from "./commentMarkdown"
+import { mentionToken, replaceMentions } from "./commentMarkdown"
 
 // The comment editor is a plain textarea over the stored markdown (see commentMarkdown.ts).
 // Mentions are shown as "@Name" while editing and stored as @[Name](userId); these helpers
@@ -9,12 +9,10 @@ export interface MentionRef {
   id: string
 }
 
-const MENTION_TOKEN_RE = /@\[([^\]]+)\]\(([\w-]+)\)/g
-
 /** Stored markdown → textarea text, plus the mentions it contained. */
 export function markdownToText(markdown: string): { text: string; mentions: MentionRef[] } {
   const mentions: MentionRef[] = []
-  const text = (markdown || "").replace(MENTION_TOKEN_RE, (_, label: string, id: string) => {
+  const text = replaceMentions(markdown || "", (label, id) => {
     mentions.push({ label, id })
     return `@${label}`
   })
