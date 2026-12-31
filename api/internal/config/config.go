@@ -93,6 +93,12 @@ const (
 	UPLOAD_MAX_SIZE     = "upload_max_size"
 	UPLOAD_EXPIRE_HOURS = "upload_expire_hours"
 
+	// The smaller copies of uploaded videos (see internal/videoencode).
+	VIDEO_COMPRESS          = "video_compress"
+	VIDEO_COMPRESS_EXISTING = "video_compress_existing"
+	VIDEO_COMPRESS_THREADS  = "video_compress_threads"
+	VIDEO_TMP_DIR           = "video_tmp_dir"
+
 	SEARCH_WORKERS               = "search_workers"
 	SEARCH_SCAN_INTERVAL_SECONDS = "search_scan_interval_seconds"
 	SEARCH_BATCH_SIZE            = "search_batch_size"
@@ -139,6 +145,10 @@ func Init() {
 	C.SetDefault(UPLOAD_TMP_DIR, "./bin/tus-tmp/")
 	C.SetDefault(UPLOAD_MAX_SIZE, 0)
 	C.SetDefault(UPLOAD_EXPIRE_HOURS, 24)
+	C.SetDefault(VIDEO_COMPRESS, true)
+	C.SetDefault(VIDEO_COMPRESS_EXISTING, false)
+	C.SetDefault(VIDEO_COMPRESS_THREADS, 0)
+	C.SetDefault(VIDEO_TMP_DIR, "./bin/video-tmp/")
 	C.SetDefault(SEARCH_WORKERS, 2)
 	C.SetDefault(SEARCH_SCAN_INTERVAL_SECONDS, 3)
 	C.SetDefault(SEARCH_BATCH_SIZE, 100)

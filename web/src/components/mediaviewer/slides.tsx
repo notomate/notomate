@@ -2,6 +2,7 @@ import { CSSProperties, Ref, RefObject, useEffect, useRef, useState } from "reac
 import { FileX, ImageOff, LoaderCircle, Music } from "lucide-react"
 import { twMerge } from "tailwind-merge"
 import { knownDimensions, viewerImageUrl } from "@/lib/image"
+import { useVideoSrc } from "@/hooks/use-video-src"
 import { ViewerItem } from "./context"
 
 const Failed = ({ item }: { item: ViewerItem }) => {
@@ -86,14 +87,14 @@ export const ImageSlide = ({ item, style, className, zoomed, boxRef }: ImageSlid
     )
 }
 
-/** Plays when asked to on mount, and pauses once another slide is shown. */
-const usePlayback = (ref: RefObject<HTMLMediaElement>, active: boolean, autoPlay: boolean) => {
+/** Plays when asked to once src is known, and pauses once another slide is shown. */
+const usePlayback = (ref: RefObject<HTMLMediaElement>, active: boolean, autoPlay: boolean, src: string | undefined) => {
     const autoPlayRef = useRef(autoPlay)
 
     useEffect(() => {
         // The browser may refuse to play; the controls are there for that.
-        if (autoPlayRef.current) ref.current?.play().catch(() => {})
-    }, [ref])
+        if (src && autoPlayRef.current) ref.current?.play().catch(() => {})
+    }, [ref, src])
 
     useEffect(() => {
         if (!active) ref.current?.pause()
@@ -109,14 +110,15 @@ interface PlayableSlideProps {
 export const VideoSlide = ({ item, active, autoPlay }: PlayableSlideProps) => {
     const ref = useRef<HTMLVideoElement>(null)
     const [failed, setFailed] = useState(false)
-    usePlayback(ref, active, autoPlay)
+    const src = useVideoSrc(item.src)
+    usePlayback(ref, active, autoPlay, src)
 
     if (failed) return <Failed item={item} />
     return (
         <video
             ref={ref}
             data-media
-            src={item.src}
+            src={src}
             controls
             playsInline
             preload="metadata"
@@ -131,7 +133,7 @@ export const VideoSlide = ({ item, active, autoPlay }: PlayableSlideProps) => {
 export const AudioSlide = ({ item, active, autoPlay }: PlayableSlideProps) => {
     const ref = useRef<HTMLAudioElement>(null)
     const [failed, setFailed] = useState(false)
-    usePlayback(ref, active, autoPlay)
+    usePlayback(ref, active, autoPlay, item.src)
 
     if (failed) return <Failed item={item} />
     return (

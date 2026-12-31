@@ -4,11 +4,13 @@ import { useState } from "react"
 import { twMerge } from "tailwind-merge"
 import VideoPickerDialog from "./VideoPickerDialog"
 import { FileInfo } from "@/api/file"
+import { useVideoSrc } from "@/hooks/use-video-src"
 import { useDragMenu, NodeTouchMenu } from "@/components/editor/DragMenuContext"
 
 const VideoNodeComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttributes, selected, getPos }) => {
     const [isPickerOpen, setIsPickerOpen] = useState(false)
     const { src, name } = node.attrs
+    const videoSrc = useVideoSrc(src)
     const isTouchDevice = window.matchMedia("(pointer: coarse)").matches
 
     const handleSelectExistingFile = (file: FileInfo) => {
@@ -59,7 +61,7 @@ const VideoNodeComponent: React.FC<NodeViewProps> = ({ node, extension, updateAt
     return (
         <NodeViewWrapper>
             <div className={twMerge("relative group rounded overflow-hidden", selected && "ring-2 ring-neutral-400 dark:ring-neutral-500")}>
-                <video src={src} className="video-node select-none rounded w-full max-w-full" controls title={name} />
+                <video src={videoSrc} className="video-node select-none rounded w-full max-w-full" controls title={name} />
                 {isTouchDevice && (
                     <NodeTouchMenu visible={selected} actions={nodeActions} />
                 )}

@@ -169,4 +169,5 @@ func (h Handler) discardWorkspaceFile(f model.File) {
 	if err := h.storage.Delete([]string{f.WorkspaceID, f.Name}); err != nil {
 		log.Printf("discard file %s: %v", f.Name, err)
 	}
+	h.videos.Delete(f.WorkspaceID, f.Name)
 }

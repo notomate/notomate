@@ -37,6 +37,7 @@ import ProgressiveImage from "@/components/image/ProgressiveImage"
 import { CarouselItem } from '@/components/editor/extensions/carouselnode/types'
 import CalendarEventChip from '@/components/calendar/CalendarEventChip'
 import { timesFromAttrs } from '@/lib/event-times'
+import { useVideoSrc } from '@/hooks/use-video-src'
 import InstagramPost from '@/components/editor/extensions/instagramembed/InstagramPost'
 import ThreadsPost from '@/components/editor/extensions/threadsembed/ThreadsPost'
 import TiktokPost from '@/components/editor/extensions/tiktokembed/TiktokPost'
@@ -186,6 +187,10 @@ function RendererPartialStar({ fill, size }: { fill: number; size: number }) {
 
 const getStarFill = (i: number, val: number) => Math.min(1, Math.max(0, val - (i - 1)))
 const formatRating = (r: number) => parseFloat(r.toFixed(1)).toString()
+
+const VideoPlayer: React.FC<{ src?: string }> = ({ src }) => (
+    <video className="w-full max-h-[620px]" src={useVideoSrc(src)} controls preload="metadata" />
+)
 
 const RatingRenderer: React.FC<{ rating: number; maxRating: number; label?: string }> = ({ rating, maxRating, label }) => (
     <div className="flex flex-wrap items-center gap-1.5 py-1">
@@ -573,7 +578,7 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                 return <SubPageRendererBlock key={key} noteId={node.attrs.noteId} title={node.attrs?.title || ''} workspaceId={workspaceIdProp} />
             case 'video':
                 return <div key={key} className="w-full rounded overflow-hidden">
-                    <video className="w-full max-h-[620px]" src={node.attrs?.src} controls preload="metadata" />
+                    <VideoPlayer src={node.attrs?.src} />
                 </div>
             case 'audio':
                 return <div key={key} className="w-full rounded p-2 border dark:border-neutral-700 bg-gray-100 dark:bg-neutral-800">

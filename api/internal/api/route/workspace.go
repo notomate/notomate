@@ -20,7 +20,7 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 		if strings.HasPrefix(c.Request().Header.Get("Authorization"), "Bearer ") {
 			return true
 		}
-		if strings.HasSuffix(c.Path(), "/:workspaceId/files/:id") {
+		if strings.HasSuffix(c.Path(), "/:workspaceId/files/:id") || strings.HasSuffix(c.Path(), "/:workspaceId/files/:id/playback") {
 			return true
 		}
 		// Reading comments must stay anonymous-accessible so public notes
@@ -85,6 +85,7 @@ func RegisterWorkspace(api *echo.Group, h handler.Handler, authMiddleware middle
 	g.DELETE("/:workspaceId/notes/:noteId/comments/:id", h.DeleteComment)
 
 	g.GET("/:workspaceId/files/:id", h.Download)
+	g.GET("/:workspaceId/files/:id/playback", h.GetFilePlayback)
 	g.GET("/:workspaceId/files/:id/notes", h.GetFileNotes)
 	g.GET("/:workspaceId/files", h.List, member)
 	g.POST("/:workspaceId/files", h.Upload, member)

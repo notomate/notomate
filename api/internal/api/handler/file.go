@@ -2,6 +2,8 @@ package handler
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"log"
 	"math/rand"
@@ -16,6 +18,7 @@ import (
 	"github.com/notomate/notomate/internal/model"
 	"github.com/notomate/notomate/internal/notefile"
 	"github.com/notomate/notomate/internal/util"
+	"github.com/notomate/notomate/internal/videoencode"
 )
 
 func (h Handler) Upload(c echo.Context) error {
@@ -94,9 +97,15 @@ func (h Handler) persistWorkspaceFile(workspaceId string, user model.User, origi
 		UpdatedAt:        now,
 		UpdatedBy:        user.ID,
 	}
+	if videoencode.IsVideo(ext) {
+		fileModel.VideoState = model.VideoStatePending
+	}
 	if err := h.db.CreateFile(fileModel); err != nil {
 		h.storage.Delete([]string{workspaceId, newFileName})
 		return model.File{}, err
+	}
+	if fileModel.VideoState != "" {
+		h.videos.Wake()
 	}
 	return fileModel, nil
 }
@@ -113,7 +122,8 @@ func (h Handler) Download(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusNotFound, "file not found")
 	}
 
-	// ?w= asks for a downscaled copy of an image.
+	// ?w= asks for a downscaled copy of an image, ?compressed= for the copy of
+	// a video that GetFilePlayback announced.
 	var (
 		f   io.ReadSeekCloser
 		err error
@@ -121,6 +131,11 @@ func (h Handler) Download(c echo.Context) error {
 	servedName := filename
 	if w, _ := strconv.Atoi(c.QueryParam("w")); w > 0 {
 		f, servedName, err = h.images.Variant(workspaceId, filename, w)
+	} else if c.QueryParam("compressed") != "" {
+		if !h.videos.Ready(workspaceId, filename) {
+			return echo.NewHTTPError(http.StatusNotFound, "the video has no compressed copy")
+		}
+		f, servedName, err = h.videos.Open(workspaceId, filename)
 	} else {
 		f, err = h.storage.Load([]string{workspaceId, filename})
 	}
@@ -138,8 +153,34 @@ func (h Handler) Download(c echo.Context) error {
 	if err := setFileHeaders(c.Response().Header(), servedName, f); err != nil {
 		return err
 	}
+	c.Response().Header().Set("ETag", fileETag(servedName))
 	http.ServeContent(c.Response(), c.Request(), servedName, time.Time{}, f)
 	return nil
+}
+
+// fileETag identifies a stored file, which never changes under its name.
+// Browsers only keep the parts of a video they have loaded if it has one.
+func fileETag(name string) string {
+	sum := sha256.Sum256([]byte(name))
+	return `"` + hex.EncodeToString(sum[:16]) + `"`
+}
+
+// GetFilePlayback tells a player whether to load the compressed copy of a
+// video. The copy has its own URL, so a player that began with the original
+// never gets parts of both when the copy is finished in the meantime.
+func (h Handler) GetFilePlayback(c echo.Context) error {
+	workspaceId := c.Param("workspaceId")
+	filename := c.Param("id")
+	if _, allowed := h.fileAccess(c, workspaceId, filename); !allowed {
+		return echo.NewHTTPError(http.StatusNotFound, "file not found")
+	}
+	ready := h.videos.Ready(workspaceId, filename)
+	if ready {
+		c.Response().Header().Set("Cache-Control", "private, max-age=86400")
+	} else {
+		c.Response().Header().Set("Cache-Control", "no-store")
+	}
+	return c.JSON(http.StatusOK, echo.Map{"compressed": ready})
 }
 
 // fileAccess reports whether a public note uses the file, and whether the
@@ -235,6 +276,7 @@ func (h Handler) Delete(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, "failed to delete file")
 	}
 	h.images.DeleteVariants(workspaceId, f.Name)
+	h.videos.Delete(workspaceId, f.Name)
 
 	return c.JSON(http.StatusOK, echo.Map{"message": "File deleted"})
 }

@@ -88,3 +88,31 @@ func (s *DB) UpdateFileDimensions(id string, width, height int) error {
 
 	return err
 }
+
+func (s *DB) FindFileByName(workspaceID, name string) (model.File, error) {
+	return gorm.
+		G[model.File](s.getDB()).
+		Where("workspace_id = ? AND name = ?", workspaceID, name).
+		Take(context.Background())
+}
+
+func (s *DB) FindPendingVideos(maxAttempts, limit int) ([]model.File, error) {
+	return gorm.
+		G[model.File](s.getDB()).
+		Where("video_state = ? AND video_attempts < ?", model.VideoStatePending, maxAttempts).
+		Order("created_at, id").
+		Limit(limit).
+		Find(context.Background())
+}
+
+func (s *DB) UpdateVideoState(id, state string, attempts int) error {
+	return s.getDB().Model(&model.File{}).Where("id = ?", id).
+		Updates(map[string]any{"video_state": state, "video_attempts": attempts}).Error
+}
+
+func (s *DB) QueueVideos(exts []string) (int, error) {
+	res := s.getDB().Model(&model.File{}).
+		Where("video_state = '' AND LOWER(ext) IN ?", exts).
+		Updates(map[string]any{"video_state": model.VideoStatePending})
+	return int(res.RowsAffected), res.Error
+}

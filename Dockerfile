@@ -93,7 +93,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build     --mount=type=cache,targe
 FROM alpine:3.25 AS api-runtime
 WORKDIR /usr/local/app
 
-RUN apk add --no-cache tzdata
+# ffmpeg compresses uploaded videos.
+RUN apk add --no-cache tzdata ffmpeg
 
 ENV TZ="UTC"
 

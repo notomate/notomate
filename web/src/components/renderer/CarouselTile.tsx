@@ -1,7 +1,24 @@
 import { MouseEventHandler, Ref } from "react"
 import { Music, Play } from "lucide-react"
 import ProgressiveImage from "@/components/image/ProgressiveImage"
+import { useVideoSrc } from "@/hooks/use-video-src"
 import { CarouselItem } from "@/components/editor/extensions/carouselnode/types"
+
+const VideoThumbnail = ({ src, onSize }: { src: string; onSize: (width: number, height: number) => void }) => {
+    const videoSrc = useVideoSrc(src)
+    return (
+        <video
+            // The time fragment makes iOS show a frame instead of nothing.
+            src={videoSrc && `${videoSrc}#t=0.001`}
+            className="pointer-events-none h-full w-full object-cover"
+            muted
+            playsInline
+            preload="metadata"
+            tabIndex={-1}
+            onLoadedMetadata={e => onSize(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+        />
+    )
+}
 
 interface CarouselTileProps {
     item: CarouselItem
@@ -32,16 +49,7 @@ const CarouselTile = ({ item, variantWidth, onSize, onClick, ref }: CarouselTile
     return (
         <button ref={ref as Ref<HTMLButtonElement>} type="button" onClick={onClick} aria-label={item.name} className="group relative block h-full w-full">
             {item.type === "video" ? (
-                <video
-                    // The time fragment makes iOS show a frame instead of nothing.
-                    src={`${item.src}#t=0.001`}
-                    className="pointer-events-none h-full w-full object-cover"
-                    muted
-                    playsInline
-                    preload="metadata"
-                    tabIndex={-1}
-                    onLoadedMetadata={e => onSize(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-                />
+                <VideoThumbnail src={item.src} onSize={onSize} />
             ) : (
                 <span className="flex h-full w-full flex-col items-center justify-end p-3 text-gray-700 dark:text-gray-300">
                     <span className="flex max-w-full items-center gap-1.5 text-sm">

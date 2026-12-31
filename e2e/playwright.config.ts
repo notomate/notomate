@@ -25,6 +25,7 @@ const api = {
   STORAGE_TYPE: 'local',
   STORAGE_ROOT: path.join(dataDir, 'uploads'),
   UPLOAD_TMP_DIR: path.join(dataDir, 'uploads-tmp'),
+  VIDEO_TMP_DIR: path.join(dataDir, 'video-tmp'),
   SEARCH_SCAN_INTERVAL_SECONDS: '1',
 }
 

@@ -9,6 +9,14 @@ type FileFilter struct {
 	PageNumber  int
 }
 
+// How far the smaller copy of a video is (see internal/videoencode).
+const (
+	VideoStatePending  = "pending"
+	VideoStateReady    = "ready"
+	VideoStateOriginal = "original" // the original is small enough
+	VideoStateFailed   = "failed"
+)
+
 type File struct {
 	WorkspaceID      string
 	ID               string
@@ -21,6 +29,11 @@ type File struct {
 	// (or for non-images), 0 when the image couldn't be read.
 	Width  *int
 	Height *int
+	// VideoState is one of the VideoState constants, or empty for other files
+	// and for videos from before copies were made.
+	VideoState string
+	// VideoAttempts counts how often making a copy was started.
+	VideoAttempts int
 	CreatedAt        string
 	CreatedBy        string
 	UpdatedAt        string

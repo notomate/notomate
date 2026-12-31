@@ -25,6 +25,7 @@ func Run(t *testing.T, newDB func(t *testing.T) db.DB) {
 		{"SearchWorkspaces", SearchWorkspaces},
 		{"Trash", Trash},
 		{"UserIdentities", UserIdentities},
+		{"VideoStates", VideoStates},
 		{"ViewNotes", ViewNotes},
 		{"WorkflowRoundTrip", WorkflowRoundTrip},
 		{"WorkflowRuns", WorkflowRuns},

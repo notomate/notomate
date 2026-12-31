@@ -176,6 +176,13 @@ type FileRepository interface {
 	DeleteFile(f model.FileFilter) error
 	FindFilesMissingDimensions(afterID string, exts []string, limit int) ([]model.File, error)
 	UpdateFileDimensions(id string, width, height int) error
+	FindFileByName(workspaceID, name string) (model.File, error)
+	// FindPendingVideos returns the oldest videos waiting for a smaller copy
+	// that were started fewer than maxAttempts times.
+	FindPendingVideos(maxAttempts, limit int) ([]model.File, error)
+	UpdateVideoState(id, state string, attempts int) error
+	// QueueVideos marks videos without a state as pending.
+	QueueVideos(exts []string) (int, error)
 }
 type WorkspaceRepository interface {
 	FindWorkspaces(f model.WorkspaceFilter) ([]model.Workspace, error)

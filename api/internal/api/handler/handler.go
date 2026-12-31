@@ -11,6 +11,7 @@ import (
 	"github.com/notomate/notomate/internal/sharelink"
 	"github.com/notomate/notomate/internal/sso"
 	"github.com/notomate/notomate/internal/storage"
+	"github.com/notomate/notomate/internal/videoencode"
 )
 
 type Handler struct {
@@ -20,6 +21,7 @@ type Handler struct {
 	googleMaps     *googlemaps.Service
 	actionMarket   *actionmarket.Service
 	images         *imagevariant.Service
+	videos         *videoencode.Service
 	shareLinks     *sharelink.Resolver
 	signInWith     []*sso.Provider
 	// Handlers are copied by value; these are shared.
@@ -50,6 +52,7 @@ func NewHandler(r db.DB, s storage.Storage) *Handler {
 		googleMaps:   googlemaps.NewService(r, s, googlemaps.NewClient(), encryptionKey),
 		actionMarket: actionmarket.NewService(r, github.NewClient(), encryptionKey),
 		images:       imagevariant.NewService(s, r),
+		videos:       videoencode.NewService(s, r),
 		shareLinks:   sharelink.NewResolver(),
 		signInWith:   sso.FromConfig(),
 
@@ -64,6 +67,11 @@ func NewHandler(r db.DB, s storage.Storage) *Handler {
 // dimension backfill.
 func (h *Handler) Images() *imagevariant.Service {
 	return h.images
+}
+
+// Videos exposes the video service so the server can start encoding.
+func (h *Handler) Videos() *videoencode.Service {
+	return h.videos
 }
 
 // GoogleMaps exposes the Google Maps service so the server can start its

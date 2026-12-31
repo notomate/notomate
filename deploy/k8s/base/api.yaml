@@ -111,7 +111,8 @@ spec:
               cpu: 50m
               memory: 128Mi
             limits:
-              memory: 1Gi
+              # Compressing a 4K video takes about 600Mi.
+              memory: 2Gi
       volumes:
         - name: data
           persistentVolumeClaim:
