@@ -56,6 +56,10 @@ type Options struct {
 	TmpDir string
 	// Threads is how many CPU threads to use; 0 is half of the cores, at most 4.
 	Threads int
+	// MaxBitrate caps the picture's data rate, in megabits per second.
+	MaxBitrate float64
+	// MaxResolution caps the shorter side in pixels, upright or sideways.
+	MaxResolution int
 	// Existing also encodes videos uploaded before the api made copies.
 	Existing bool
 }
@@ -99,6 +103,14 @@ func (s *Service) Run(ctx context.Context, opts Options) error {
 	if !installed() {
 		return errors.New("ffmpeg and ffprobe are not installed")
 	}
+	// Written so that NaN fails too.
+	if !(opts.MaxBitrate >= 0.1 && opts.MaxBitrate <= 100) {
+		return errors.New("VIDEO_COMPRESS_MAX_BITRATE must be a number of Mbps from 0.1 to 100")
+	}
+	if opts.MaxResolution < 144 || opts.MaxResolution > 4320 {
+		return errors.New("VIDEO_COMPRESS_MAX_RESOLUTION must be a whole number from 144 to 4320")
+	}
+	log.Printf("videoencode: at most %g Mbps and %dp", opts.MaxBitrate, opts.MaxResolution)
 	if opts.Threads < 1 {
 		// More threads add memory, but hardly any speed.
 		opts.Threads = min(4, max(1, runtime.NumCPU()/2))
@@ -192,13 +204,13 @@ func (s *Service) process(ctx context.Context, f model.File, opts Options) (stri
 	if err != nil {
 		return "", err
 	}
-	if info.smallEnough() {
+	if info.smallEnough(opts) {
 		return model.VideoStateOriginal, nil
 	}
 
 	started := time.Now()
 	dst := filepath.Join(dir, "out.mp4")
-	if err := encode(ctx, src, dst, info, opts.Threads); err != nil {
+	if err := encode(ctx, src, dst, info, opts); err != nil {
 		return "", err
 	}
 	out, err := os.Open(dst)

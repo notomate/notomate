@@ -11,6 +11,7 @@
 #
 # Encoding a 4K video takes about 600Mi of memory.
 # Tuning (defaults shown): VIDEO_COMPRESS_EXISTING=false,
+# VIDEO_COMPRESS_MAX_BITRATE=5 (Mbps), VIDEO_COMPRESS_MAX_RESOLUTION=1080,
 # VIDEO_COMPRESS_THREADS=0 (half of the cores, at most 4).
 apiVersion: apps/v1
 kind: Deployment

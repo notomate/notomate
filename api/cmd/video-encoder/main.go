@@ -38,9 +38,11 @@ func main() {
 	defer stop()
 
 	if err := videoencode.NewService(storage, db).Run(ctx, videoencode.Options{
-		TmpDir:   config.C.GetString(config.VIDEO_TMP_DIR),
-		Threads:  config.C.GetInt(config.VIDEO_COMPRESS_THREADS),
-		Existing: config.C.GetBool(config.VIDEO_COMPRESS_EXISTING),
+		TmpDir:        config.C.GetString(config.VIDEO_TMP_DIR),
+		Threads:       config.C.GetInt(config.VIDEO_COMPRESS_THREADS),
+		MaxBitrate:    config.C.GetFloat64(config.VIDEO_COMPRESS_MAX_BITRATE),
+		MaxResolution: config.C.GetInt(config.VIDEO_COMPRESS_MAX_RESOLUTION),
+		Existing:      config.C.GetBool(config.VIDEO_COMPRESS_EXISTING),
 	}); err != nil {
 		log.Fatalf("Failed to start the video encoder: %v", err)
 	}

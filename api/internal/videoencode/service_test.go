@@ -57,7 +57,7 @@ func newService(t *testing.T, name string, data []byte) (*Service, *fakeFiles, O
 		t.Fatal(err)
 	}
 	files := &fakeFiles{&model.File{ID: "1", WorkspaceID: "ws", Name: name, Size: int64(len(data)), VideoState: model.VideoStatePending}}
-	return NewService(s, files), files, Options{TmpDir: t.TempDir(), Threads: 2}
+	return NewService(s, files), files, Options{TmpDir: t.TempDir(), Threads: 2, MaxBitrate: 5, MaxResolution: 1080}
 }
 
 func video(t *testing.T, ext string, args ...string) []byte {
@@ -122,6 +122,47 @@ func TestEncodesLargeVideo(t *testing.T) {
 	if f, _, err := s.Open("ws", "a.mov"); err == nil {
 		f.Close()
 		t.Error("the copy was not deleted")
+	}
+}
+
+func TestFollowsLimits(t *testing.T) {
+	data := video(t, ".mp4", "-f", "lavfi", "-i", "testsrc2=s=1280x720:d=5,noise=alls=40:allf=t",
+		"-c:v", "libx264", "-preset", "ultrafast", "-qp", "15", "-pix_fmt", "yuv420p")
+	s, files, opts := newService(t, "a.mp4", data)
+	opts.MaxBitrate, opts.MaxResolution = 0.8, 480
+	s.encodePending(context.Background(), opts)
+	if files.file.VideoState != model.VideoStateReady {
+		t.Fatalf("state %q", files.file.VideoState)
+	}
+	f, _, err := s.Open("ws", "a.mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	path := f.(*os.File).Name()
+	info, err := probe(context.Background(), path)
+	// The buffer allows a little more in a clip this short.
+	if err != nil || info.height != 480 || info.bitrate > 1_300_000 {
+		t.Errorf("%+v err %v", info, err)
+	}
+	out, err := exec.Command("ffprobe", "-v", "error", "-skip_frame", "nokey", "-select_streams", "v", "-show_entries", "frame=pts_time", "-of", "csv=p=0", path).Output()
+	if n := bytes.Count(out, []byte("\n")); err != nil || n < 3 {
+		t.Errorf("%d frames to start from: %s err %v", n, out, err)
+	}
+}
+
+func TestRefusesBadLimits(t *testing.T) {
+	s, _, opts := newService(t, "a.mp4", nil)
+	for _, change := range []func(*Options){
+		func(o *Options) { o.MaxBitrate = 0 },
+		func(o *Options) { o.MaxBitrate = 5000 },
+		func(o *Options) { o.MaxResolution = 0 },
+	} {
+		bad := opts
+		change(&bad)
+		if s.Run(context.Background(), bad) == nil {
+			t.Errorf("accepted %+v", bad)
+		}
 	}
 }
 

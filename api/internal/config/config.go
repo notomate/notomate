@@ -94,9 +94,11 @@ const (
 	UPLOAD_EXPIRE_HOURS = "upload_expire_hours"
 
 	// The optional video encoder (cmd/video-encoder).
-	VIDEO_COMPRESS_EXISTING = "video_compress_existing"
-	VIDEO_COMPRESS_THREADS  = "video_compress_threads"
-	VIDEO_TMP_DIR           = "video_tmp_dir"
+	VIDEO_COMPRESS_EXISTING       = "video_compress_existing"
+	VIDEO_COMPRESS_THREADS        = "video_compress_threads"
+	VIDEO_COMPRESS_MAX_BITRATE    = "video_compress_max_bitrate"
+	VIDEO_COMPRESS_MAX_RESOLUTION = "video_compress_max_resolution"
+	VIDEO_TMP_DIR                 = "video_tmp_dir"
 
 	SEARCH_WORKERS               = "search_workers"
 	SEARCH_SCAN_INTERVAL_SECONDS = "search_scan_interval_seconds"
@@ -146,6 +148,8 @@ func Init() {
 	C.SetDefault(UPLOAD_EXPIRE_HOURS, 24)
 	C.SetDefault(VIDEO_COMPRESS_EXISTING, false)
 	C.SetDefault(VIDEO_COMPRESS_THREADS, 0)
+	C.SetDefault(VIDEO_COMPRESS_MAX_BITRATE, 5)
+	C.SetDefault(VIDEO_COMPRESS_MAX_RESOLUTION, 1080)
 	C.SetDefault(VIDEO_TMP_DIR, "./bin/video-tmp/")
 	C.SetDefault(SEARCH_WORKERS, 2)
 	C.SetDefault(SEARCH_SCAN_INTERVAL_SECONDS, 3)

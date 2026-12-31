@@ -15,13 +15,11 @@ import (
 )
 
 const (
-	// maxShortSide caps the resolution at 1080p, upright or sideways.
-	maxShortSide = 1080
-	// skipBitrate is what a video may use, in bits per second, and still
-	// count as small enough to play as uploaded.
-	skipBitrate = 4_500_000
 	// encodeTimeout stops a video that would keep the CPU busy forever.
 	encodeTimeout = 6 * time.Hour
+	// keyframeSeconds is the gap between frames that playback can start from.
+	// After skipping ahead, a player first loads everything since the last one.
+	keyframeSeconds = 2
 )
 
 // inputArgs come before every input. Uploads can't be trusted: without the
@@ -57,9 +55,9 @@ func (v videoInfo) hdr() bool {
 }
 
 // smallEnough reports whether the original loads fast as it is.
-func (v videoInfo) smallEnough() bool {
-	return v.playsEverywhere() && min(v.width, v.height) <= maxShortSide &&
-		v.bitrate > 0 && v.bitrate <= skipBitrate
+func (v videoInfo) smallEnough(opts Options) bool {
+	return v.playsEverywhere() && min(v.width, v.height) <= opts.MaxResolution &&
+		v.bitrate > 0 && float64(v.bitrate) <= opts.MaxBitrate*1e6*0.9
 }
 
 func probe(ctx context.Context, path string) (videoInfo, error) {
@@ -103,12 +101,12 @@ var errNoVideo = errors.New("no video in the file")
 
 // encode writes src to dst as an H.264 MP4 that every browser plays, with its
 // index in front so that playback starts without reading the end first.
-func encode(ctx context.Context, src, dst string, info videoInfo, threads int) error {
+func encode(ctx context.Context, src, dst string, info videoInfo, opts Options) error {
 	ctx, cancel := context.WithTimeout(ctx, encodeTimeout)
 	defer cancel()
 
 	// The dimensions here already have the phone's rotation applied.
-	ratio := fmt.Sprintf(`min(1\,%d/min(iw\,ih))`, maxShortSide)
+	ratio := fmt.Sprintf(`min(1\,%d/min(iw\,ih))`, opts.MaxResolution)
 	filter := fmt.Sprintf("scale=w=trunc(iw*%s/2)*2:h=trunc(ih*%s/2)*2", ratio, ratio)
 	if info.hdr() {
 		// Scaled first, as tone mapping works on large floating-point frames.
@@ -116,7 +114,8 @@ func encode(ctx context.Context, src, dst string, info videoInfo, threads int) e
 	}
 	filter += ",format=yuv420p"
 
-	n := strconv.Itoa(threads)
+	n := strconv.Itoa(opts.Threads)
+	kbps := int(opts.MaxBitrate * 1000)
 	args := []string{"-v", "error", "-nostdin", "-y", "-threads", n, "-filter_threads", n}
 	args = append(args, inputArgs...)
 	args = append(args, "-i", "file:"+src,
@@ -124,7 +123,9 @@ func encode(ctx context.Context, src, dst string, info videoInfo, threads int) e
 		// Phones store where a video was taken; the copy doesn't need it.
 		"-map_metadata", "-1", "-map_chapters", "-1",
 		"-vf", filter, "-fpsmax", "60",
-		"-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "5M", "-bufsize", "10M", "-threads", n,
+		"-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-threads", n,
+		"-maxrate", fmt.Sprintf("%dk", kbps), "-bufsize", fmt.Sprintf("%dk", 2*kbps),
+		"-force_key_frames", fmt.Sprintf("expr:gte(t,n_forced*%d)", keyframeSeconds),
 		"-c:a", "aac", "-b:a", "128k", "-ac", "2",
 		"-movflags", "+faststart", "-f", "mp4", "file:"+dst)
 	name := "ffmpeg"
