@@ -38,7 +38,7 @@ jobs:
 
     strategy:
       matrix:
-        target: [api, collab, messaging, mcp, search-indexer, nginx]
+        target: [api, collab, messaging, mcp, search-indexer, video-encoder, nginx]
 
     steps:
       - name: Checkout code
