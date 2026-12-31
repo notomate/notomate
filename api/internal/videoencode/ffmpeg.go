@@ -128,7 +128,7 @@ func encode(ctx context.Context, src, dst string, info videoInfo, threads int) e
 		"-c:a", "aac", "-b:a", "128k", "-ac", "2",
 		"-movflags", "+faststart", "-f", "mp4", "file:"+dst)
 	name := "ffmpeg"
-	// Requests to the api come first.
+	// On a shared host everything else comes first.
 	if _, err := exec.LookPath("nice"); err == nil {
 		name, args = "nice", append([]string{"-n", "19", "ffmpeg"}, args...)
 	}
@@ -149,7 +149,7 @@ func encode(ctx context.Context, src, dst string, info videoInfo, threads int) e
 
 func run(ctx context.Context, name string, args []string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
-	// ffmpeg needs none of the api's settings, which include secrets.
+	// ffmpeg needs none of our settings, which include secrets.
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

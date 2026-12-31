@@ -1,0 +1,10 @@
+# Optional: add it to the overlay's `components`, next to the base.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: notomate
+
+resources:
+  - video-encoder.yaml

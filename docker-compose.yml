@@ -71,6 +71,26 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  # Optional: only starts with COMPOSE_PROFILES=video in .env.
+  notomate-video-encoder:
+    profiles: ["video"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: video-encoder-runtime
+    image: notomate/notomate-video-encoder
+    container_name: notomate-video-encoder
+    env_file: .env
+    volumes:
+      # The uploads (unless they are in S3), and room for the video at work.
+      - "./bin:/usr/local/app/bin"
+    depends_on:
+      notomate-mysql:
+        condition: service_healthy
+      notomate-api:
+        condition: service_started
+    restart: unless-stopped
+
   notomate-collab:
     build:
       context: .

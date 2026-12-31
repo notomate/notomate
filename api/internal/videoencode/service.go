@@ -1,5 +1,6 @@
 // Package videoencode makes a smaller copy of uploaded videos for playback.
-// Videos are encoded one at a time in the background and stored next to the
+// The api queues videos and serves the copies; the optional video encoder
+// (cmd/video-encoder) makes them, one at a time. They are stored next to the
 // originals, which stay as they are for downloads and exports.
 package videoencode
 
@@ -21,11 +22,11 @@ import (
 const (
 	storageRoot = "_video"
 	tmpPrefix   = "notomate-video-"
-	// maxAttempts stops a video that takes the api down with it, e.g. by
+	// maxAttempts stops a video that takes the encoder down with it, e.g. by
 	// running out of memory, from doing so after every restart.
 	maxAttempts = 2
-	// scanInterval picks up videos that another api instance queued.
-	scanInterval = 5 * time.Minute
+	// scanInterval is how often to look for newly uploaded videos.
+	scanInterval = 5 * time.Second
 )
 
 // Exts are the extensions of files treated as videos.
@@ -62,19 +63,10 @@ type Options struct {
 type Service struct {
 	storage storage.Storage
 	files   FileStore
-	wake    chan struct{}
 }
 
 func NewService(s storage.Storage, files FileStore) *Service {
-	return &Service{storage: s, files: files, wake: make(chan struct{}, 1)}
-}
-
-// Wake tells the service that a video was queued.
-func (s *Service) Wake() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
-	}
+	return &Service{storage: s, files: files}
 }
 
 // Ready reports whether a file has a copy to play instead.
@@ -101,46 +93,46 @@ func (s *Service) Delete(workspaceID, name string) {
 	}
 }
 
-// Start encodes queued videos in the background until ctx is cancelled.
-// Without ffmpeg they stay queued, and play as uploaded.
-func (s *Service) Start(ctx context.Context, opts Options) {
+// Run encodes queued videos until ctx is cancelled. Only one process should
+// do so: two would work on the same video.
+func (s *Service) Run(ctx context.Context, opts Options) error {
 	if !installed() {
-		log.Print("videoencode: ffmpeg is not installed, videos play as uploaded")
-		return
+		return errors.New("ffmpeg and ffprobe are not installed")
 	}
 	if opts.Threads < 1 {
 		// More threads add memory, but hardly any speed.
 		opts.Threads = min(4, max(1, runtime.NumCPU()/2))
 	}
 	if err := os.MkdirAll(opts.TmpDir, 0o755); err != nil {
-		log.Printf("videoencode: %v, videos play as uploaded", err)
-		return
+		return err
 	}
-	// Left behind by an api that was killed.
+	// Left behind by a process that was killed.
 	old, _ := filepath.Glob(filepath.Join(opts.TmpDir, tmpPrefix+"*"))
 	for _, dir := range old {
 		_ = os.RemoveAll(dir)
 	}
-	if opts.Existing {
-		if n, err := s.files.QueueVideos(Exts); err != nil {
-			log.Printf("videoencode: queue existing videos: %v", err)
-		} else if n > 0 {
-			log.Printf("videoencode: queued %d existing videos", n)
-		}
-	}
-	go func() {
-		ticker := time.NewTicker(scanInterval)
-		defer ticker.Stop()
-		for {
-			s.encodePending(ctx, opts)
-			select {
-			case <-ctx.Done():
-				return
-			case <-s.wake:
-			case <-ticker.C:
+
+	ticker := time.NewTicker(scanInterval)
+	defer ticker.Stop()
+	queueExisting := opts.Existing
+	for {
+		if queueExisting {
+			// Fails until the api has migrated the database.
+			n, err := s.files.QueueVideos(Exts)
+			if err != nil {
+				log.Printf("videoencode: queue existing videos: %v", err)
+			} else {
+				queueExisting = false
+				log.Printf("videoencode: queued %d existing videos", n)
 			}
 		}
-	}()
+		s.encodePending(ctx, opts)
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+	}
 }
 
 func (s *Service) encodePending(ctx context.Context, opts Options) {

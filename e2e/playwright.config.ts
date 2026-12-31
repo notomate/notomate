@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -29,6 +30,9 @@ const api = {
   SEARCH_SCAN_INTERVAL_SECONDS: '1',
 }
 
+// The video encoder is optional, and does not start without ffmpeg.
+const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0
+
 // The ports are those Vite proxies to (web/vite.config.ts). A service already
 // on one of them is not reused: it may hold someone's real notes.
 const service = { reuseExistingServer: false, timeout: 180_000, stderr: 'pipe' as const }
@@ -54,6 +58,7 @@ export default defineConfig({
     { ...service, name: 'oidc', command: 'node fake-oidc.mjs', url: `${issuer}/keys`, env: { ISSUER: issuer } },
     { ...service, name: 'api', command: 'go run ./cmd/api', cwd: '../api', port: 8080, env: { ...api, PORT: '8080', GRPC_PORT: '50051' } },
     { ...service, name: 'search-indexer', command: 'go run ./cmd/indexer', cwd: '../api', wait: { stderr: /Starting Notomate search indexer/ }, env: api },
+    ...(hasFfmpeg ? [{ ...service, name: 'video-encoder', command: 'go run ./cmd/video-encoder', cwd: '../api', wait: { stderr: /Starting Notomate video encoder/ }, env: api }] : []),
     { ...service, name: 'collab', command: 'node src/index.js', cwd: '../collab', port: 3000, env: { APP_SECRET: secret, PORT: '3000', GRPC_ADDR: 'localhost:50051' } },
     { ...service, name: 'messaging', command: 'node src/index.js', cwd: '../messaging', port: 4000, env: { APP_SECRET: secret, PORT: '4000', GRPC_ADDR: 'localhost:50051' } },
     // The production build: run `npm run build` in web first.

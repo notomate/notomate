@@ -6,7 +6,7 @@ Bug reports, ideas and pull requests are welcome. For a larger change, open an i
 
 | Path | What it is |
 | --- | --- |
-| `api` | Go backend: REST and gRPC server (`cmd/api`), search indexer (`cmd/indexer`), command line tool (`cmd/cli`) |
+| `api` | Go backend: REST and gRPC server (`cmd/api`), search indexer (`cmd/indexer`), optional video encoder (`cmd/video-encoder`), command line tool (`cmd/cli`) |
 | `web` | React single-page app |
 | `packages/editor` | The block editor, used by `web`, `collab` and `mcp` |
 | `collab` | Realtime editing server |
@@ -49,6 +49,7 @@ export APP_SECRET=any-string-of-32-characters-or-more
 
 cd api && mkdir -p bin && go run ./cmd/api  # REST on :8080, gRPC on :50051; start it first, it creates the database
 cd api && go run ./cmd/indexer   # search
+cd api && go run ./cmd/video-encoder   # optional, smaller copies of videos; needs ffmpeg
 cd collab && npm start           # :3000
 cd messaging && npm start        # :4000
 cd mcp && npm start              # :5000, only for AI clients

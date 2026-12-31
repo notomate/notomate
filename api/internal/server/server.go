@@ -15,7 +15,6 @@ import (
 	"github.com/notomate/notomate/internal/db"
 	"github.com/notomate/notomate/internal/notefile"
 	"github.com/notomate/notomate/internal/storage"
-	"github.com/notomate/notomate/internal/videoencode"
 	"github.com/notomate/notomate/internal/workflow"
 )
 
@@ -65,13 +64,6 @@ func New(db db.DB, storage storage.Storage, engine *workflow.Engine) (*echo.Echo
 
 	handler.GoogleMaps().StartJanitor(context.Background(), time.Hour)
 	handler.Images().StartBackfill(context.Background())
-	if config.C.GetBool(config.VIDEO_COMPRESS) {
-		handler.Videos().Start(context.Background(), videoencode.Options{
-			TmpDir:   config.C.GetString(config.VIDEO_TMP_DIR),
-			Threads:  config.C.GetInt(config.VIDEO_COMPRESS_THREADS),
-			Existing: config.C.GetBool(config.VIDEO_COMPRESS_EXISTING),
-		})
-	}
 	notefile.StartBackfill(context.Background(), db)
 
 	return e, nil

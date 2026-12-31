@@ -1,0 +1,53 @@
+# notomate-video-encoder: makes smaller copies of uploaded videos with ffmpeg.
+# Optional. The api flags uploaded videos; this pod polls for them, so a crash
+# or heavy encoding here never affects the api. No ports, nothing connects to
+# it. Run a single replica.
+#
+# It uses the same database and storage as the api. With the default SQLite and
+# local uploads on the notomate-api-data PVC it mounts that volume, so it must
+# run on the api's node, as notomate-search-indexer does. With MySQL/Postgres
+# and S3, give it the api's DB_* and STORAGE_* settings, and replace the volume
+# with an emptyDir and drop the affinity.
+#
+# Encoding a 4K video takes about 600Mi of memory.
+# Tuning (defaults shown): VIDEO_COMPRESS_EXISTING=false,
+# VIDEO_COMPRESS_THREADS=0 (half of the cores, at most 4).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notomate-video-encoder
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notomate-video-encoder
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notomate-video-encoder
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: notomate-api
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: video-encoder
+          image: notomate/notomate-video-encoder
+          volumeMounts:
+            - name: data
+              mountPath: /usr/local/app/bin
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: notomate-api-data

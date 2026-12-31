@@ -98,14 +98,12 @@ func (h Handler) persistWorkspaceFile(workspaceId string, user model.User, origi
 		UpdatedBy:        user.ID,
 	}
 	if videoencode.IsVideo(ext) {
+		// For the video encoder, whenever one runs.
 		fileModel.VideoState = model.VideoStatePending
 	}
 	if err := h.db.CreateFile(fileModel); err != nil {
 		h.storage.Delete([]string{workspaceId, newFileName})
 		return model.File{}, err
-	}
-	if fileModel.VideoState != "" {
-		h.videos.Wake()
 	}
 	return fileModel, nil
 }

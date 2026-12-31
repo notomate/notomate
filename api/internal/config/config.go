@@ -93,8 +93,7 @@ const (
 	UPLOAD_MAX_SIZE     = "upload_max_size"
 	UPLOAD_EXPIRE_HOURS = "upload_expire_hours"
 
-	// The smaller copies of uploaded videos (see internal/videoencode).
-	VIDEO_COMPRESS          = "video_compress"
+	// The optional video encoder (cmd/video-encoder).
 	VIDEO_COMPRESS_EXISTING = "video_compress_existing"
 	VIDEO_COMPRESS_THREADS  = "video_compress_threads"
 	VIDEO_TMP_DIR           = "video_tmp_dir"
@@ -145,7 +144,6 @@ func Init() {
 	C.SetDefault(UPLOAD_TMP_DIR, "./bin/tus-tmp/")
 	C.SetDefault(UPLOAD_MAX_SIZE, 0)
 	C.SetDefault(UPLOAD_EXPIRE_HOURS, 24)
-	C.SetDefault(VIDEO_COMPRESS, true)
 	C.SetDefault(VIDEO_COMPRESS_EXISTING, false)
 	C.SetDefault(VIDEO_COMPRESS_THREADS, 0)
 	C.SetDefault(VIDEO_TMP_DIR, "./bin/video-tmp/")

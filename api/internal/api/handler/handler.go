@@ -69,11 +69,6 @@ func (h *Handler) Images() *imagevariant.Service {
 	return h.images
 }
 
-// Videos exposes the video service so the server can start encoding.
-func (h *Handler) Videos() *videoencode.Service {
-	return h.videos
-}
-
 // GoogleMaps exposes the Google Maps service so the server can start its
 // cache janitor.
 func (h *Handler) GoogleMaps() *googlemaps.Service {

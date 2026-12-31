@@ -89,12 +89,17 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 
 RUN --mount=type=cache,target=/root/.cache/go-build     --mount=type=cache,target=/go/pkg/mod     GOOS=linux GOARCH=amd64 go build     -ldflags "-X main.Version=${APP_VERSION}"     -o /out/indexer ./cmd/indexer/main.go
 
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    --mount=type=cache,target=/go/pkg/mod \
+    GOOS=linux GOARCH=amd64 go build \
+    -ldflags "-X main.Version=${APP_VERSION}" \
+    -o /out/video-encoder ./cmd/video-encoder/main.go
+
 # ---------- Stage 4: api runtime (Go API) ----------
 FROM alpine:3.25 AS api-runtime
 WORKDIR /usr/local/app
 
-# ffmpeg compresses uploaded videos.
-RUN apk add --no-cache tzdata ffmpeg
+RUN apk add --no-cache tzdata
 
 ENV TZ="UTC"
 
@@ -123,6 +128,22 @@ COPY --from=backend /out/indexer ./indexer
 RUN mkdir -p ./bin
 VOLUME /usr/local/app/bin
 CMD ["./indexer"]
+
+# ---------- Stage 4c: video encoder runtime ----------
+# Optional: makes smaller copies of uploaded videos, apart from the api. It
+# needs no migrations: the api owns the schema.
+FROM alpine:3.25 AS video-encoder-runtime
+WORKDIR /usr/local/app
+
+RUN apk add --no-cache tzdata ffmpeg
+
+ENV TZ="UTC"
+
+COPY --from=backend /out/video-encoder ./video-encoder
+
+RUN mkdir -p ./bin
+VOLUME /usr/local/app/bin
+CMD ["./video-encoder"]
 
 # ---------- Stage 5: collab runtime (Collab service) ----------
 FROM node:26-alpine AS collab-runtime

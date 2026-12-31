@@ -5,6 +5,7 @@ Kustomize base for running notomate on Kubernetes (k3s works out of the box).
 ```
 deploy/k8s/base/   api, collab, messaging, mcp, nginx (Deployment + Service each)
                    search-indexer (Deployment only, no Service)
+deploy/k8s/video-encoder/   optional component: video-encoder (Deployment only)
 ```
 
 The base is environment-neutral: no namespace, and the images are the
@@ -51,6 +52,22 @@ images:
   - name: notomate/notomate-nginx
     newTag: 1.2.3
 ```
+
+### Smaller copies of videos (optional)
+
+`notomate-video-encoder` gives uploaded videos a smaller copy that loads
+faster. Without it videos play as uploaded. To run it, add to the overlay:
+
+```yaml
+components:
+  - https://github.com/notomate/notomate//deploy/k8s/video-encoder?ref=v1.2.3
+images:
+  - name: notomate/notomate-video-encoder
+    newTag: 1.2.3
+```
+
+With Argo CD and `path: deploy/k8s/base`, set `kustomize.components` to
+`[../video-encoder]` and add the image to `kustomize.images`.
 
 Expose the `notomate-nginx` Service (port 80) through an Ingress or a tunnel;
 it serves the SPA and proxies `/api/`, `/ws/`, `/socket.io/` and `/mcp` to the other
