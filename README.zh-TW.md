@@ -141,7 +141,7 @@ flowchart LR
 | **messaging** | Socket.IO 伺服器，負責頻道聊天與線上狀態。每條連線只綁定單一頻道，訊息透過 gRPC 交由 api 保存。房間狀態存於記憶體，因此只能跑單一副本。 |
 | **mcp** | 給 AI 客戶端使用的 [MCP](https://modelcontextprotocol.io) 伺服器。本身無狀態 —— 以客戶端的 token 呼叫 api 的 REST API，並透過 collab 編輯筆記，因此能和正在即時編輯的使用者安全合併。詳見[連接 AI 客戶端](#連接-ai-客戶端mcp)。 |
 | **search-indexer** | 把每份筆記的文字、標籤與地點座標建成搜尋索引，供 api 的 `/search` 端點查詢。定期從資料庫找出 api 標記過的筆記，由 worker pool 重建索引，變更在數秒內就能被搜到；與 api 分開執行，索引負載或當掉都不會影響 api。可用 `SEARCH_WORKERS`、`SEARCH_SCAN_INTERVAL_SECONDS`、`SEARCH_BATCH_SIZE` 調整。migration 由 api 執行，升級後請先啟動 api。 |
-| **video-encoder** | 選用，以 `COMPOSE_PROFILES=video` 啟動。定期從資料庫找出上傳的影片，用 ffmpeg 各轉一份較小的檔案（H.264，預設最高 1080p），播放時以它取代原檔。一次只轉一部，因此只能跑單一副本；需要和 api 使用相同的資料庫與儲存空間。可用  [`.env.example`](./.env.example) 裡的 `VIDEO_COMPRESS_*`  調整。 |
+| **video-encoder** | 選用，以 `COMPOSE_PROFILES=video` 啟動。定期從資料庫找出上傳的影片，用 ffmpeg 各轉一份較小的檔案（H.264，預設最高 1080p），播放時以它取代原檔。一次只轉一部，因此只能跑單一副本；需要和 api 使用相同的資料庫與儲存空間。可用 [`.env.example`](./.env.example) 裡的 `VIDEO_COMPRESS_*` 調整。 |
 | **runner** | 選用的工作流執行器，自成一個 compose 專案。透過 gRPC 向 api 長輪詢排隊中的 job，並以 [act](https://github.com/nektos/act) 在容器中執行。所有工作區共用同一個執行器，job 使用主機的網路，但除非設定 `NM_RUNNER_DAEMON_SOCKET`，否則不能使用主機的 Docker、路徑或特權容器，詳見 [`.env.example`](./.env.example)。 |
 
 ## 貢獻
