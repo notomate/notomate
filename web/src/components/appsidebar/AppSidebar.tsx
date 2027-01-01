@@ -1,8 +1,9 @@
 import { ReactNode, useState } from "react"
-import { PanelRight, Compass, House, Plus, type LucideIcon } from "lucide-react"
+import { PanelLeftClose, PanelLeftOpen, PanelRight, Compass, House, Plus, type LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import UserMenu from "@/components/usermenu/UserMenu"
+import { cn } from "@/lib/utils"
 import PreferenceControls from "./PreferenceControls"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { useWorkspaceStore } from "@/stores/workspace"
@@ -93,6 +94,24 @@ const WorkspaceList = ({ workspaceId, onClose }: { workspaceId?: string, onClose
     )
 }
 
+const COLLAPSED_KEY = "appSidebarCollapsed"
+
+const readCollapsed = () => {
+    try {
+        return localStorage.getItem(COLLAPSED_KEY) === "true"
+    } catch {
+        return false
+    }
+}
+
+const saveCollapsed = (collapsed: boolean) => {
+    try {
+        localStorage.setItem(COLLAPSED_KEY, String(collapsed))
+    } catch {
+        // Storage full or blocked: the choice just isn't remembered
+    }
+}
+
 interface AppSidebarProps {
     /** The workspace of the current page; undefined on top-level pages. */
     workspaceId?: string
@@ -103,11 +122,21 @@ interface AppSidebarProps {
 /**
  * The app sidebar: top-level pages and the list of workspaces. A workspace's
  * own pages (notes, files, workflows…) are reached from the tab bar inside it.
+ * On large screens it can be collapsed to a strip holding only the toggle;
+ * below that it is a drawer, which always shows everything.
  */
 const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
     const { t } = useTranslation()
     const { pathname } = useLocation()
     const { user } = useCurrentUserStore()
+    const [isCollapsed, setIsCollapsed] = useState(readCollapsed)
+    const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose
+    const toggleLabel = t(isCollapsed ? "views.showSidebar" : "views.hideSidebar")
+
+    const toggleCollapsed = () => {
+        setIsCollapsed(!isCollapsed)
+        saveCollapsed(!isCollapsed)
+    }
 
     return (
         <>
@@ -118,10 +147,10 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
             className={`lg:hidden fixed inset-0 z-drawer-backdrop bg-black/40 transition-opacity duration-200 ${isOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
         />
         <div
-            className={`fixed inset-y-0 left-0 z-drawer w-[280px] max-w-[85vw] shadow-xl transition-transform duration-200 ease-out ${isOpen ? "translate-x-0" : "-translate-x-full"} lg:static lg:z-auto lg:w-[240px] lg:max-w-none lg:shadow-none lg:translate-x-0 lg:transition-none h-full flex flex-col shrink-0 bg-neutral-50 dark:bg-neutral-800 border-r border-neutral-200 dark:border-neutral-700`}
+            className={`fixed inset-y-0 left-0 z-drawer w-[280px] max-w-[85vw] shadow-xl transition-transform duration-200 ease-out ${isOpen ? "translate-x-0" : "-translate-x-full"} lg:static lg:z-auto ${isCollapsed ? "lg:w-12" : "lg:w-[240px]"} lg:max-w-none lg:shadow-none lg:translate-x-0 lg:transition-none h-full flex flex-col shrink-0 bg-neutral-50 dark:bg-neutral-800 border-r border-neutral-200 dark:border-neutral-700`}
         >
-            <div className="px-3 pt-3 pb-1 flex items-center gap-2">
-                <div className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 select-none">
+            <div className={cn("px-3 pt-3 pb-1 flex items-center gap-2", isCollapsed && "lg:px-0 lg:justify-center")}>
+                <div className={cn("flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 select-none", isCollapsed && "lg:hidden")}>
                     <img src={logo} className="w-6 shrink-0 dark:invert" alt="logo" />
                     <span className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">Notomate</span>
                 </div>
@@ -132,9 +161,19 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
                 >
                     <PanelRight size={16} />
                 </button>
+                <button
+                    type="button"
+                    aria-label={toggleLabel}
+                    title={toggleLabel}
+                    aria-expanded={!isCollapsed}
+                    className="hidden lg:block shrink-0 p-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-700 text-muted-foreground"
+                    onClick={toggleCollapsed}
+                >
+                    <ToggleIcon size={16} />
+                </button>
             </div>
 
-            <nav className="px-3 py-1 flex-1 overflow-auto">
+            <nav className={cn("px-3 py-1 flex-1 overflow-auto", isCollapsed && "lg:hidden")}>
                 {user && (
                     <NavItem to="/home" icon={House} onClick={onClose} active={pathname.startsWith("/home")}>
                         {t("menu.home")}
@@ -146,11 +185,11 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
                 {user && <WorkspaceList workspaceId={workspaceId} onClose={onClose} />}
             </nav>
 
-            <div className="shrink-0 px-2 pb-1">
+            <div className={cn("shrink-0 px-2 pb-1", isCollapsed && "lg:hidden")}>
                 <PreferenceControls />
             </div>
 
-            <div className="shrink-0 p-2 border-t border-neutral-200 dark:border-neutral-700">
+            <div className={cn("shrink-0 p-2 border-t border-neutral-200 dark:border-neutral-700", isCollapsed && "lg:hidden")}>
                 <UserMenu onNavigate={onClose} />
             </div>
         </div>
