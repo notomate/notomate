@@ -17,3 +17,9 @@ export const VIEW_TYPE_INFO: Record<ViewType, { icon: LucideIcon; labelKey: stri
 /** Route of a view's own page. */
 export const viewPath = (workspaceId: string, type: ViewType, viewId: string) =>
     `/workspaces/${workspaceId}/${VIEW_TYPE_INFO[type]?.path ?? type}/${viewId}`
+
+/** Router state of a view's page. Links within the view pass it on. */
+export interface ViewPageState {
+    /** The note the view was opened from, which its header leads back to. */
+    fromNoteId?: string
+}

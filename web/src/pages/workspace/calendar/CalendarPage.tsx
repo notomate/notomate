@@ -1,6 +1,6 @@
 import useDocumentTitle from "@/hooks/use-document-title"
 import { useMemo, useState } from "react"
-import { useParams, useNavigate, Outlet } from "react-router-dom"
+import { useLocation, useParams, useNavigate, Outlet } from "react-router-dom"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { Plus, X } from "lucide-react"
@@ -22,6 +22,7 @@ import { dayKey, isWithin, parseDay } from "@/lib/event-times"
 const CalendarPage = () => {
     const { t } = useTranslation()
     const navigate = useNavigate()
+    const { state } = useLocation()
     const isLg = useIsLg()
     const { calendarId, slotId } = useParams<{ calendarId: string; slotId?: string }>()
     const currentWorkspaceId = useCurrentWorkspaceId()
@@ -111,11 +112,11 @@ const CalendarPage = () => {
     const calendarPath = `/workspaces/${currentWorkspaceId}/calendar/${calendarId}`
     const openSlot = (id: string) => {
         closeCreate()
-        navigate(`${calendarPath}/slot/${id}`)
+        navigate(`${calendarPath}/slot/${id}`, { state })
     }
     const closeDetail = () => {
         closeCreate()
-        if (slotId) navigate(calendarPath)
+        if (slotId) navigate(calendarPath, { state })
     }
 
     if (isViewLoading) {

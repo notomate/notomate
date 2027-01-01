@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { MapPin, Trash2, MoreVertical, Plus, Search, X } from "lucide-react"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 import { useState } from "react"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import CreateViewObjectModal from "../CreateViewObjectModal"
@@ -45,10 +45,11 @@ const MapMarkersList = ({
 }: MapMarkersListProps) => {
     const { t } = useTranslation()
     const navigate = useNavigate()
+    const { state } = useLocation()
     const [searchQuery, setSearchQuery] = useState("")
 
     const handleMarkerClick = (markerId: string) => {
-        navigate(`/workspaces/${workspaceId}/map/${mapId}/marker/${markerId}`)
+        navigate(`/workspaces/${workspaceId}/map/${mapId}/marker/${markerId}`, { state })
     }
 
     const filteredMarkers = markers.filter((marker) => {

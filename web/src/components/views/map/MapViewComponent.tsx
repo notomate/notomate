@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { MapContainer, TileLayer, Marker, Tooltip } from 'react-leaflet'
 import { DivIcon } from 'leaflet'
 import { ViewObject, View, MapViewData } from '@/types/view'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTwoColumn } from '@/components/twocolumn/TwoColumn'
 
 interface MapViewComponentProps {
@@ -20,6 +20,7 @@ interface MapMarkerData {
 
 const MapViewComponent = ({ viewObjects = [], view, focusedObjectId, isPublic = false }: MapViewComponentProps) => {
     const navigate = useNavigate()
+    const { state } = useLocation()
     const { workspaceId, mapId } = useParams<{ workspaceId?: string; mapId: string }>()
     const { openBottomSheet } = useTwoColumn()
 
@@ -112,7 +113,7 @@ const MapViewComponent = ({ viewObjects = [], view, focusedObjectId, isPublic = 
                                     const path = isPublic
                                         ? `/share/map/${mapId}/marker/${marker.id}`
                                         : `/workspaces/${workspaceId}/map/${mapId}/marker/${marker.id}`
-                                    navigate(path)
+                                    navigate(path, { state })
                                 }
                             }}
                         >

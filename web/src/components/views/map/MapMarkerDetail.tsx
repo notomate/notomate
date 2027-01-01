@@ -1,4 +1,4 @@
-import { useNavigate, useParams, useOutletContext } from "react-router-dom"
+import { useLocation, useNavigate, useParams, useOutletContext } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { ArrowLeft } from "lucide-react"
@@ -14,6 +14,7 @@ interface MapMarkerDetailContext {
 const MapMarkerDetail = () => {
     const { t } = useTranslation()
     const navigate = useNavigate()
+    const { state } = useLocation()
     const { markerId } = useParams<{ markerId: string }>()
     const { workspaceId, viewId, view } = useOutletContext<MapMarkerDetailContext>()
 
@@ -24,7 +25,7 @@ const MapMarkerDetail = () => {
     })
 
     const handleBack = () => {
-        navigate(`/workspaces/${workspaceId}/map/${viewId}`)
+        navigate(`/workspaces/${workspaceId}/map/${viewId}`, { state })
     }
 
     if (isLoading) {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { useNavigate, useParams, useOutletContext } from "react-router-dom"
+import { useLocation, useNavigate, useParams, useOutletContext } from "react-router-dom"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { ArrowLeft, Clock, Edit2 } from "lucide-react"
@@ -27,6 +27,7 @@ interface Draft {
 const CalendarSlotDetail = () => {
     const { t, i18n } = useTranslation()
     const navigate = useNavigate()
+    const { state } = useLocation()
     const queryClient = useQueryClient()
     const { addToast } = useToastStore()
     const { slotId } = useParams<{ slotId: string }>()
@@ -56,7 +57,7 @@ const CalendarSlotDetail = () => {
     const slotData = useMemo(() => (slot?.data ? parseSlot(slot.data) : null), [slot])
 
     const handleBack = () => {
-        navigate(`/workspaces/${workspaceId}/calendar/${viewId}`)
+        navigate(`/workspaces/${workspaceId}/calendar/${viewId}`, { state })
     }
 
     const handleEdit = () => {

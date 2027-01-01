@@ -7,8 +7,9 @@ import HeaderAction from "./HeaderAction"
 
 interface SectionPageProps {
     title: ReactNode
-    /** The pages above this one, outermost first. One without a `to` is plain text. */
-    parents?: { label: ReactNode, to?: string }[]
+    /** The pages above this one, outermost first. One without a `to` is plain text; one with a
+     *  name of any length is to `truncate`. */
+    parents?: { label: ReactNode, to?: string, truncate?: boolean }[]
     /** A search box in the header; on phones an icon that opens it over the title. */
     search?: { value: string, onChange: (value: string) => void, placeholder: string }
     /** HeaderActions and the like, at the end of the header. */
@@ -60,15 +61,17 @@ const SectionPage = ({ title, parents = [], search, actions, className, children
                     </div>
                 )}
                 <div className={cn("flex flex-1 items-center gap-1.5 sm:gap-2 min-w-0 overflow-hidden text-lg lg:text-xl font-semibold text-heading", searchOpen && "max-sm:hidden")}>
-                    {parents.map(({ label, to }, i) => (
+                    {parents.map(({ label, to, truncate }, i) => (
                         <Fragment key={i}>
                             {to
-                                ? <Link to={to} className={cn("hover:underline", i === 0 ? "shrink-0" : "min-w-0 truncate")}>{label}</Link>
+                                ? <Link to={to} className={cn("hover:underline", i === 0 && !truncate ? "shrink-0" : "min-w-0 truncate")}>{label}</Link>
                                 : <span className="shrink-0">{label}</span>}
                             <span aria-hidden className="shrink-0 font-normal opacity-40">/</span>
                         </Fragment>
                     ))}
-                    <h1 className={cn("text-lg lg:text-xl font-semibold truncate", parents.length > 1 ? "shrink-0" : "min-w-0")}>{title}</h1>
+                    <h1 className={cn("text-lg lg:text-xl font-semibold truncate", parents.length > 1 ? "shrink-0"
+                        // The name of this page stays readable next to a long one before it.
+                        : parents[0]?.truncate ? "shrink-0 max-w-[60%]" : "min-w-0")}>{title}</h1>
                 </div>
                 {(search || actions) && (
                     <div className={cn("flex shrink-0 items-center gap-1", searchOpen && "max-sm:hidden")}>

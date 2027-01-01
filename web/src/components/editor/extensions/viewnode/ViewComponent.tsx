@@ -9,7 +9,7 @@ import { getView } from "@/api/view"
 import { LazySpreadsheetView, LazyTierListView, LazyKanbanView, LazyWhiteboardView } from "@/components/views/lazy-views"
 import CalendarEmbed from "@/components/views/calendar/CalendarEmbed"
 import { MapInlinePreview } from "./ViewNodeInlinePreview"
-import { VIEW_TYPE_INFO, viewPath } from "@/components/views/view-types"
+import { VIEW_TYPE_INFO, viewPath, type ViewPageState } from "@/components/views/view-types"
 import ViewPicker from "./ViewPicker"
 
 const INLINE_TYPES: ViewType[] = ['spreadsheet', 'whiteboard', 'map', 'calendar', 'kanban', 'tierlist']
@@ -51,10 +51,13 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
         })
     }, [])
 
+    // The view's page links back to this note.
+    const openedFrom: ViewPageState = { fromNoteId: extension.options.noteId }
+
     const handleNavigate = () => {
         if (!viewId) return
         const { workspaceId } = extension.options
-        navigate(viewPath(workspaceId, viewType, viewId))
+        navigate(viewPath(workspaceId, viewType, viewId), { state: openedFrom })
     }
 
     if (!viewId && pick) {
@@ -118,7 +121,7 @@ const ViewComponent: React.FC<NodeViewProps> = ({ node, extension, updateAttribu
                             <CalendarEmbed
                                 viewId={viewId}
                                 workspaceId={workspaceId}
-                                onSlotClick={(slotId) => navigate(`${viewPath(workspaceId, 'calendar', viewId)}/slot/${slotId}`)}
+                                onSlotClick={(slotId) => navigate(`${viewPath(workspaceId, 'calendar', viewId)}/slot/${slotId}`, { state: openedFrom })}
                             />
                         )}
                         {viewType === 'kanban' && (
