@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, Workspace } from './fixtures'
 
 test('the sidebar starts as icons on a large screen and remembers being opened', async ({ page, workspace }) => {
   await page.goto(workspace.path)
@@ -41,4 +41,23 @@ test('the sidebar starts as icons on a large screen and remembers being opened',
 
   await page.getByRole('combobox', { name: 'Language' }).selectOption('zh-TW')
   await expect(page.getByRole('button', { name: '隱藏側邊欄' })).toBeVisible()
+})
+
+test('the sidebar shows the current workspace when there are too many to fit', async ({ page, context, workspace }) => {
+  let last = workspace
+  for (let i = 0; i < 20; i++) last = await Workspace.create(context.request, `Workspace ${i}`)
+  await page.setViewportSize({ width: 1280, height: 500 })
+
+  const sidebar = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Explore' }) })
+  const explore = sidebar.getByRole('link', { name: 'Explore' })
+  await page.goto('/explore')
+  await expect(sidebar.getByRole('link')).toHaveCount(23)
+  await expect(explore).toBeInViewport()
+
+  await page.goto(last.path)
+  await expect(sidebar.getByRole('link', { name: 'Workspace 19' })).toBeInViewport({ ratio: 1 })
+  await expect(explore).not.toBeInViewport()
+  // The part that doesn't fit scrolls inside the sidebar, never the page.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(500)
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 })
 })

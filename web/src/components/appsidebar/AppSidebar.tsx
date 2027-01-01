@@ -1,9 +1,10 @@
-import { ReactNode, useState } from "react"
+import { ReactNode, useEffect, useState } from "react"
 import { PanelLeftClose, PanelLeftOpen, PanelRight, Compass, House, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import UserMenu from "@/components/usermenu/UserMenu"
 import { cn } from "@/lib/utils"
+import { SCROLL_FADE, useScrollFade } from "@/hooks/use-scroll-fade"
 import PreferenceControls from "./PreferenceControls"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { useWorkspaceStore } from "@/stores/workspace"
@@ -172,8 +173,24 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
     const { pathname } = useLocation()
     const { user } = useCurrentUserStore()
     const [isCollapsed, setIsCollapsed] = useState(readCollapsed)
+    const workspaceCount = useWorkspaceStore((s) => s.workspaces.length)
+    const { ref: navRef, style: navFade } = useScrollFade<HTMLElement>()
     const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose
     const toggleLabel = t(isCollapsed ? "views.showSidebar" : "views.hideSidebar")
+
+    // Bring the current workspace into view, clear of the faded edges. Not with
+    // scrollIntoView, which could also scroll the page to the closed drawer.
+    useEffect(() => {
+        const nav = navRef.current
+        const current = workspaceId && nav?.querySelector("[aria-current=page]")
+        if (!nav || !current) return
+        const view = nav.getBoundingClientRect()
+        const item = current.getBoundingClientRect()
+        const above = view.top + SCROLL_FADE - item.top
+        const below = item.bottom - (view.bottom - SCROLL_FADE)
+        if (above > 0) nav.scrollTop -= above
+        else if (below > 0) nav.scrollTop += below
+    }, [navRef, workspaceId, workspaceCount, isCollapsed])
 
     const changeCollapsed = (collapsed: boolean) => {
         setIsCollapsed(collapsed)
@@ -215,33 +232,35 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
                 </button>
             </div>
 
-            <nav className={cn("px-3 py-1 flex-1 overflow-auto", isCollapsed && "lg:px-2 lg:[scrollbar-width:none]")}>
-                {user && (
+            <nav ref={navRef} style={navFade} className={cn("px-3 py-1 flex-1 overflow-auto", isCollapsed && "lg:px-2 lg:[scrollbar-width:none]")}>
+                <div>
+                    {user && (
+                        <NavItem
+                            to="/home"
+                            label={t("menu.home")}
+                            icon={<House className={navIconClass(isCollapsed)} />}
+                            active={pathname.startsWith("/home")}
+                            collapsed={isCollapsed}
+                            onClick={onClose}
+                        />
+                    )}
                     <NavItem
-                        to="/home"
-                        label={t("menu.home")}
-                        icon={<House className={navIconClass(isCollapsed)} />}
-                        active={pathname.startsWith("/home")}
+                        to="/explore"
+                        label={t("menu.explore")}
+                        icon={<Compass className={navIconClass(isCollapsed)} />}
+                        active={pathname.startsWith("/explore")}
                         collapsed={isCollapsed}
                         onClick={onClose}
                     />
-                )}
-                <NavItem
-                    to="/explore"
-                    label={t("menu.explore")}
-                    icon={<Compass className={navIconClass(isCollapsed)} />}
-                    active={pathname.startsWith("/explore")}
-                    collapsed={isCollapsed}
-                    onClick={onClose}
-                />
-                {user && (
-                    <WorkspaceList
-                        workspaceId={workspaceId}
-                        collapsed={isCollapsed}
-                        onExpand={() => changeCollapsed(false)}
-                        onClose={onClose}
-                    />
-                )}
+                    {user && (
+                        <WorkspaceList
+                            workspaceId={workspaceId}
+                            collapsed={isCollapsed}
+                            onExpand={() => changeCollapsed(false)}
+                            onClose={onClose}
+                        />
+                    )}
+                </div>
             </nav>
 
             <div className="shrink-0 px-2 pb-1">
