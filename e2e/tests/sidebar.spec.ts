@@ -1,16 +1,19 @@
 import { expect, test } from './fixtures'
 
-test('the sidebar can be collapsed to icons on a large screen and stays collapsed', async ({ page, workspace }) => {
+test('the sidebar starts as icons on a large screen and remembers being opened', async ({ page, workspace }) => {
   await page.goto(workspace.path)
   const sidebar = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Explore' }) })
   const width = async () => (await sidebar.boundingBox())!.width
-  await expect.poll(width).toBeGreaterThan(200)
-
-  await page.getByRole('button', { name: 'Hide Sidebar' }).click()
-  await expect.poll(width).toBeLessThan(50)
-  await page.reload()
   const show = page.getByRole('button', { name: 'Show Sidebar' })
-  await expect(show).toBeVisible()
+  const hide = page.getByRole('button', { name: 'Hide Sidebar' })
+  await expect.poll(width).toBeLessThan(50)
+
+  await show.click()
+  await expect.poll(width).toBeGreaterThan(200)
+  await page.reload()
+  await expect(hide).toBeVisible()
+  await expect.poll(width).toBeGreaterThan(200)
+  await hide.click()
   await expect.poll(width).toBeLessThan(50)
 
   // Every function still works from its icon.

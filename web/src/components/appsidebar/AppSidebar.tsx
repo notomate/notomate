@@ -137,11 +137,12 @@ const WorkspaceList = ({ workspaceId, collapsed, onExpand, onClose }: WorkspaceL
 
 const COLLAPSED_KEY = "appSidebarCollapsed"
 
+/** Collapsed unless this browser chose to keep the sidebar open. */
 const readCollapsed = () => {
     try {
-        return localStorage.getItem(COLLAPSED_KEY) === "true"
+        return localStorage.getItem(COLLAPSED_KEY) !== "false"
     } catch {
-        return false
+        return true
     }
 }
 
