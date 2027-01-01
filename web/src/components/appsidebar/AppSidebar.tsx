@@ -1,5 +1,5 @@
 import { ReactNode, useState } from "react"
-import { PanelLeftClose, PanelLeftOpen, PanelRight, Compass, House, Plus, type LucideIcon } from "lucide-react"
+import { PanelLeftClose, PanelLeftOpen, PanelRight, Compass, House, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import UserMenu from "@/components/usermenu/UserMenu"
@@ -15,23 +15,47 @@ const navItemClass = `${navItemBase} text-muted-foreground hover:text-gray-700 d
 const navItemActiveClass = `${navItemBase} text-gray-900 dark:text-gray-100 font-semibold`
 const groupLabelClass = "px-1 pt-4 pb-2 text-xs font-medium text-muted-foreground select-none"
 
+const navIconClass = (collapsed: boolean) => cn("shrink-0 size-4", !collapsed && "lg:size-3.5")
+
+// Collapsed, an item is only its icon. The label stays for screen readers, and
+// the item is its containing block so that it can't add to the scroll area.
+const navItemCollapsedClass = "relative lg:justify-center lg:px-0"
+
 interface NavItemProps {
     to: string
-    icon?: LucideIcon
+    icon: ReactNode
+    label: string
     active?: boolean
+    collapsed: boolean
     onClick: () => void
-    children: ReactNode
 }
 
-const NavItem = ({ to, icon: Icon, active = false, onClick, children }: NavItemProps) => (
-    <Link to={to} onClick={onClick} className={active ? navItemActiveClass : navItemClass}>
-        {Icon && <Icon className="shrink-0 size-4 lg:size-3.5" />}
-        <span className="leading-snug truncate">{children}</span>
+const NavItem = ({ to, icon, label, active = false, collapsed, onClick }: NavItemProps) => (
+    <Link
+        to={to}
+        onClick={onClick}
+        title={collapsed ? label : undefined}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+            active ? navItemActiveClass : navItemClass,
+            collapsed && navItemCollapsedClass,
+            collapsed && active && "lg:bg-neutral-200/70 lg:dark:bg-neutral-700",
+        )}
+    >
+        {icon}
+        <span className={cn("leading-snug truncate", collapsed && "lg:sr-only")}>{label}</span>
     </Link>
 )
 
+interface WorkspaceListProps {
+    workspaceId?: string
+    collapsed: boolean
+    onExpand: () => void
+    onClose: () => void
+}
+
 /** Every workspace the user belongs to, plus an inline field to create one. */
-const WorkspaceList = ({ workspaceId, onClose }: { workspaceId?: string, onClose: () => void }) => {
+const WorkspaceList = ({ workspaceId, collapsed, onExpand, onClose }: WorkspaceListProps) => {
     const { t } = useTranslation()
     const navigate = useNavigate()
     const { workspaces, fetchWorkspaces } = useWorkspaceStore()
@@ -41,6 +65,12 @@ const WorkspaceList = ({ workspaceId, onClose }: { workspaceId?: string, onClose
     const stopCreating = () => {
         setIsCreating(false)
         setName("")
+    }
+
+    const startCreating = () => {
+        // The name field needs the full width, which the drawer already has.
+        if (collapsed && window.matchMedia("(min-width: 1024px)").matches) onExpand()
+        setIsCreating(true)
     }
 
     const handleCreate = async () => {
@@ -58,20 +88,26 @@ const WorkspaceList = ({ workspaceId, onClose }: { workspaceId?: string, onClose
 
     return (
         <div>
-            <div className={groupLabelClass}>{t("menu.workspaces")}</div>
+            <div className={cn(groupLabelClass, collapsed && "lg:hidden")}>{t("menu.workspaces")}</div>
+            {collapsed && <div aria-hidden className="hidden lg:block my-2 border-t border-neutral-200 dark:border-neutral-700" />}
             {workspaces.map(w => (
-                <NavItem key={w.id} to={`/workspaces/${w.id}`} onClick={onClose} active={w.id === workspaceId}>
-                    <span className="inline-flex items-center gap-2 min-w-0">
-                        <span className="shrink-0 grid place-items-center size-5 rounded bg-neutral-200 dark:bg-neutral-700 text-[11px] font-semibold uppercase">
+                <NavItem
+                    key={w.id}
+                    to={`/workspaces/${w.id}`}
+                    label={w.name}
+                    icon={
+                        <span aria-hidden className={cn("shrink-0 grid place-items-center size-5 rounded bg-neutral-200 dark:bg-neutral-700 text-[11px] font-semibold uppercase", collapsed && "lg:dark:bg-neutral-600")}>
                             {w.name.slice(0, 1)}
                         </span>
-                        <span className="truncate">{w.name}</span>
-                    </span>
-                </NavItem>
+                    }
+                    active={w.id === workspaceId}
+                    collapsed={collapsed}
+                    onClick={onClose}
+                />
             ))}
-            {isCreating ? (
+            {isCreating && (
                 <form
-                    className="px-1 py-1"
+                    className={cn("px-1 py-1", collapsed && "lg:hidden")}
                     onSubmit={(e) => { e.preventDefault(); handleCreate() }}
                 >
                     <input
@@ -84,10 +120,15 @@ const WorkspaceList = ({ workspaceId, onClose }: { workspaceId?: string, onClose
                         className="w-full px-2 py-1.5 rounded-md text-sm border dark:border-neutral-600 bg-white dark:bg-neutral-700 dark:text-neutral-100"
                     />
                 </form>
-            ) : (
-                <button onClick={() => setIsCreating(true)} className={navItemClass}>
-                    <Plus className="shrink-0 size-4 lg:size-3.5" />
-                    <span className="leading-snug">{t("menu.newWorkspace")}</span>
+            )}
+            {(!isCreating || collapsed) && (
+                <button
+                    onClick={startCreating}
+                    title={collapsed ? t("menu.newWorkspace") : undefined}
+                    className={cn(navItemClass, collapsed && navItemCollapsedClass, isCreating && "max-lg:hidden")}
+                >
+                    <Plus className={navIconClass(collapsed)} />
+                    <span className={cn("leading-snug", collapsed && "lg:sr-only")}>{t("menu.newWorkspace")}</span>
                 </button>
             )}
         </div>
@@ -122,7 +163,7 @@ interface AppSidebarProps {
 /**
  * The app sidebar: top-level pages and the list of workspaces. A workspace's
  * own pages (notes, files, workflows…) are reached from the tab bar inside it.
- * On large screens it can be collapsed to a strip holding only the toggle;
+ * On large screens it can be collapsed to a strip of icons;
  * below that it is a drawer, which always shows everything.
  */
 const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
@@ -133,9 +174,9 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
     const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose
     const toggleLabel = t(isCollapsed ? "views.showSidebar" : "views.hideSidebar")
 
-    const toggleCollapsed = () => {
-        setIsCollapsed(!isCollapsed)
-        saveCollapsed(!isCollapsed)
+    const changeCollapsed = (collapsed: boolean) => {
+        setIsCollapsed(collapsed)
+        saveCollapsed(collapsed)
     }
 
     return (
@@ -167,30 +208,47 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
                     title={toggleLabel}
                     aria-expanded={!isCollapsed}
                     className="hidden lg:block shrink-0 p-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-700 text-muted-foreground"
-                    onClick={toggleCollapsed}
+                    onClick={() => changeCollapsed(!isCollapsed)}
                 >
                     <ToggleIcon size={16} />
                 </button>
             </div>
 
-            <nav className={cn("px-3 py-1 flex-1 overflow-auto", isCollapsed && "lg:hidden")}>
+            <nav className={cn("px-3 py-1 flex-1 overflow-auto", isCollapsed && "lg:px-2 lg:[scrollbar-width:none]")}>
                 {user && (
-                    <NavItem to="/home" icon={House} onClick={onClose} active={pathname.startsWith("/home")}>
-                        {t("menu.home")}
-                    </NavItem>
+                    <NavItem
+                        to="/home"
+                        label={t("menu.home")}
+                        icon={<House className={navIconClass(isCollapsed)} />}
+                        active={pathname.startsWith("/home")}
+                        collapsed={isCollapsed}
+                        onClick={onClose}
+                    />
                 )}
-                <NavItem to="/explore" icon={Compass} onClick={onClose} active={pathname.startsWith("/explore")}>
-                    {t("menu.explore")}
-                </NavItem>
-                {user && <WorkspaceList workspaceId={workspaceId} onClose={onClose} />}
+                <NavItem
+                    to="/explore"
+                    label={t("menu.explore")}
+                    icon={<Compass className={navIconClass(isCollapsed)} />}
+                    active={pathname.startsWith("/explore")}
+                    collapsed={isCollapsed}
+                    onClick={onClose}
+                />
+                {user && (
+                    <WorkspaceList
+                        workspaceId={workspaceId}
+                        collapsed={isCollapsed}
+                        onExpand={() => changeCollapsed(false)}
+                        onClose={onClose}
+                    />
+                )}
             </nav>
 
-            <div className={cn("shrink-0 px-2 pb-1", isCollapsed && "lg:hidden")}>
-                <PreferenceControls />
+            <div className="shrink-0 px-2 pb-1">
+                <PreferenceControls collapsed={isCollapsed} />
             </div>
 
-            <div className={cn("shrink-0 p-2 border-t border-neutral-200 dark:border-neutral-700", isCollapsed && "lg:hidden")}>
-                <UserMenu onNavigate={onClose} />
+            <div className="shrink-0 p-2 border-t border-neutral-200 dark:border-neutral-700">
+                <UserMenu collapsed={isCollapsed} onNavigate={onClose} />
             </div>
         </div>
         </>

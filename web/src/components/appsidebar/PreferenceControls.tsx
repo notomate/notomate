@@ -4,6 +4,7 @@ import { useTheme, type Theme } from "@/providers/Theme"
 import { useCurrentUserStore } from "@/stores/current-user"
 import { toast } from "@/stores/toast"
 import { LANGUAGE_NATIVE_NAMES } from "@/lib/languages"
+import { cn } from "@/lib/utils"
 
 const appVersion = import.meta.env.VITE_APP_VERSION || "0.0.0"
 
@@ -12,8 +13,9 @@ const appVersion = import.meta.env.VITE_APP_VERSION || "0.0.0"
  * sidebar footer, for everyone. Theme and language: the browser keeps
  * them (i18next's detector and the theme provider use localStorage), and a
  * signed-in user's account preferences are updated too, as in Settings.
+ * Collapsed, large screens show only the icons.
  */
-const PreferenceControls = () => {
+const PreferenceControls = ({ collapsed }: { collapsed: boolean }) => {
     const { t, i18n } = useTranslation()
     const { theme, setTheme, primaryColor } = useTheme()!
     const { savePreferences } = useCurrentUserStore()
@@ -38,7 +40,8 @@ const PreferenceControls = () => {
         save(i18n.language, next)
     }
 
-    const rowClass = "relative w-full flex items-center gap-2 px-2 py-2 rounded-md text-sm text-left text-muted-foreground transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-700 hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer"
+    const rowClass = cn("relative w-full flex items-center gap-2 px-2 py-2 rounded-md text-sm text-left text-muted-foreground transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-700 hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer", collapsed && "lg:justify-center lg:px-0")
+    const labelClass = cn("truncate", collapsed && "lg:sr-only")
 
     return (
         <div className="flex flex-col">
@@ -49,11 +52,11 @@ const PreferenceControls = () => {
                 className={rowClass}
             >
                 {theme === "dark" ? <Moon size={16} className="shrink-0" /> : <Sun size={16} className="shrink-0" />}
-                <span className="truncate">{theme === "dark" ? t("pages.preferences.themeDark") : t("pages.preferences.themeLight")}</span>
+                <span className={labelClass}>{theme === "dark" ? t("pages.preferences.themeDark") : t("pages.preferences.themeLight")}</span>
             </button>
             <label title={t("pages.preferences.language")} className={rowClass}>
                 <Languages size={16} className="shrink-0" />
-                <span className="truncate">{LANGUAGE_NATIVE_NAMES[i18n.language] ?? i18n.language}</span>
+                <span className={labelClass}>{LANGUAGE_NATIVE_NAMES[i18n.language] ?? i18n.language}</span>
                 {/* The native picker sits invisibly over the row: a wheel on phones, a list on desktop. */}
                 <select
                     value={i18n.language}
@@ -75,7 +78,7 @@ const PreferenceControls = () => {
                 className={rowClass}
             >
                 <Github size={16} className="shrink-0" />
-                <span className="truncate">{appVersion}</span>
+                <span className={labelClass}>{appVersion}</span>
             </a>
         </div>
     )
