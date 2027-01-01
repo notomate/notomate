@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { Visibility } from '@/types/visibility';
 import { NoteData, type NoteListFilterParams } from '@/api/note';
 
 export interface NoteLocation {
@@ -42,13 +43,16 @@ export interface SearchNotesParams {
   pinned?: boolean;
   /** Only archived notes; they are left out otherwise. */
   archived?: boolean;
+  /** Only notes with this visibility. */
+  visibility?: Visibility;
   /** Sort, block types and date range, as for the note list endpoints. */
   filters?: NoteListFilterParams;
   pageNumber: number;
   pageSize: number;
 }
 
-const searchParams = (p: SearchNotesParams) => {
+/** The query the note search endpoints share. */
+export const searchParams = (p: SearchNotesParams) => {
   const params = new URLSearchParams({ pageSize: String(p.pageSize), pageNumber: String(p.pageNumber) });
   if (p.query) params.set('q', p.query);
   if (p.tags?.length) params.set('tags', p.tags.join(','));
@@ -57,6 +61,7 @@ const searchParams = (p: SearchNotesParams) => {
   if (p.creatorId) params.set('creatorId', p.creatorId);
   if (p.pinned) params.set('pinned', 'true');
   if (p.archived) params.set('archived', 'true');
+  if (p.visibility) params.set('visibility', p.visibility);
   for (const [key, value] of Object.entries(p.filters ?? {})) {
     if (value) params.set(key, value);
   }

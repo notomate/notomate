@@ -11,6 +11,12 @@ func RegisterUser(api *echo.Group, h handler.Handler, authMiddleware middlewares
 	// Publicly accessible so avatars can be rendered anywhere (e.g. Explore page for signed-out visitors).
 	api.GET("/avatars/:filename", h.DownloadAvatar)
 
+	// A user's notes, to anyone: each shows what the viewer may see, and a
+	// signed-out visitor only what Explore does.
+	api.GET("/users/:id", h.GetUserProfile)
+	api.GET("/users/:id/notes", h.SearchUserNotes)
+	api.GET("/users/:id/stats", h.GetUserStats)
+
 	g := api.Group("/users")
 	g.Use(authMiddleware.CheckJWT())
 	g.Use(authMiddleware.ParseJWT())

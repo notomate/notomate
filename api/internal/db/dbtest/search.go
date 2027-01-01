@@ -183,7 +183,7 @@ func SearchIndex(t *testing.T, s db.DB) {
 		}
 	}
 
-	tags, err := s.FindTags([]string{"ws"}, "u1", "wo", 10)
+	tags, err := s.FindTags(model.NoteScope{WorkspaceIDs: []string{"ws"}, UserID: "u1"}, "wo", 10)
 	if err != nil || len(tags) != 1 || tags[0].Tag != "Work" && tags[0].Tag != "work" || tags[0].Count != 2 {
 		t.Fatalf("tags: %+v err %v", tags, err)
 	}
@@ -318,7 +318,7 @@ func SearchWorkspaces(t *testing.T, s db.DB) {
 		}
 	}
 
-	blocks, err := s.CountBlocks([]string{"wa", "wb"}, "u2")
+	blocks, err := s.CountBlocks(model.NoteScope{WorkspaceIDs: []string{"wa", "wb"}, UserID: "u2"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,16 +331,16 @@ func SearchWorkspaces(t *testing.T, s db.DB) {
 	if notesWithTags != 2 {
 		t.Errorf("CountBlocks: tagsNode in %d notes, want 2 (got %+v)", notesWithTags, blocks)
 	}
-	if tags, err := s.FindTags([]string{"wa", "wb"}, "u2", "", 10); err != nil || len(tags) != 1 || tags[0].Count != 2 {
+	if tags, err := s.FindTags(model.NoteScope{WorkspaceIDs: []string{"wa", "wb"}, UserID: "u2"}, "", 10); err != nil || len(tags) != 1 || tags[0].Count != 2 {
 		t.Errorf("FindTags: %+v, %v, want shared in 2 notes", tags, err)
 	}
-	if none, err := s.FindTags(nil, "u2", "", 10); err != nil || len(none) != 0 {
+	if none, err := s.FindTags(model.NoteScope{UserID: "u2"}, "", 10); err != nil || len(none) != 0 {
 		t.Errorf("FindTags without workspaces: %+v, %v", none, err)
 	}
-	if none, err := s.CountBlocks(nil, "u2"); err != nil || len(none) != 0 {
+	if none, err := s.CountBlocks(model.NoteScope{UserID: "u2"}); err != nil || len(none) != 0 {
 		t.Errorf("CountBlocks without workspaces: %+v, %v", none, err)
 	}
-	if tasks, err := s.CountTasks([]string{"wa", "wb"}, "u2"); err != nil || tasks != (model.TaskCount{}) {
+	if tasks, err := s.CountTasks(model.NoteScope{WorkspaceIDs: []string{"wa", "wb"}, UserID: "u2"}); err != nil || tasks != (model.TaskCount{}) {
 		t.Errorf("CountTasks: %+v, %v", tasks, err)
 	}
 }

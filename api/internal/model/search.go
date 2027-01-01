@@ -106,15 +106,18 @@ type SearchFilter struct {
 	// WorkspaceIDs limits the search to these workspaces, for the home page
 	// that searches every workspace the viewer belongs to.
 	WorkspaceIDs []string
-	UserID       string   // viewer; private notes of others are hidden
-	Terms        []string // normalized keywords, all must match
-	Tags         []string // normalized tags
-	MatchAnyTag  bool     // default: a note must have every tag
-	BBox         *BBox
-	ParentID     string // "null" for root notes
-	PinnedOnly   bool
-	Archived     string // as in NoteFilter
-	CreatedBy    string
+	// Public adds Explore's notes to those of WorkspaceIDs; see NoteScope.
+	Public      bool
+	UserID      string   // viewer; private notes of others are hidden
+	Terms       []string // normalized keywords, all must match
+	Tags        []string // normalized tags
+	MatchAnyTag bool     // default: a note must have every tag
+	BBox        *BBox
+	ParentID    string // "null" for root notes
+	PinnedOnly  bool
+	Archived    string // as in NoteFilter
+	CreatedBy   string
+	Visibility  string // only notes with this visibility, if set
 	// SortBy is "updated_at", "created_at" (default) or, with EventFrom or
 	// EventTo, "event_date": the first calendar block within them.
 	SortBy  string
@@ -137,6 +140,17 @@ type SearchFilter struct {
 	MinRating  float64
 	PageSize   int
 	PageNumber int
+}
+
+// NoteScope is the notes that statistics cover: those of WorkspaceIDs the
+// viewer may see. No workspaces means no notes.
+type NoteScope struct {
+	WorkspaceIDs []string
+	UserID       string // viewer; private notes of others are left out
+	CreatedBy    string // only this user's notes, if set
+	// Public adds what the Explore page lists: the public root notes of every
+	// workspace, archived ones aside. Without workspaces it is only those.
+	Public bool
 }
 
 type TagCount struct {

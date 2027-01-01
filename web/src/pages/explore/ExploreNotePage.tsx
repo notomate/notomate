@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import CommentSidebar from '@/components/commentsidebar/CommentSidebar';
 const ExploreNotePage: React.FC = () => {
     const { t } = useTranslation();
     const { noteId } = useParams<{ noteId: string }>();
+    const navigate = useNavigate();
     const [showComments, setShowComments] = useState(false);
 
     const { data: note, isLoading, isError } = useQuery<NoteData>({
@@ -31,6 +32,14 @@ const ExploreNotePage: React.FC = () => {
                         <div className="flex items-center gap-1.5 flex-1 min-w-0">
                             <Link
                                 to="/explore"
+                                // Back to the list the note was opened from: Explore's or a user's.
+                                onClick={(e) => {
+                                    const plain = !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+                                    // React Router numbers the entries of the app; the first has none to go back to.
+                                    if (!plain || !(window.history.state?.idx > 0)) return;
+                                    e.preventDefault();
+                                    navigate(-1);
+                                }}
                                 aria-label={t("actions.back")}
                                 className="p-2 -ml-2 rounded text-muted-foreground hover:bg-gray-100 dark:hover:bg-neutral-700 shrink-0"
                             >

@@ -51,7 +51,7 @@ test('the sidebar shows the current workspace when there are too many to fit', a
   const sidebar = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Explore' }) })
   const explore = sidebar.getByRole('link', { name: 'Explore' })
   await page.goto('/explore')
-  await expect(sidebar.getByRole('link')).toHaveCount(23)
+  await expect(sidebar.getByRole('link')).toHaveCount(24)
   await expect(explore).toBeInViewport()
 
   await page.goto(last.path)

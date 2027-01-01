@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"slices"
 	"sort"
-	"strconv"
-	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/notomate/notomate/internal/model"
@@ -141,26 +139,17 @@ type HomeStatsResponse struct {
 	Activity []NoteCountByDateResponse `json:"activity"`
 	Blocks   []model.BlockCount        `json:"blocks"`
 	Tasks    model.TaskCount           `json:"tasks"`
+	// Notes counts the notes, archived ones aside.
+	Notes int64 `json:"notes"`
 	// Tags are the most used ones, most used first.
 	Tags []model.TagCount `json:"tags"`
 }
 
 // GetHomeStats gathers, across every workspace the user belongs to or the one
-// in workspaceId, the notes created per day (days, default 365, and timezoneOffset in minutes
-// as for GetNoteCountsByDate), the blocks by type, the to-do items and the
-// most used tags.
+// in workspaceId, statistics of the notes the user may see; see
+// noteStats.
 func (h Handler) GetHomeStats(c echo.Context) error {
 	user := c.Get("user").(model.User)
-	days := 365
-	if v, err := strconv.Atoi(c.QueryParam("days")); err == nil && v > 0 && v <= 730 {
-		days = v
-	}
-	tzOffset := 0
-	if v, err := strconv.Atoi(c.QueryParam("timezoneOffset")); err == nil && v >= -720 && v <= 840 {
-		tzOffset = v
-	}
-
-	res := HomeStatsResponse{Activity: []NoteCountByDateResponse{}, Blocks: []model.BlockCount{}, Tags: []model.TagCount{}}
 	_, ids, err := h.memberWorkspaces(user.ID)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
@@ -168,37 +157,38 @@ func (h Handler) GetHomeStats(c echo.Context) error {
 	if ids, err = homeScope(c, ids); err != nil {
 		return err
 	}
-	if len(ids) == 0 {
-		return c.JSON(http.StatusOK, res)
-	}
+	return h.noteStats(c, model.NoteScope{WorkspaceIDs: ids, UserID: user.ID})
+}
 
-	start := time.Now().UTC().AddDate(0, 0, -days).Format(time.DateOnly)
-	perDate := map[string]int{}
-	for _, id := range ids {
-		counts, err := h.db.GetNoteCountsByDate(id, start, tzOffset)
-		if err != nil {
-			return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
-		}
-		for date, n := range counts {
-			perDate[date] += n
-		}
+// noteStats answers with the scope's notes created per day (activityRange has
+// the parameters), how many there are, their blocks by type, their to-do items
+// and their most used tags.
+func (h Handler) noteStats(c echo.Context, scope model.NoteScope) error {
+	res := HomeStatsResponse{Activity: []NoteCountByDateResponse{}, Blocks: []model.BlockCount{}, Tags: []model.TagCount{}}
+	start, tzOffset := activityRange(c)
+	perDate, err := h.db.GetNoteCountsByDate(scope, start, tzOffset)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 	for date, n := range perDate {
 		res.Activity = append(res.Activity, NoteCountByDateResponse{Date: date, Count: n})
 	}
 	sort.Slice(res.Activity, func(i, j int) bool { return res.Activity[i].Date < res.Activity[j].Date })
 
-	if blocks, err := h.db.CountBlocks(ids, user.ID); err != nil {
+	if res.Notes, err = h.db.CountNotes(scope); err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	if blocks, err := h.db.CountBlocks(scope); err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	} else if blocks != nil {
 		res.Blocks = blocks
 	}
-	if tags, err := h.db.FindTags(ids, user.ID, "", homeTags); err != nil {
+	if tags, err := h.db.FindTags(scope, "", homeTags); err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	} else if tags != nil {
 		res.Tags = tags
 	}
-	if res.Tasks, err = h.db.CountTasks(ids, user.ID); err != nil {
+	if res.Tasks, err = h.db.CountTasks(scope); err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 	return c.JSON(http.StatusOK, res)

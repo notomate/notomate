@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/notomate/notomate/internal/model"
 )
 
 type NoteCountByDateResponse struct {
@@ -13,35 +14,32 @@ type NoteCountByDateResponse struct {
 	Count int    `json:"count"`
 }
 
-// GetNoteCountsByDate returns the number of notes created per date
+// activityRange reads the parameters of the counts per date: how many days
+// back they go (days, default 365) and the local time's offset from UTC in
+// minutes (timezoneOffset, default 0).
+func activityRange(c echo.Context) (start string, timezoneOffset int) {
+	days := 365
+	if v, err := strconv.Atoi(c.QueryParam("days")); err == nil && v > 0 && v <= 730 {
+		days = v
+	}
+	if v, err := strconv.Atoi(c.QueryParam("timezoneOffset")); err == nil && v >= -720 && v <= 840 {
+		timezoneOffset = v
+	}
+	return time.Now().UTC().AddDate(0, 0, -days).Format(time.DateOnly), timezoneOffset
+}
+
+// GetNoteCountsByDate returns the number of notes created per date, of those
+// the user may see
 func (h Handler) GetNoteCountsByDate(c echo.Context) error {
 	workspaceId := c.Param("workspaceId")
 	if workspaceId == "" {
 		return echo.NewHTTPError(http.StatusBadRequest, "Workspace id is required")
 	}
 
-	// Parse days parameter (default to 365 days)
-	days := 365
-	if d := c.QueryParam("days"); d != "" {
-		if v, err := strconv.Atoi(d); err == nil && v > 0 && v <= 730 {
-			days = v
-		}
-	}
-
-	// Parse timezone offset parameter (in minutes, default to 0 for UTC)
-	timezoneOffset := 0
-	if tz := c.QueryParam("timezoneOffset"); tz != "" {
-		if v, err := strconv.Atoi(tz); err == nil && v >= -720 && v <= 840 {
-			timezoneOffset = v
-		}
-	}
-
-	// Calculate start date
-	startDate := time.Now().UTC().AddDate(0, 0, -days)
-	startDateStr := startDate.Format("2006-01-02")
-
-	// Get note counts by date from database
-	counts, err := h.db.GetNoteCountsByDate(workspaceId, startDateStr, timezoneOffset)
+	user := c.Get("user").(model.User)
+	start, timezoneOffset := activityRange(c)
+	scope := model.NoteScope{WorkspaceIDs: []string{workspaceId}, UserID: user.ID}
+	counts, err := h.db.GetNoteCountsByDate(scope, start, timezoneOffset)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}

@@ -7,6 +7,10 @@ import type { HomeStats } from "@/api/home"
 // Single series: the reference categorical slot 1, light and dark steps.
 const BAR_CLASS = "bg-[#257de0] dark:bg-[#338ced]"
 
+/** Whether BlockKindBars has a bar to show. */
+export const hasBlockKinds = (blocks: HomeStats["blocks"]) =>
+    BLOCK_KINDS.some((k) => blocks.some((b) => b.blocks > 0 && k.nodeTypes.includes(b.type)))
+
 /**
  * Blocks per kind (images, to-dos, tables…) as one bar each, most first;
  * plain text is left out so it doesn't dwarf the rest. Picking a kind

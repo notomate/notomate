@@ -218,10 +218,14 @@ func (s *DB) SearchNotes(f model.SearchFilter) ([]model.Note, error) {
 	if f.WorkspaceID != "" {
 		q = q.Where("notes.workspace_id = ?", f.WorkspaceID)
 	}
-	if len(f.WorkspaceIDs) > 0 {
-		q = q.Where("notes.workspace_id IN ?", f.WorkspaceIDs)
+	if f.Public {
+		q = scopedNotes(q, "notes", model.NoteScope{WorkspaceIDs: f.WorkspaceIDs, UserID: f.UserID, Public: true})
+	} else {
+		if len(f.WorkspaceIDs) > 0 {
+			q = q.Where("notes.workspace_id IN ?", f.WorkspaceIDs)
+		}
+		q = visibleNote(q, "notes", f.UserID)
 	}
-	q = visibleNote(q, "notes", f.UserID)
 
 	if len(f.Terms) > 0 {
 		q = q.Joins("JOIN note_search ON note_search.note_id = notes.id")
@@ -235,7 +239,7 @@ func (s *DB) SearchNotes(f model.SearchFilter) ([]model.Note, error) {
 		if f.WorkspaceID != "" {
 			sub = sub.Where("workspace_id = ?", f.WorkspaceID)
 		}
-		if len(f.WorkspaceIDs) > 0 {
+		if len(f.WorkspaceIDs) > 0 && !f.Public {
 			sub = sub.Where("workspace_id IN ?", f.WorkspaceIDs)
 		}
 		sub = sub.Group("note_id")
@@ -265,6 +269,10 @@ func (s *DB) SearchNotes(f model.SearchFilter) ([]model.Note, error) {
 	q = archivedNote(q, "notes", f.Archived)
 	if f.CreatedBy != "" {
 		q = q.Where("notes.created_by = ?", f.CreatedBy)
+	}
+
+	if f.Visibility != "" {
+		q = q.Where("notes.visibility = ?", f.Visibility)
 	}
 
 	if len(f.BlockTypes) > 0 { // any of them
@@ -381,19 +389,51 @@ func (s *DB) CountNoteComments(noteIDs []string) (map[string]int64, error) {
 	return counts, err
 }
 
-// FindTags lists the workspaces' tags visible to the user, most used first,
+// scopedNotes limits notes (by alias) to the scope's. The caller leaves out a
+// scope that is empty; see emptyScope.
+func scopedNotes(g *gorm.DB, alias string, scope model.NoteScope) *gorm.DB {
+	if scope.Public {
+		const public = "({n}.visibility = 'public' AND {n}.archived_at IS NULL AND ({n}.parent_id IS NULL OR {n}.parent_id = ''))"
+		cond, args := public, []any{}
+		if len(scope.WorkspaceIDs) > 0 {
+			cond = "(" + public + " OR ({n}.workspace_id IN ? AND ({n}.visibility IN ('public', 'workspace') OR ({n}.visibility = 'private' AND {n}.created_by = ?))))"
+			args = append(args, scope.WorkspaceIDs, scope.UserID)
+		}
+		g = g.Where(alias+".deleted_at IS NULL").Where(strings.ReplaceAll(cond, "{n}", alias), args...)
+	} else {
+		g = visibleNote(g, alias, scope.UserID).Where(alias+".workspace_id IN ?", scope.WorkspaceIDs)
+	}
+	if scope.CreatedBy != "" {
+		g = g.Where(alias+".created_by = ?", scope.CreatedBy)
+	}
+	return g
+}
+
+// inWorkspaces limits an index table (by alias) to the scope's workspaces. Its
+// notes already are; this lets the database use the table's workspace index.
+func inWorkspaces(g *gorm.DB, alias string, scope model.NoteScope) *gorm.DB {
+	if scope.Public {
+		return g
+	}
+	return g.Where(alias+".workspace_id IN ?", scope.WorkspaceIDs)
+}
+
+func emptyScope(scope model.NoteScope) bool {
+	return !scope.Public && len(scope.WorkspaceIDs) == 0
+}
+
+// FindTags lists the tags of the scope's notes, most used first,
 // not counting archived notes, optionally only those starting with prefix (normalized).
-func (s *DB) FindTags(workspaceIDs []string, userID, prefix string, limit int) ([]model.TagCount, error) {
+func (s *DB) FindTags(scope model.NoteScope, prefix string, limit int) ([]model.TagCount, error) {
 	g := s.getDB()
 	var out []model.TagCount
-	if len(workspaceIDs) == 0 {
+	if emptyScope(scope) {
 		return out, nil
 	}
 	q := g.Table("note_tags t").
 		Select("MIN(t.tag) AS tag, COUNT(*) AS count").
-		Joins("JOIN notes n ON n.id = t.note_id").
-		Where("t.workspace_id IN ?", workspaceIDs)
-	q = archivedNote(visibleNote(q, "n", userID), "n", model.ArchivedExclude)
+		Joins("JOIN notes n ON n.id = t.note_id")
+	q = archivedNote(scopedNotes(inWorkspaces(q, "t", scope), "n", scope), "n", model.ArchivedExclude)
 	if prefix != "" {
 		q = q.Where("t.tag_norm LIKE ? ESCAPE '"+likeEscape+"'", escapeLike(prefix)+"%")
 	}
@@ -404,36 +444,34 @@ func (s *DB) FindTags(workspaceIDs []string, userID, prefix string, limit int) (
 	return out, err
 }
 
-// CountBlocks counts, per node type, the blocks in the workspaces' notes the
-// user may see and hasn't archived, most blocks first.
-func (s *DB) CountBlocks(workspaceIDs []string, userID string) ([]model.BlockCount, error) {
+// CountBlocks counts, per node type, the blocks in the scope's notes
+// that aren't archived, most blocks first.
+func (s *DB) CountBlocks(scope model.NoteScope) ([]model.BlockCount, error) {
 	g := s.getDB()
 	var out []model.BlockCount
-	if len(workspaceIDs) == 0 {
+	if emptyScope(scope) {
 		return out, nil
 	}
 	q := g.Table("note_blocks b").
 		Select("b.type AS type, SUM(b.count) AS blocks, COUNT(*) AS notes").
-		Joins("JOIN notes n ON n.id = b.note_id").
-		Where("b.workspace_id IN ?", workspaceIDs)
-	q = archivedNote(visibleNote(q, "n", userID), "n", model.ArchivedExclude)
+		Joins("JOIN notes n ON n.id = b.note_id")
+	q = archivedNote(scopedNotes(inWorkspaces(q, "b", scope), "n", scope), "n", model.ArchivedExclude)
 	err := q.Group("b.type").Order("blocks DESC").Order("b.type").Scan(&out).Error
 	return out, err
 }
 
-// CountTasks adds up the open and done to-do items in the workspaces' notes
-// the user may see, archived ones aside.
-func (s *DB) CountTasks(workspaceIDs []string, userID string) (model.TaskCount, error) {
+// CountTasks adds up the open and done to-do items in the scope's
+// notes, archived ones aside.
+func (s *DB) CountTasks(scope model.NoteScope) (model.TaskCount, error) {
 	g := s.getDB()
 	var out model.TaskCount
-	if len(workspaceIDs) == 0 {
+	if emptyScope(scope) {
 		return out, nil
 	}
 	q := g.Table("note_search s").
 		Select("COALESCE(SUM(s.tasks_open), 0) AS open, COALESCE(SUM(s.tasks_done), 0) AS done").
-		Joins("JOIN notes n ON n.id = s.note_id").
-		Where("s.workspace_id IN ?", workspaceIDs)
-	q = archivedNote(visibleNote(q, "n", userID), "n", model.ArchivedExclude)
+		Joins("JOIN notes n ON n.id = s.note_id")
+	q = archivedNote(scopedNotes(inWorkspaces(q, "s", scope), "n", scope), "n", model.ArchivedExclude)
 	err := q.Scan(&out).Error
 	return out, err
 }

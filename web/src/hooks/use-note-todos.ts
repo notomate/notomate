@@ -33,7 +33,7 @@ export function useNoteTodos(note: NoteData, enabled: boolean) {
     const next = withTodoChecked(contentRef.current, index, checked)
     contentRef.current = next
     setEdited((prev) => ({ ...prev, content: next }))
-    showTodoChecked(queryClient, { id, workspaceId: note.workspace_id }, next, checked)
+    showTodoChecked(queryClient, { id, workspaceId: note.workspace_id, creatorId: note.created_by_id }, next, checked)
   }
 
   const toggle = async (index: number, checked: boolean) => {

@@ -40,6 +40,7 @@ type SearchNotesResponse struct {
 //	         both inclusive
 //	tasks    "open": notes with an unchecked to-do; "done": all checked
 //	minRating  notes with a rating block of at least this many stars out of 5
+//	visibility  "private", "workspace" or "public"
 //	sort     also "event_date", with eventFrom or eventTo: by the first event within them
 //	creatorId, parentId, pinned, archived, sort, types, dateField, from, to, pageSize,
 //	pageNumber as in GetNotes; types are matched against the index
@@ -134,6 +135,12 @@ func parseSearchFilter(c echo.Context) (model.SearchFilter, error) {
 		f.Tasks = tasks
 	default:
 		return f, echo.NewHTTPError(http.StatusBadRequest, "tasks must be open or done")
+	}
+	switch v := c.QueryParam("visibility"); v {
+	case "", "private", "workspace", "public":
+		f.Visibility = v
+	default:
+		return f, echo.NewHTTPError(http.StatusBadRequest, "visibility must be private, workspace or public")
 	}
 	if raw := c.QueryParam("minRating"); raw != "" {
 		v, err := strconv.ParseFloat(raw, 64)
@@ -244,7 +251,7 @@ func (h Handler) GetSearchTags(c echo.Context) error {
 	if v, err := strconv.Atoi(c.QueryParam("limit")); err == nil && v > 0 {
 		limit = min(v, 200)
 	}
-	tags, err := h.db.FindTags([]string{c.Param("workspaceId")}, user.ID, search.NormalizeTag(c.QueryParam("prefix")), limit)
+	tags, err := h.db.FindTags(model.NoteScope{WorkspaceIDs: []string{c.Param("workspaceId")}, UserID: user.ID}, search.NormalizeTag(c.QueryParam("prefix")), limit)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}

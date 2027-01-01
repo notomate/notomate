@@ -82,7 +82,10 @@ type NoteRepository interface {
 	DeleteNote(n model.Note) error
 	FindNote(n model.Note) (model.Note, error)
 	FindNotes(f model.NoteFilter) ([]model.Note, error)
-	GetNoteCountsByDate(workspaceID string, startDate string, timezoneOffsetMinutes int) (map[string]int, error)
+	// CountNotes counts the notes, archived ones aside.
+	CountNotes(scope model.NoteScope) (int64, error)
+	// GetNoteCountsByDate counts the notes created on each local date from startDate.
+	GetNoteCountsByDate(scope model.NoteScope, startDate string, timezoneOffsetMinutes int) (map[string]int, error)
 }
 
 // NoteVersionRepository stores past states of notes; see internal/noteversion.
@@ -121,9 +124,9 @@ type SearchRepository interface {
 	FindNoteLocations(noteIDs []string) ([]model.NoteLocation, error)
 	FindNoteEvents(noteIDs []string) ([]model.NoteEvent, error)
 	FindViewNotes(workspaceID, userID string, viewIDs []string) ([]model.ViewNote, error)
-	FindTags(workspaceIDs []string, userID, prefix string, limit int) ([]model.TagCount, error)
-	CountBlocks(workspaceIDs []string, userID string) ([]model.BlockCount, error)
-	CountTasks(workspaceIDs []string, userID string) (model.TaskCount, error)
+	FindTags(scope model.NoteScope, prefix string, limit int) ([]model.TagCount, error)
+	CountBlocks(scope model.NoteScope) ([]model.BlockCount, error)
+	CountTasks(scope model.NoteScope) (model.TaskCount, error)
 }
 type CommentRepository interface {
 	CreateComment(c model.Comment) error

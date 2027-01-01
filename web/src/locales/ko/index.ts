@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "홈",
+    myNotes: "내 노트",
     workspaces: "워크스페이스",
     newWorkspace: "새 워크스페이스",
     notes: "노트",
@@ -326,6 +327,11 @@ export default {
       tasksDone: "{{total}}개 중 {{done}}개 완료",
       noTasks: "할 일이 아직 없습니다."
     },
+    userNotes: {
+      searchMine: "내 노트 검색…",
+      notFound: "사용자를 찾을 수 없거나 볼 수 있는 노트가 없습니다.",
+      noNotes: "아직 노트가 없습니다."
+    },
     explore: {
       searchPlaceholder: "공개 노트 검색…",
       noPublicNotes: "아직 공개된 노트가 없습니다.",
@@ -643,7 +649,6 @@ export default {
     from: "시작",
     to: "종료",
     contains: "포함",
-    creatorHint: "노트의 작성자 이름을 클릭하면 작성자로 필터링됩니다",
     eventDate: "일정 날짜",
     tasks: "할 일",
     tasksAny: "전체",

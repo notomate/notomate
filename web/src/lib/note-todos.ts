@@ -40,14 +40,14 @@ function replaceContent(data: unknown, noteId: string, content: string): unknown
  * refetched: the server saves and indexes the note a few seconds later, and a list filtered or
  * sorted by it would move the card from under the user's finger.
  */
-export function showTodoChecked(queryClient: QueryClient, note: { id: string, workspaceId?: string }, content: string, checked: boolean) {
+export function showTodoChecked(queryClient: QueryClient, note: { id: string, workspaceId?: string, creatorId?: string }, content: string, checked: boolean) {
   for (const key of NOTE_KEYS) {
     queryClient.setQueriesData({ queryKey: [key] }, (data: unknown) => replaceContent(data, note.id, content))
   }
   queryClient.setQueriesData<HomeStats>({
     queryKey: ['home-stats'],
-    // ['home-stats', weeks, workspaceId]; no workspace means all of them.
-    predicate: ({ queryKey }) => !queryKey[2] || queryKey[2] === note.workspaceId,
+    // ['home-stats', weeks, workspaceId, creatorId]; without one, it covers them all.
+    predicate: ({ queryKey }) => (!queryKey[2] || queryKey[2] === note.workspaceId) && (!queryKey[3] || queryKey[3] === note.creatorId),
   }, (stats) => {
     if (!stats) return stats
     const done = checked ? 1 : -1

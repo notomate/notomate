@@ -36,10 +36,24 @@ func (s *DB) FindNote(n model.Note) (model.Note, error) {
 	return note, err
 }
 
-func (s *DB) GetNoteCountsByDate(workspaceID string, startDate string, timezoneOffsetMinutes int) (map[string]int, error) {
+func (s *DB) CountNotes(scope model.NoteScope) (int64, error) {
+	var n int64
+	if emptyScope(scope) {
+		return 0, nil
+	}
+	err := archivedNote(scopedNotes(s.getDB().Model(&model.Note{}), "notes", scope), "notes", model.ArchivedExclude).
+		Count(&n).Error
+	return n, err
+}
+
+func (s *DB) GetNoteCountsByDate(scope model.NoteScope, startDate string, timezoneOffsetMinutes int) (map[string]int, error) {
 	type Result struct {
 		Date  string
 		Count int
+	}
+
+	if emptyScope(scope) {
+		return map[string]int{}, nil
 	}
 
 	var results []Result
@@ -47,18 +61,12 @@ func (s *DB) GetNoteCountsByDate(workspaceID string, startDate string, timezoneO
 	// The local date is computed once in a derived table so GROUP BY refers to
 	// a plain column, as MySQL's ONLY_FULL_GROUP_BY requires.
 	g := s.getDB()
-	query := `
-		SELECT date, COUNT(*) as count
-		FROM (
-			SELECT ` + localDate(g, "created_at") + ` as date
-			FROM notes
-			WHERE workspace_id = ? AND deleted_at IS NULL
-		) local_notes
-		WHERE date >= ?
-		GROUP BY date
-		ORDER BY date
-	`
-	err := g.Raw(query, timezoneOffsetMinutes, workspaceID, startDate).
+	dates := scopedNotes(g.Model(&model.Note{}).Select(localDate(g, "created_at")+" as date", timezoneOffsetMinutes), "notes", scope)
+	err := g.Table("(?) AS local_notes", dates).
+		Select("date, COUNT(*) as count").
+		Where("date >= ?", startDate).
+		Group("date").
+		Order("date").
 		Scan(&results).Error
 	if err != nil {
 		return nil, err

@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "Accueil",
+    myNotes: "Mes notes",
     workspaces: "Espaces de travail",
     newWorkspace: "Nouvel espace de travail",
     notes: "Notes",
@@ -332,6 +333,11 @@ export default {
       tasksDone: "{{done}} sur {{total}} terminées",
       noTasks: "Aucune tâche pour l’instant."
     },
+    userNotes: {
+      searchMine: "Rechercher dans mes notes…",
+      notFound: "Cet utilisateur n'existe pas ou n'a aucune note que vous pouvez voir.",
+      noNotes: "Aucune note pour le moment."
+    },
     explore: {
       searchPlaceholder: "Rechercher des notes publiques…",
       noPublicNotes: "Aucune note publique pour le moment.",
@@ -649,7 +655,6 @@ export default {
     from: "Du",
     to: "Au",
     contains: "Contient",
-    creatorHint: "Cliquez sur le nom du créateur d'une note pour filtrer par créateur",
     eventDate: "Date de l'événement",
     tasks: "Tâches",
     tasksAny: "Toutes",

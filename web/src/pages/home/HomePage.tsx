@@ -190,7 +190,7 @@ const HomePage = () => {
     }, [results])
 
     const noteLink = (note: NoteData) => `/workspaces/${note.workspace_id}/notes/${note.id}`
-    const listProps = { showActions: true, onCreatorClick: (note: NoteData) => setCreator(note.created_by_id ?? "") }
+    const listProps = { showActions: true, linkCreator: true }
 
     if (home.data && home.data.workspaces.length === 0) {
         return <Navigate to="/workspace-setup" replace />

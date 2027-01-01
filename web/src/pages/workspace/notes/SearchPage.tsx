@@ -181,7 +181,7 @@ const WorkspaceNotes = () => {
     const viewListProps = {
         workspaceId: currentWorkspaceId,
         showActions: true,
-        onCreatorClick: (note: NoteData) => setCreatorId(note.created_by_id!),
+        linkCreator: true,
     }
 
     const filterPanel = {
@@ -290,10 +290,7 @@ const WorkspaceNotes = () => {
                         workspaceId={currentWorkspaceId}
                         showActions
                         showPinned
-                        onCreatorClick={(note) => {
-                            setCreatorId(note.created_by_id!)
-                            scrollToTop()
-                        }}
+                        linkCreator
                     />
                     {isFetchNextPageError && !isFetchingNextPage
                         ? <LoadError onRetry={() => fetchNextPage()} />

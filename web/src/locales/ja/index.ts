@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "ホーム",
+    myNotes: "マイノート",
     workspaces: "ワークスペース",
     newWorkspace: "新しいワークスペース",
     notes: "ノート",
@@ -326,6 +327,11 @@ export default {
       tasksDone: "{{total}} 件中 {{done}} 件完了",
       noTasks: "ToDo はまだありません。"
     },
+    userNotes: {
+      searchMine: "自分のノートを検索…",
+      notFound: "ユーザーが見つからないか、閲覧できるノートがありません。",
+      noNotes: "ノートはまだありません。"
+    },
     explore: {
       searchPlaceholder: "公開ノートを検索…",
       noPublicNotes: "公開ノートはまだありません。",
@@ -643,7 +649,6 @@ export default {
     from: "開始",
     to: "終了",
     contains: "含むブロック",
-    creatorHint: "ノートの作成者名をクリックすると作成者で絞り込めます",
     eventDate: "イベント日",
     tasks: "ToDo",
     tasksAny: "指定なし",

@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from "react"
-import { PanelLeftClose, PanelLeftOpen, PanelRight, Compass, House, Plus } from "lucide-react"
+import { PanelLeftClose, PanelLeftOpen, PanelRight, Compass, House, Feather, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import UserMenu from "@/components/usermenu/UserMenu"
@@ -240,6 +240,16 @@ const AppSidebar = ({ workspaceId, isOpen, onClose }: AppSidebarProps) => {
                             label={t("menu.home")}
                             icon={<House className={navIconClass(isCollapsed)} />}
                             active={pathname.startsWith("/home")}
+                            collapsed={isCollapsed}
+                            onClick={onClose}
+                        />
+                    )}
+                    {user && (
+                        <NavItem
+                            to={`/users/${user.id}`}
+                            label={t("menu.myNotes")}
+                            icon={<Feather className={navIconClass(isCollapsed)} />}
+                            active={pathname === `/users/${user.id}`}
                             collapsed={isCollapsed}
                             onClick={onClose}
                         />

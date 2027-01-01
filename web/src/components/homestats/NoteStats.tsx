@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import LoadError from "@/components/loaderror/LoadError"
 import type { NoteFilters } from "@/components/notefilter/note-filters"
 import ActivityHeatmap from "./ActivityHeatmap"
-import { BlockKindBars, TaskMeter } from "./BlockStats"
+import { BlockKindBars, TaskMeter, hasBlockKinds } from "./BlockStats"
 
 const Section = ({ icon: Icon, title, className, headerClassName, children }: { icon: LucideIcon, title: string, className?: string, headerClassName?: string, children: ReactNode }) => (
     <section className={cn("flex flex-col gap-2 min-w-0", className)}>
@@ -64,44 +64,51 @@ interface NoteStatsProps {
     onToggleTag: (tag: string) => void
     filters: NoteFilters
     onFiltersChange: (patch: Partial<NoteFilters>) => void
+    /** Leaves out the sections with nothing to show. */
+    hideEmpty?: boolean
 }
+
+/** The day picked in the heatmap, a custom range of one day of creation, and how to pick one. */
+export const heatmapDay = ({ datePreset, dateField, customFrom, customTo }: NoteFilters, onChange: (patch: Partial<NoteFilters>) => void) => ({
+    selectedDay: (datePreset === "custom" && dateField === "created" && customFrom === customTo && customFrom) || null,
+    onSelectDay: (d: string | null) =>
+        onChange({ dateField: "created", datePreset: d ? "custom" : "any", customFrom: d ?? "", customTo: d ?? "" }),
+})
 
 /**
  * Activity, tags, block counts and to-dos of the notes on the page, each a
  * shortcut to a filter. For the column beside the notes.
  */
-const NoteStats = ({ stats, tags, onToggleTag, filters, onFiltersChange }: NoteStatsProps) => {
+const NoteStats = ({ stats, tags, onToggleTag, filters, onFiltersChange, hideEmpty = false }: NoteStatsProps) => {
     const { t } = useTranslation()
-    const { datePreset, dateField, customFrom, customTo, blockKinds } = filters
-    // The day picked in the heatmap: a custom range of one day of creation.
-    const day = datePreset === "custom" && dateField === "created" && customFrom === customTo ? customFrom : ""
-    const setDay = (d: string | null) =>
-        onFiltersChange({ dateField: "created", datePreset: d ? "custom" : "any", customFrom: d ?? "", customTo: d ?? "" })
+    const { blockKinds } = filters
     const toggleBlockKind = (kind: string) =>
         onFiltersChange({ blockKinds: blockKinds.includes(kind) ? blockKinds.filter((k) => k !== kind) : [...blockKinds, kind] })
+
+    const shown = (filled: boolean) => !hideEmpty || filled
 
     return (
         <div className="flex flex-col gap-5">
             {/* The heading is as tall as the search box, so the first card lines up with the first note. */}
             <Section icon={Activity} title={t("pages.home.activity")} headerClassName="h-[42px]">
                 <Card>
-                    {stats.data ? <ActivityHeatmap activity={stats.data.activity} selectedDay={day || null} onSelectDay={setDay} />
+                    {stats.data ? <ActivityHeatmap activity={stats.data.activity} {...heatmapDay(filters, onFiltersChange)} />
                         : stats.isError ? <LoadError onRetry={() => stats.refetch()} />
                         : <div className="h-[178px] animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />}
                 </Card>
             </Section>
             {stats.data && (
                 <>
-                    <Section icon={Hash} title={t("pages.home.tags")}>
+                    {shown(stats.data.tags.length > 0) && <Section icon={Hash} title={t("pages.home.tags")}>
                         {stats.data.tags.length === 0 ? <Empty>{t("pages.home.noTags")}</Empty>
                             : <TagShortcuts tags={stats.data.tags} selected={tags} onToggle={onToggleTag} />}
-                    </Section>
-                    <Section icon={BarChart3} title={t("pages.home.blocks")}>
+                    </Section>}
+                    {shown(hasBlockKinds(stats.data.blocks)) && <Section icon={BarChart3} title={t("pages.home.blocks")}>
                         <Card><BlockKindBars blocks={stats.data.blocks} selected={blockKinds} onToggle={toggleBlockKind} /></Card>
-                    </Section>
-                    <Section icon={ListTodo} title={t("pages.home.tasks")}>
+                    </Section>}
+                    {shown(stats.data.tasks.open + stats.data.tasks.done > 0) && <Section icon={ListTodo} title={t("pages.home.tasks")}>
                         <Card><TaskMeter tasks={stats.data.tasks} /></Card>
-                    </Section>
+                    </Section>}
                 </>
             )}
         </div>

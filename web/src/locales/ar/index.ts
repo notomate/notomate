@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "الرئيسية",
+    myNotes: "ملاحظاتي",
     workspaces: "مساحات العمل",
     newWorkspace: "مساحة عمل جديدة",
     notes: "الملاحظات",
@@ -344,6 +345,11 @@ export default {
       tasksDone: "تم إنجاز {{done}} من {{total}}",
       noTasks: "لا توجد مهام بعد."
     },
+    userNotes: {
+      searchMine: "ابحث في ملاحظاتي…",
+      notFound: "هذا المستخدم غير موجود أو ليست لديه ملاحظات يمكنك رؤيتها.",
+      noNotes: "لا توجد ملاحظات بعد."
+    },
     explore: {
       searchPlaceholder: "بحث في الملاحظات العامة…",
       noPublicNotes: "لا توجد ملاحظات عامة بعد.",
@@ -661,7 +667,6 @@ export default {
     from: "من",
     to: "إلى",
     contains: "يحتوي على",
-    creatorHint: "انقر على اسم منشئ الملاحظة للتصفية حسبه",
     eventDate: "تاريخ الحدث",
     tasks: "المهام",
     tasksAny: "الكل",

@@ -7,6 +7,8 @@ interface FilteredNoteListLayoutProps {
     scrollRef: MutableRefObject<HTMLDivElement | null>
     /** Page title and links: above the search row, scrolling with the list; from `lg` a left column that stays in view. */
     nav?: ReactNode
+    /** Above the notes and the side column, as wide as both. */
+    header?: ReactNode
     /** The search row, see NoteSearchControls. */
     controls: ReactNode
     panel: Omit<NoteFilterPanelProps, "sheet" | "onClose">
@@ -23,7 +25,7 @@ interface FilteredNoteListLayoutProps {
  * filter panel takes the side column's place; below it, it slides over the page.
  */
 export function FilteredNoteListLayout({
-    scrollRef, nav, controls, panel, filterOpen, onFilterOpenChange, side, children,
+    scrollRef, nav, header, controls, panel, filterOpen, onFilterOpenChange, side, children,
 }: FilteredNoteListLayoutProps) {
     const isXl = useMediaQuery("(min-width: 1280px)")
     const filterColumn = filterOpen && isXl
@@ -38,7 +40,8 @@ export function FilteredNoteListLayout({
                     (filterColumn || showSide) && "lg:max-w-[calc(600px+19rem)] grid-cols-[minmax(0,1fr)_19rem]",
                     !(filterColumn || showSide) && "grid-cols-1 lg:max-w-[600px]",
                 )}>
-                    <div className={cn("min-w-0 pt-4 pb-6", nav && "max-lg:pt-2")}>
+                    {header && <div className={cn("col-span-full min-w-0 px-4 pt-4", nav && "max-lg:pt-3")}>{header}</div>}
+                    <div className={cn("min-w-0 pt-4 pb-6", nav && "max-lg:pt-2", header && "pt-2")}>
                         <div className="px-4 pb-2">{controls}</div>
                         {children}
                     </div>

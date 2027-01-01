@@ -31,15 +31,15 @@ func Dialects(t *testing.T, s db.DB) {
 		t.Fatalf("root notes: %+v err %v", roots, err)
 	}
 
-	counts, err := s.GetNoteCountsByDate("ws", "2026-01-01", 0)
+	counts, err := s.GetNoteCountsByDate(model.NoteScope{WorkspaceIDs: []string{"ws"}, UserID: "u1"}, "2026-01-01", 0)
 	if err != nil || counts["2026-01-01"] != 1 || counts["2026-01-02"] != 2 {
 		t.Fatalf("utc counts: %v err %v", counts, err)
 	}
-	counts, err = s.GetNoteCountsByDate("ws", "2026-01-01", 60)
+	counts, err = s.GetNoteCountsByDate(model.NoteScope{WorkspaceIDs: []string{"ws"}, UserID: "u1"}, "2026-01-01", 60)
 	if err != nil || counts["2026-01-02"] != 3 {
 		t.Fatalf("utc+1 counts: %v err %v", counts, err)
 	}
-	counts, err = s.GetNoteCountsByDate("ws", "2026-01-01", -120)
+	counts, err = s.GetNoteCountsByDate(model.NoteScope{WorkspaceIDs: []string{"ws"}, UserID: "u1"}, "2026-01-01", -120)
 	if err != nil || counts["2026-01-01"] != 2 || counts["2026-01-02"] != 1 {
 		t.Fatalf("utc-2 counts: %v err %v", counts, err)
 	}

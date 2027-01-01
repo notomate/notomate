@@ -19,6 +19,7 @@ func Run(t *testing.T, newDB func(t *testing.T) db.DB) {
 		{"FindNotes", FindNotes},
 		{"HomeViews", HomeViews},
 		{"NoteCollabStates", NoteCollabStates},
+		{"NoteScopes", NoteScopes},
 		{"NoteVersions", NoteVersions},
 		{"RunnersAndSettings", RunnersAndSettings},
 		{"SearchIndex", SearchIndex},

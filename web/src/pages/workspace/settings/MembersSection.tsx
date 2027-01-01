@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useMutation } from "@tanstack/react-query"
 import { UserPlus, X } from "lucide-react"
@@ -155,7 +155,7 @@ const MembersSection = ({ workspaceId, currentRole, members, isPending, isError,
                                 <Avatar name={member.user_name} avatarUrl={member.user_avatar_url} size={36} />
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2">
-                                        <span className="truncate font-medium text-heading">{member.user_name}</span>
+                                        <Link to={`/users/${member.user_id}`} title={t("common.filterByCreator")} className="truncate font-medium text-heading hover:underline">{member.user_name}</Link>
                                         {isSelf && <StatusBadge>{t("pages.settings.you")}</StatusBadge>}
                                     </div>
                                     <div className="truncate text-sm text-muted-foreground">{member.user_email}</div>

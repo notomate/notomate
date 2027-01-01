@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "Start",
+    myNotes: "Meine Notizen",
     workspaces: "Arbeitsbereiche",
     newWorkspace: "Neuer Arbeitsbereich",
     notes: "Notizen",
@@ -332,6 +333,11 @@ export default {
       tasksDone: "{{done}} von {{total}} erledigt",
       noTasks: "Noch keine Aufgaben."
     },
+    userNotes: {
+      searchMine: "Meine Notizen durchsuchen…",
+      notFound: "Diese Person gibt es nicht, oder sie hat keine für dich sichtbaren Notizen.",
+      noNotes: "Noch keine Notizen."
+    },
     explore: {
       searchPlaceholder: "Öffentliche Notizen durchsuchen…",
       noPublicNotes: "Noch keine öffentlichen Notizen.",
@@ -649,7 +655,6 @@ export default {
     from: "Von",
     to: "Bis",
     contains: "Enthält",
-    creatorHint: "Klicke auf den Namen eines Erstellers, um nach ihm zu filtern",
     eventDate: "Termindatum",
     tasks: "Aufgaben",
     tasksAny: "Alle",

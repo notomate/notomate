@@ -4,11 +4,11 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { getPublicNotes } from '@/api/note';
 import NoteList from '@/components/notecard/NoteList';
 import NoteListSkeleton from '@/components/notecard/NoteListSkeleton';
-import CreatorFilterChip, { type CreatorFilter } from '@/components/notecard/CreatorFilterChip';
 import useDocumentTitle from '@/hooks/use-document-title';
+import useScrollRestore from '@/hooks/use-scroll-restore';
 import LoadError from '@/components/loaderror/LoadError';
 import { FilteredNoteListLayout } from '@/components/notefilter/FilteredNoteListLayout';
-import { useNoteFilters } from '@/components/notefilter/note-filters';
+import { readFiltersFromUrl, useNoteFilters, writeFiltersToUrl } from '@/components/notefilter/note-filters';
 import { useTranslation } from 'react-i18next';
 import { searchPublicNotes } from '@/api/search';
 import NoteCalendarView from '@/components/noteviews/NoteCalendarView';
@@ -28,21 +28,31 @@ const ExplorePage: React.FC = () => {
     const observerRef = useRef<IntersectionObserver | null>(null);
     const scrollRef = useRef<HTMLDivElement | null>(null);
 
-    const [search, setSearch] = useState('');
-    const [debouncedSearch, setDebouncedSearch] = useState('');
-    const [creator, setCreator] = useState<CreatorFilter | null>(null);
-    const { filters, params, update, reset, activeCount, sortChanged } = useNoteFilters();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [search, setSearch] = useState(searchParams.get('q') ?? '');
+    const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
+    const { filters, params, update, reset, activeCount, sortChanged } = useNoteFilters(() => readFiltersFromUrl(searchParams));
     const [filterOpen, setFilterOpen] = useState(false);
-    const totalActive = activeCount + (creator ? 1 : 0);
 
     // The view lives in the URL (?view=calendar|map). An open note's URL has no
     // query, so the hidden page keeps the view it was on until the user comes back.
-    const [searchParams, setSearchParams] = useSearchParams();
     const viewRef = useRef<NoteView>(parseNoteView(searchParams.get('view')));
     if (!noteId) viewRef.current = parseNoteView(searchParams.get('view'));
     const view = viewRef.current;
     // A new history entry, so Back returns to the previous view rather than leaving the page.
-    const setView = (v: NoteView) => { if (v !== view) setSearchParams(v === 'list' ? {} : { view: v }); };
+    const setView = (v: NoteView) => { if (v !== view) setSearchParams(urlOf(v)); };
+    // So do the search and filters, so that coming back from a creator's page finds them again.
+    const urlOf = (v: NoteView) => {
+        const next = new URLSearchParams();
+        if (v !== 'list') next.set('view', v);
+        if (debouncedSearch) next.set('q', debouncedSearch);
+        writeFiltersToUrl(filters, next);
+        return next.toString();
+    };
+    const url = urlOf(view);
+    useEffect(() => {
+        if (!noteId && url !== searchParams.toString()) setSearchParams(url, { replace: true });
+    }, [noteId, url, searchParams, setSearchParams]);
 
     useEffect(() => {
         const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -50,9 +60,9 @@ const ExplorePage: React.FC = () => {
     }, [search]);
 
     const { data, isLoading, isError, refetch, isPlaceholderData, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery({
-        queryKey: ['explore-notes', debouncedSearch, creator?.id, params],
+        queryKey: ['explore-notes', debouncedSearch, params],
         queryFn: ({ pageParam = 1 }: { pageParam?: unknown }) =>
-            getPublicNotes(Number(pageParam), PAGE_SIZE, debouncedSearch, creator?.id, params),
+            getPublicNotes(Number(pageParam), PAGE_SIZE, debouncedSearch, undefined, params),
         getNextPageParam: (lastPage, allPages) =>
             lastPage.length === PAGE_SIZE ? allPages.length + 1 : undefined,
         initialPageParam: 1,
@@ -61,6 +71,7 @@ const ExplorePage: React.FC = () => {
     });
 
     const notes = data?.pages.flat() ?? [];
+    useScrollRestore(scrollRef, !noteId && view === 'list' && notes.length > 0);
 
     const loadMoreRef = useCallback((node: HTMLDivElement | null) => {
         if (observerRef.current) observerRef.current.disconnect();
@@ -83,39 +94,35 @@ const ExplorePage: React.FC = () => {
                         <div className="w-full max-w-6xl mx-auto px-4 pt-4 xl:pt-6 pb-8">
                             <div className="flex flex-wrap items-center gap-2 mb-3">
                                 <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.explore.searchPlaceholder")} className="flex-1 min-w-[12rem] lg:max-w-xs lg:ml-auto" />
-                                {creator && <CreatorFilterChip creator={creator} onClear={() => setCreator(null)} />}
                                 <NoteViewSwitch value={view} onChange={setView} />
                             </div>
                             <NoteCalendarView
-                                queryKey={['explore-calendar', debouncedSearch, creator?.id]}
-                                fetchNotes={(filters) => searchPublicNotes({ query: debouncedSearch, creatorId: creator?.id, filters, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                                queryKey={['explore-calendar', debouncedSearch]}
+                                fetchNotes={(filters) => searchPublicNotes({ query: debouncedSearch, filters, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                                 getLinkTo={(note) => `/explore/notes/${note.id}`}
                                 listProps={{
                                     linkKind: 'open',
                                     commentsReadOnly: true,
-                                    onCreatorClick: (note) => setCreator({ id: note.created_by_id!, name: note.created_by ?? '', avatarUrl: note.created_by_avatar_url }),
+                                    linkCreator: true,
                                 }}
                             />
                         </div>
                     </div>
                 ) : view === 'map' ? (
                     <NoteMapView
-                        queryKey={['explore-map', debouncedSearch, creator?.id]}
-                        fetchNotes={(bbox) => searchPublicNotes({ query: debouncedSearch, creatorId: creator?.id, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
+                        queryKey={['explore-map', debouncedSearch]}
+                        fetchNotes={(bbox) => searchPublicNotes({ query: debouncedSearch, bbox, pageNumber: 1, pageSize: VIEW_PAGE_SIZE })}
                         getLinkTo={(note) => `/explore/notes/${note.id}`}
                         listProps={{
                             linkKind: 'open',
                             commentsReadOnly: true,
-                            onCreatorClick: (note) => setCreator({ id: note.created_by_id!, name: note.created_by ?? '', avatarUrl: note.created_by_avatar_url }),
+                            linkCreator: true,
                         }}
                         controlsClassName="sm:w-80"
                         controls={
-                            <div className="flex flex-col gap-1.5">
-                                <div className="flex items-center gap-1.5">
-                                    <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.explore.searchPlaceholder")} floating className="flex-1 min-w-0" />
-                                    <NoteViewSwitch value={view} onChange={setView} floating />
-                                </div>
-                                {creator && <div className="self-start"><CreatorFilterChip creator={creator} onClear={() => setCreator(null)} /></div>}
+                            <div className="flex items-center gap-1.5">
+                                <NoteSearchInput value={search} onChange={setSearch} placeholder={t("pages.explore.searchPlaceholder")} floating className="flex-1 min-w-0" />
+                                <NoteViewSwitch value={view} onChange={setView} floating />
                             </div>
                         }
                     />
@@ -129,18 +136,14 @@ const ExplorePage: React.FC = () => {
                             placeholder={t("pages.explore.searchPlaceholder")}
                             view={view}
                             onViewChange={setView}
-                            filter={{ activeCount: totalActive, open: filterOpen, onOpenChange: setFilterOpen }}
-                            chips={creator && <CreatorFilterChip creator={creator} onClear={() => setCreator(null)} />}
+                            filter={{ activeCount, open: filterOpen, onOpenChange: setFilterOpen }}
                         />
                     }
                     panel={{
                         filters,
                         onChange: update,
-                        onReset: () => { reset(); setCreator(null); },
-                        canReset: totalActive > 0 || sortChanged,
-                        creator: creator
-                            ? <div><CreatorFilterChip creator={creator} onClear={() => setCreator(null)} /></div>
-                            : <p className="text-xs text-muted-foreground">{t("noteFilter.creatorHint")}</p>,
+                        onReset: reset,
+                        canReset: activeCount > 0 || sortChanged,
                     }}
                     filterOpen={filterOpen}
                     onFilterOpenChange={setFilterOpen}
@@ -151,7 +154,7 @@ const ExplorePage: React.FC = () => {
                         <LoadError onRetry={() => refetch()} />
                     ) : notes.length === 0 ? (
                         <div className="text-center text-muted-foreground py-16 text-sm">
-                            {debouncedSearch || totalActive ? t("pages.explore.noSearchResults") : t("pages.explore.noPublicNotes")}
+                            {debouncedSearch || activeCount ? t("pages.explore.noSearchResults") : t("pages.explore.noPublicNotes")}
                         </div>
                     ) : (
                         <div className={`transition-opacity ${isPlaceholderData ? "opacity-50" : ""}`} aria-busy={isPlaceholderData}>
@@ -160,10 +163,7 @@ const ExplorePage: React.FC = () => {
                                 getLinkTo={(note) => `/explore/notes/${note.id}`}
                                 linkKind="open"
                                 commentsReadOnly
-                                onCreatorClick={(note) => {
-                                    setCreator({ id: note.created_by_id!, name: note.created_by ?? '', avatarUrl: note.created_by_avatar_url });
-                                    scrollRef.current?.scrollTo({ top: 0 });
-                                }}
+                                linkCreator
                             />
                             {isFetchNextPageError && !isFetchingNextPage
                                 ? <LoadError onRetry={() => fetchNextPage()} />

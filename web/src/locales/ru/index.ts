@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "Главная",
+    myNotes: "Мои заметки",
     workspaces: "Рабочие пространства",
     newWorkspace: "Новое рабочее пространство",
     notes: "Заметки",
@@ -326,6 +327,11 @@ export default {
       tasksDone: "Выполнено {{done}} из {{total}}",
       noTasks: "Задач пока нет."
     },
+    userNotes: {
+      searchMine: "Поиск по моим заметкам…",
+      notFound: "Пользователь не найден, или у него нет доступных вам заметок.",
+      noNotes: "Заметок пока нет."
+    },
     explore: {
       searchPlaceholder: "Поиск публичных заметок…",
       noPublicNotes: "Публичных заметок пока нет.",
@@ -643,7 +649,6 @@ export default {
     from: "С",
     to: "По",
     contains: "Содержит",
-    creatorHint: "Нажмите на имя автора заметки, чтобы отфильтровать по нему",
     eventDate: "Дата события",
     tasks: "Задачи",
     tasksAny: "Все",

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 
@@ -19,7 +19,24 @@ const LEVEL_CLASS = [
 const MAX_CELL = 20
 const GAP = 3
 const LABEL_WIDTH = 15
-const MAX_WIDTH = LABEL_WIDTH + HEATMAP_WEEKS * (MAX_CELL + GAP)
+/** About how wide a week is where the chart picks its number of weeks. */
+const FIT_WEEK = 16
+/** The most weeks the chart shows: a year. */
+export const MAX_HEATMAP_WEEKS = 53
+
+/** How many weeks fit an element, to fill it with cells of an even size. */
+export const useFittingWeeks = () => {
+    const [weeks, setWeeks] = useState(HEATMAP_WEEKS)
+    const ref = useCallback((el: HTMLElement | null) => {
+        if (!el) return
+        const fit = () => setWeeks(Math.min(MAX_HEATMAP_WEEKS, Math.max(HEATMAP_WEEKS, Math.floor((el.clientWidth - LABEL_WIDTH) / FIT_WEEK))))
+        fit()
+        const observer = new ResizeObserver(fit)
+        observer.observe(el)
+        return () => observer.disconnect()
+    }, [])
+    return { ref, weeks }
+}
 
 const isoDate = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -44,12 +61,13 @@ interface Cell {
  * A GitHub-style grid of the notes created per day: one column per week,
  * Sunday on top, the current week last. Days with notes can be picked.
  */
-const ActivityHeatmap = ({ activity, selectedDay, onSelectDay }: {
+const ActivityHeatmap = ({ activity, selectedDay, onSelectDay, weekCount = HEATMAP_WEEKS }: {
     activity: { date: string; count: number }[]
     /** YYYY-MM-DD */
     selectedDay: string | null
     /** Called with null when the selected day is picked again. */
     onSelectDay: (day: string | null) => void
+    weekCount?: number
 }) => {
     const { t, i18n } = useTranslation()
     const [hover, setHover] = useState<Hover | null>(null)
@@ -59,14 +77,14 @@ const ActivityHeatmap = ({ activity, selectedDay, onSelectDay }: {
         const today = new Date()
         today.setHours(0, 0, 0, 0)
         const start = new Date(today)
-        start.setDate(today.getDate() - today.getDay() - (HEATMAP_WEEKS - 1) * 7)
+        start.setDate(today.getDate() - today.getDay() - (weekCount - 1) * 7)
 
         const max = Math.max(1, ...activity.map((a) => a.count))
         const monthFmt = new Intl.DateTimeFormat(i18n.language, { month: "short" })
         const weeks: (Cell | null)[][] = []
         const months: { col: number; label: string }[] = []
         let total = 0
-        for (let w = 0; w < HEATMAP_WEEKS; w++) {
+        for (let w = 0; w < weekCount; w++) {
             const col: (Cell | null)[] = []
             for (let d = 0; d < 7; d++) {
                 const date = new Date(start)
@@ -86,7 +104,8 @@ const ActivityHeatmap = ({ activity, selectedDay, onSelectDay }: {
         // Drop a label crowded by the next one (the first week's partial month).
         const spaced = months.filter((m, i) => !months[i + 1] || months[i + 1].col - m.col >= 3)
         return { weeks, total, months: spaced }
-    }, [activity, i18n.language])
+    }, [activity, i18n.language, weekCount])
+    const maxWidth = LABEL_WIDTH + weekCount * (MAX_CELL + GAP)
 
     const dayFmt = useMemo(() => new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric", weekday: "short" }), [i18n.language])
     const weekdayFmt = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: "narrow" }), [i18n.language])
@@ -110,15 +129,15 @@ const ActivityHeatmap = ({ activity, selectedDay, onSelectDay }: {
     return (
         <div className="flex flex-col gap-2">
             <p className="text-xs text-muted-foreground">
-                {t("pages.home.activityTotal", { weeks: HEATMAP_WEEKS, count: total })}
+                {t("pages.home.activityTotal", { weeks: weekCount, count: total })}
             </p>
-            <div className="relative" style={{ maxWidth: MAX_WIDTH }} onMouseLeave={() => setHover(null)}>
+            <div className="relative" style={{ maxWidth }} onMouseLeave={() => setHover(null)}>
                 {/* Row 1 holds the months and column 1 the weekdays; the rest is a week per column. */}
                 <div
                     className="grid items-center text-[10px] text-muted-foreground"
-                    style={{ gap: GAP, gridTemplateColumns: `${LABEL_WIDTH}px repeat(${HEATMAP_WEEKS}, minmax(0, 1fr))` }}
+                    style={{ gap: GAP, gridTemplateColumns: `${LABEL_WIDTH}px repeat(${weekCount}, minmax(0, 1fr))` }}
                     role="group"
-                    aria-label={t("pages.home.activityTotal", { weeks: HEATMAP_WEEKS, count: total })}
+                    aria-label={t("pages.home.activityTotal", { weeks: weekCount, count: total })}
                 >
                     {months.map((m) => (
                         <span key={m.col} className="leading-4 whitespace-nowrap" style={{ gridRow: 1, gridColumn: m.col + 2 }} aria-hidden>{m.label}</span>
@@ -163,7 +182,7 @@ const ActivityHeatmap = ({ activity, selectedDay, onSelectDay }: {
                     </div>
                 )}
             </div>
-            <div className="flex items-center justify-end gap-1 text-[10px] text-muted-foreground" style={{ maxWidth: MAX_WIDTH }}>
+            <div className="flex items-center justify-end gap-1 text-[10px] text-muted-foreground" style={{ maxWidth }}>
                 <span>{t("pages.home.less")}</span>
                 {LEVEL_CLASS.map((c, i) => <span key={i} className={`size-3 rounded-[2px] ${c}`} />)}
                 <span>{t("pages.home.more")}</span>

@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "首页",
+    myNotes: "我的笔记",
     workspaces: "工作区",
     newWorkspace: "新建工作区",
     notes: "笔记",
@@ -327,6 +328,11 @@ export default {
       tasksDone: "已完成 {{done}} / {{total}}",
       noTasks: "还没有待办事项。"
     },
+    userNotes: {
+      searchMine: "搜索我的笔记…",
+      notFound: "找不到该用户，或对方没有你能看到的笔记。",
+      noNotes: "还没有笔记。"
+    },
     explore: {
       searchPlaceholder: "搜索公开笔记…",
       noPublicNotes: "目前还没有公开笔记。",
@@ -644,7 +650,6 @@ export default {
     from: "从",
     to: "到",
     contains: "包含",
-    creatorHint: "点击笔记上的创建者名称即可按创建者筛选",
     eventDate: "活动日期",
     tasks: "待办",
     tasksAny: "不限",

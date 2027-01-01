@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "首頁",
+    myNotes: "我的筆記",
     workspaces: "工作區",
     newWorkspace: "新增工作區",
     notes: "筆記",
@@ -327,6 +328,11 @@ export default {
       tasksDone: "已完成 {{done}} / {{total}}",
       noTasks: "還沒有待辦事項。"
     },
+    userNotes: {
+      searchMine: "搜尋我的筆記…",
+      notFound: "找不到這位使用者，或對方沒有你能看到的筆記。",
+      noNotes: "還沒有筆記。"
+    },
     explore: {
       searchPlaceholder: "搜尋公開筆記…",
       noPublicNotes: "目前還沒有公開筆記。",
@@ -644,7 +650,6 @@ export default {
     from: "從",
     to: "到",
     contains: "包含",
-    creatorHint: "點擊筆記上的建立者名稱即可依建立者篩選",
     eventDate: "活動日期",
     tasks: "待辦",
     tasksAny: "不限",

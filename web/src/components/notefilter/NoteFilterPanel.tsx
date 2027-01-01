@@ -4,6 +4,7 @@ import { Pin, SlidersHorizontal, Star, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import { useIsLg } from "@/hooks/use-media-query"
+import type { Visibility } from "@/types/visibility"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 import { BLOCK_KINDS, type DateField, type DatePreset, type NoteFilters, type NoteSort, type SortOrder, type TaskStatus } from "./note-filters"
 
@@ -23,6 +24,11 @@ export interface NoteFilterPanelProps {
     /** Whether only archived notes show; pages without `onArchivedChange` have no such filter. */
     archived?: boolean
     onArchivedChange?: (archived: boolean) => void
+    /** Only notes with this visibility show; pages without `onVisibilityChange` have no such filter. */
+    visibility?: Visibility
+    /** Those to choose from. */
+    visibilities?: Visibility[]
+    onVisibilityChange?: (visibility?: Visibility) => void
     /** Whether only pinned notes show; pages without `onPinnedChange` have no such filter. */
     pinned?: boolean
     onPinnedChange?: (pinned: boolean) => void
@@ -105,7 +111,7 @@ function DateInput({ value, min, max, onChange, sheet }: { value: string; min?: 
     )
 }
 
-export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, contentFilters = false, archived = false, onArchivedChange, pinned = false, onPinnedChange, sheet = false, canReset, onClose }: NoteFilterPanelProps) {
+export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, contentFilters = false, archived = false, onArchivedChange, visibilities = [], visibility, onVisibilityChange, pinned = false, onPinnedChange, sheet = false, canReset, onClose }: NoteFilterPanelProps) {
     const { t } = useTranslation()
 
     const toggleKind = (id: string) =>
@@ -308,6 +314,24 @@ export function NoteFilterPanel({ filters, onChange, onReset, creator, tags, con
                             { value: "archived", label: t("common.archived") },
                         ]}
                     />
+                </Section>
+            )}
+
+            {onVisibilityChange && (
+                <Section title={t("common.visibility")}>
+                    <div className="flex flex-wrap gap-1.5">
+                        {visibilities.map((v) => (
+                            <button
+                                key={v}
+                                type="button"
+                                aria-pressed={visibility === v}
+                                onClick={() => onVisibilityChange(visibility === v ? undefined : v)}
+                                className={chipClass(visibility === v, sheet)}
+                            >
+                                {t(`visibility.${v}`)}
+                            </button>
+                        ))}
+                    </div>
                 </Section>
             )}
 

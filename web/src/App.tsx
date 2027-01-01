@@ -21,6 +21,7 @@ const OAuthAuthorize = lazy(() => import('./pages/auth/OAuthAuthorizePage'));
 const HomePage = lazy(() => import('./pages/home/HomePage'));
 const ExplorePage = lazy(() => import('./pages/explore/ExplorePage'));
 const ExploreNotePage = lazy(() => import('./pages/explore/ExploreNotePage'));
+const UserNotesPage = lazy(() => import('./pages/user/UserNotesPage'));
 const NotFound = lazy(() => import('./pages/errors/NotFoundPage'));
 const Setup = lazy(() => import('./pages/workspacesetup/WorkspaceSetupPage'));
 const NoteDetailPage = lazy(() => import('./pages/workspace/notes/NoteDetailPage'));
@@ -93,6 +94,7 @@ function App() {
             <Route path='explore' element={<ExplorePage />}>
               <Route path='notes/:noteId' element={<ExploreNotePage />} />
             </Route>
+            <Route path='users/:userId' element={<UserNotesPage />} />
             <Route element={<RequireAuth />}>
               <Route path='home' element={<HomePage />} />
               <Route path='account' element={<Navigate to="/account/account" replace />} />

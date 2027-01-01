@@ -6,6 +6,7 @@ export default {
   },
   menu: {
     home: "Home",
+    myNotes: "My notes",
     workspaces: "Workspaces",
     newWorkspace: "New workspace",
     notes: "Notes",
@@ -330,6 +331,11 @@ export default {
       tasksDone: "{{done}} of {{total}} done",
       noTasks: "No to-dos yet."
     },
+    userNotes: {
+      searchMine: "Search my notes…",
+      notFound: "No such user, or they have no notes you can see.",
+      noNotes: "No notes yet."
+    },
     explore: {
       searchPlaceholder: "Search public notes…",
       noPublicNotes: "No public notes yet.",
@@ -647,7 +653,6 @@ export default {
     from: "From",
     to: "To",
     contains: "Contains",
-    creatorHint: "Click a creator's name on a note to filter by them",
     eventDate: "Event date",
     tasks: "To-dos",
     tasksAny: "Any",

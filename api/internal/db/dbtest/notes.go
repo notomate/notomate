@@ -125,11 +125,11 @@ func archivedNotes(t *testing.T, s db.DB) {
 		if ids(list) != wantNotes || ids(found) != wantNotes {
 			t.Errorf("%s, archived %q: FindNotes %q, SearchNotes %q, want %q", step, archived, ids(list), ids(found), wantNotes)
 		}
-		tasks, err := s.CountTasks([]string{"ws"}, "u1")
+		tasks, err := s.CountTasks(model.NoteScope{WorkspaceIDs: []string{"ws"}, UserID: "u1"})
 		if err != nil || tasks.Open != wantOpen {
 			t.Errorf("%s: CountTasks %+v, %v, want %d open", step, tasks, err, wantOpen)
 		}
-		blocks, err := s.CountBlocks([]string{"ws"}, "u1")
+		blocks, err := s.CountBlocks(model.NoteScope{WorkspaceIDs: []string{"ws"}, UserID: "u1"})
 		if err != nil {
 			t.Fatal(err)
 		}

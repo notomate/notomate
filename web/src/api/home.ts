@@ -25,10 +25,13 @@ export interface HomeStats {
   /** Blocks per stored node type, in the notes the user may see. */
   blocks: { type: string; blocks: number; notes: number }[];
   tasks: { open: number; done: number };
+  /** How many notes there are, archived ones aside. */
+  notes: number;
   /** The most used tags in the notes the user may see, most used first. */
   tags: TagCount[];
 }
 
+/** Of one workspace's notes with `workspaceId`. */
 export const getHomeStats = async (days: number, workspaceId?: string): Promise<HomeStats> => {
   const params = new URLSearchParams({ days: String(days), timezoneOffset: String(-new Date().getTimezoneOffset()) });
   if (workspaceId) params.set('workspaceId', workspaceId);
