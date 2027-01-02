@@ -26,6 +26,10 @@ func TestResolve(t *testing.T) {
 		"https://www.instagram.com/share/BAK":      "https://www.instagram.com/reel/DC6_-b/?igsh=track",
 		"https://instagram.com/share/p/BAK/":       "https://www.instagram.com/p/DDw/?igsh=track",
 		"https://www.instagram.com/share/reel/out": "https://www.instagram.com/accounts/login/",
+		"https://www.facebook.com/share/p/1Ab/":    "https://www.facebook.com/ann/posts/pfbid0Xy?rdid=track",
+		"https://www.facebook.com/share/1Cd/":      "https://www.facebook.com/permalink.php?story_fbid=pfbid0Xy&id=615&rdid=track",
+		"https://www.facebook.com/share/r/1Ef/":    "https://www.facebook.com/reel/772/?rdid=track",
+		"https://fb.watch/abc/":                    "https://www.facebook.com/watch/?v=772&ref=track",
 	}
 	var requests []string
 	r := NewResolver()
@@ -62,6 +66,10 @@ func TestResolve(t *testing.T) {
 		{"https://instagram.com/share/p/BAK/", "https://www.instagram.com/p/DDw", nil, 1},
 		{"https://www.instagram.com/share/reel/gone", "", ErrNotFound, 1},
 		{"https://www.instagram.com/share/reel/out", "", ErrNotFound, 2},
+		{"https://www.facebook.com/share/p/1Ab/", "https://www.facebook.com/ann/posts/pfbid0Xy", nil, 1},
+		{"https://www.facebook.com/share/1Cd/", "https://www.facebook.com/permalink.php?id=615&story_fbid=pfbid0Xy", nil, 1},
+		{"https://www.facebook.com/share/r/1Ef/", "https://www.facebook.com/reel/772", nil, 1},
+		{"https://fb.watch/abc/", "https://www.facebook.com/watch/?v=772", nil, 1},
 		{"https://example.com/share/abc", "", ErrUnsupported, 0},
 		{"https://vt.tiktok.com.example.com/ZS1/", "", ErrUnsupported, 0},
 		{"https://vt.tiktok.com:8080/ZS1/", "", ErrUnsupported, 0},

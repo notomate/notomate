@@ -6,7 +6,7 @@ export interface UserPreferences {
     primaryColor?: string;
     /** Delete a blank note when leaving it. On unless set to false. */
     deleteBlankNotes?: boolean;
-    /** Load Threads, Instagram and TikTok posts in notes without a click. On unless set to false. */
+    /** Load Threads, Instagram, Facebook, X and TikTok posts in notes without a click. On unless set to false. */
     autoLoadEmbeds?: boolean;
 }
 

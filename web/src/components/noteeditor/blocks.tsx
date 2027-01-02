@@ -42,6 +42,7 @@ import AttachmentComponent from '@/components/editor/extensions/attachment/Attac
 import AudioNodeComponent from '@/components/editor/extensions/audionode/AudioNodeComponent'
 import CalendarNodeComponent from '@/components/editor/extensions/calendarnode/CalendarNodeComponent'
 import CarouselComponent from '@/components/editor/extensions/carouselnode/CarouselComponent'
+import FacebookEmbedComponent from '@/components/editor/extensions/facebookembed/FacebookEmbedComponent'
 import GoogleDirectionsNodeComponent from '@/components/editor/extensions/googlemaps/GoogleDirectionsNodeComponent'
 import GoogleMapNodeComponent from '@/components/editor/extensions/googlemaps/GoogleMapNodeComponent'
 import GooglePlacesNodeComponent from '@/components/editor/extensions/googlemaps/GooglePlacesNodeComponent'
@@ -56,11 +57,12 @@ import TiktokEmbedComponent from '@/components/editor/extensions/tiktokembed/Tik
 import VideoNodeComponent from '@/components/editor/extensions/videonode/VideoNodeComponent'
 import ViewComponent from '@/components/editor/extensions/viewnode/ViewComponent'
 import WikipediaNodeComponent from '@/components/editor/extensions/wikipedianode/WikipediaNodeComponent'
+import XEmbedComponent from '@/components/editor/extensions/xembed/XEmbedComponent'
 import YoutubeEmbedComponent from '@/components/editor/extensions/youtubeembed/YoutubeEmbedComponent'
 import { nodeSpec } from './nodeView'
 import { NEW_TABLE_ROWS, rowsFromTable, TableComponent } from './TableBlock'
 import { PENDING_IMAGE_TAG } from './plugins'
-import { InstagramIcon, ThreadsIcon, TiktokIcon, WikipediaIcon } from './icons'
+import { FacebookIcon, InstagramIcon, ThreadsIcon, TiktokIcon, WikipediaIcon, XIcon } from './icons'
 
 /** Block types of the note editor: the editor's text blocks plus the notomate nodes. */
 
@@ -195,6 +197,16 @@ export function noteBlocks(t: TFunction, { googleMapsEnabled }: NoteBlockOptions
       defaults: { url: null },
       toLink: urlLink,
       menu: { label: t('editor.InstagramEmbed'), icon: <InstagramIcon />, keywords: 'instagram ig reel social embed', group: embed },
+    }),
+    nodeSpec('facebookEmbed', FacebookEmbedComponent, {
+      defaults: { url: null },
+      toLink: urlLink,
+      menu: { label: t('editor.FacebookEmbed'), icon: <FacebookIcon />, keywords: 'facebook fb meta reel social embed', group: embed },
+    }),
+    nodeSpec('xEmbed', XEmbedComponent, {
+      defaults: { url: null },
+      toLink: urlLink,
+      menu: { label: t('editor.XEmbed'), icon: <XIcon />, keywords: 'x twitter tweet social embed', group: embed },
     }),
     nodeSpec('tiktokEmbed', TiktokEmbedComponent, {
       defaults: { url: null },

@@ -417,7 +417,7 @@ export default {
       deleteBlankNotes: "離開時刪除空白筆記",
       deleteBlankNotesDescription: "沒有標題和內容的私人筆記，會在您離開時刪除。共用、釘選、有留言的筆記和子筆記不會刪除。",
       autoLoadEmbeds: "自動載入內嵌",
-      autoLoadEmbedsDescription: "筆記中的 Threads、Instagram 和 TikTok 貼文會直接載入。關閉後，點擊才會載入。",
+      autoLoadEmbedsDescription: "筆記中的 Threads、Instagram、Facebook、X 和 TikTok 貼文會直接載入。關閉後，點擊才會載入。",
       keyScope: "權限",
       scopeMcpRead: "MCP 唯讀",
       scopeMcpWrite: "MCP 讀寫",
@@ -1396,6 +1396,8 @@ export default {
     "YoutubeEmbed":"YouTube",
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
+    "FacebookEmbed":"Facebook",
+    "XEmbed":"X",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"轉成連結",
     "embed":{

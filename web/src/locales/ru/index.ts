@@ -416,7 +416,7 @@ export default {
       deleteBlankNotes: "Удалять пустые заметки при выходе",
       deleteBlankNotesDescription: "Личная заметка без заголовка и содержимого удаляется, когда вы её покидаете. Общие, закреплённые, вложенные и прокомментированные заметки сохраняются.",
       autoLoadEmbeds: "Загружать встроенные публикации автоматически",
-      autoLoadEmbedsDescription: "Публикации Threads, Instagram и TikTok в заметках загружаются сразу. Если отключено, они загружаются по нажатию.",
+      autoLoadEmbedsDescription: "Публикации Threads, Instagram, Facebook, X и TikTok в заметках загружаются сразу. Если отключено, они загружаются по нажатию.",
       keyScope: "Доступ",
       scopeMcpRead: "MCP только чтение",
       scopeMcpWrite: "MCP чтение и запись",
@@ -1395,6 +1395,8 @@ export default {
     "YoutubeEmbed":"YouTube",
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
+    "FacebookEmbed":"Facebook",
+    "XEmbed":"X",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"Преобразовать в ссылку",
     "embed":{

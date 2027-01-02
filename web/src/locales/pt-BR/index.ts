@@ -422,7 +422,7 @@ export default {
       deleteBlankNotes: "Excluir notas vazias ao sair",
       deleteBlankNotesDescription: "Uma nota privada sem título e sem conteúdo é excluída quando você sai dela. Notas compartilhadas, fixadas, aninhadas ou com comentários são mantidas.",
       autoLoadEmbeds: "Carregar conteúdo incorporado automaticamente",
-      autoLoadEmbedsDescription: "As publicações do Threads, Instagram e TikTok nas notas são carregadas imediatamente. Quando desativado, são carregadas ao clicar.",
+      autoLoadEmbedsDescription: "As publicações do Threads, Instagram, Facebook, X e TikTok nas notas são carregadas imediatamente. Quando desativado, são carregadas ao clicar.",
       keyScope: "Acesso",
       scopeMcpRead: "MCP somente leitura",
       scopeMcpWrite: "MCP leitura e escrita",
@@ -1401,6 +1401,8 @@ export default {
     "YoutubeEmbed":"YouTube",
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
+    "FacebookEmbed":"Facebook",
+    "XEmbed":"X",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"Transformar em link",
     "embed":{

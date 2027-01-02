@@ -123,7 +123,7 @@ func (c converter) block(n node) string {
 			}
 		}
 		return strings.Join(items, "\n\n")
-	case "youtubeEmbed", "threadsEmbed", "instagramEmbed", "tiktokEmbed":
+	case "youtubeEmbed", "threadsEmbed", "instagramEmbed", "facebookEmbed", "xEmbed", "tiktokEmbed":
 		return autolink(attr("url"))
 	case "wikipediaNode":
 		article, _ := n.Attrs["article"].(map[string]any)

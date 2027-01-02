@@ -416,7 +416,7 @@ export default {
       deleteBlankNotes: "빈 노트를 나갈 때 삭제",
       deleteBlankNotesDescription: "제목과 내용이 없는 비공개 노트는 나갈 때 삭제됩니다. 공유, 고정, 하위 노트와 댓글이 있는 노트는 유지됩니다.",
       autoLoadEmbeds: "임베드 자동으로 불러오기",
-      autoLoadEmbedsDescription: "노트의 Threads, Instagram, TikTok 게시물을 바로 불러옵니다. 끄면 클릭할 때 불러옵니다.",
+      autoLoadEmbedsDescription: "노트의 Threads, Instagram, Facebook, X, TikTok 게시물을 바로 불러옵니다. 끄면 클릭할 때 불러옵니다.",
       keyScope: "권한",
       scopeMcpRead: "MCP 읽기 전용",
       scopeMcpWrite: "MCP 읽기 및 쓰기",
@@ -1395,6 +1395,8 @@ export default {
     "YoutubeEmbed":"YouTube",
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
+    "FacebookEmbed":"Facebook",
+    "XEmbed":"X",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"링크로 전환",
     "embed":{

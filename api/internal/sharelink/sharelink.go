@@ -1,5 +1,5 @@
-// Package sharelink turns the short links the Threads, TikTok and Instagram
-// apps copy into the full post URLs the embed blocks need. Browsers cannot do this
+// Package sharelink turns the short links the Threads, TikTok, Instagram
+// and Facebook apps copy into the full post URLs the embed blocks need. Browsers cannot do this
 // themselves: the redirects carry no CORS headers.
 package sharelink
 
@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	// ErrUnsupported means the URL is not a Threads, TikTok or Instagram link.
-	ErrUnsupported = errors.New("not a Threads, TikTok or Instagram link")
+	// ErrUnsupported means the URL is not a Threads, TikTok, Instagram or Facebook link.
+	ErrUnsupported = errors.New("not a Threads, TikTok, Instagram or Facebook link")
 	// ErrNotFound means the link does not lead to a post, e.g. because the
 	// post was deleted.
 	ErrNotFound = errors.New("the link does not lead to a post")
@@ -27,6 +27,8 @@ const maxRedirects = 5
 type site struct {
 	hosts map[string]bool
 	post  *regexp.Regexp
+	// query names the parameters that are part of a post's URL.
+	query []string
 }
 
 var sites = []site{
@@ -49,6 +51,14 @@ var sites = []site{
 			"instagram.com": true, "www.instagram.com": true,
 		},
 		post: regexp.MustCompile(`^/(?:p|reels?|tv)/[A-Za-z0-9_-]+`),
+	},
+	{
+		hosts: map[string]bool{
+			"facebook.com": true, "www.facebook.com": true, "m.facebook.com": true,
+			"web.facebook.com": true, "fb.watch": true,
+		},
+		post:  regexp.MustCompile(`^/(?:reel/\d+|[^/]+/(?:posts|videos|photos)/.*\w|(?:permalink|story|photo)\.php|photo/?$|watch/?$)`),
+		query: []string{"story_fbid", "id", "fbid", "v"},
 	},
 }
 
@@ -78,7 +88,7 @@ func (r *Resolver) Resolve(ctx context.Context, raw string) (string, error) {
 	}
 	for range maxRedirects + 1 {
 		if path := s.post.FindString(u.EscapedPath()); path != "" {
-			return "https://" + strings.ToLower(u.Host) + path, nil
+			return "https://" + strings.ToLower(u.Host) + path + s.queryOf(u), nil
 		}
 		if u, err = r.next(ctx, u); err != nil {
 			return "", err
@@ -88,6 +98,20 @@ func (r *Resolver) Resolve(ctx context.Context, raw string) (string, error) {
 		}
 	}
 	return "", ErrNotFound
+}
+
+// queryOf returns the part of u's query that names the post, with its "?".
+func (s *site) queryOf(u *url.URL) string {
+	kept := url.Values{}
+	for _, name := range s.query {
+		if v := u.Query().Get(name); v != "" {
+			kept.Set(name, v)
+		}
+	}
+	if len(kept) == 0 {
+		return ""
+	}
+	return "?" + kept.Encode()
 }
 
 // siteOf returns the site a URL belongs to, or nil. Hosts must match exactly,

@@ -420,7 +420,7 @@ export default {
       deleteBlankNotes: "Delete blank notes when leaving",
       deleteBlankNotesDescription: "A private note with no title and no content is deleted when you leave it. Shared, pinned, nested and commented notes are kept.",
       autoLoadEmbeds: "Load embeds automatically",
-      autoLoadEmbedsDescription: "Threads, Instagram and TikTok posts in notes load right away. When off, they load when you click them.",
+      autoLoadEmbedsDescription: "Threads, Instagram, Facebook, X and TikTok posts in notes load right away. When off, they load when you click them.",
       keyScope: "Access",
       scopeMcpRead: "MCP read-only",
       scopeMcpWrite: "MCP read and write",
@@ -1320,6 +1320,8 @@ export default {
     "YoutubeEmbed":"YouTube",
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
+    "FacebookEmbed":"Facebook",
+    "XEmbed":"X",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"Turn into link",
     "embed":{

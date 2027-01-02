@@ -38,7 +38,9 @@ import { CarouselItem } from '@/components/editor/extensions/carouselnode/types'
 import CalendarEventChip from '@/components/calendar/CalendarEventChip'
 import { timesFromAttrs } from '@/lib/event-times'
 import { useVideoSrc } from '@/hooks/use-video-src'
+import FacebookPost from '@/components/editor/extensions/facebookembed/FacebookPost'
 import InstagramPost from '@/components/editor/extensions/instagramembed/InstagramPost'
+import XPost from '@/components/editor/extensions/xembed/XPost'
 import ThreadsPost from '@/components/editor/extensions/threadsembed/ThreadsPost'
 import TiktokPost from '@/components/editor/extensions/tiktokembed/TiktokPost'
 import CarouselTile from './CarouselTile'
@@ -533,6 +535,10 @@ const Renderer: React.FC<RendererProps> = ({ content, workspaceId: workspaceIdPr
                 return <ThreadsPost key={key} url={node.attrs?.url} />
             case 'instagramEmbed':
                 return <InstagramPost key={key} url={node.attrs?.url} />
+            case 'facebookEmbed':
+                return <FacebookPost key={key} url={node.attrs?.url} />
+            case 'xEmbed':
+                return <XPost key={key} url={node.attrs?.url} />
             case 'tiktokEmbed':
                 return <TiktokPost key={key} url={node.attrs?.url} />
             case 'wikipediaNode': {

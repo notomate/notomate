@@ -422,7 +422,7 @@ export default {
       deleteBlankNotes: "Leere Notizen beim Verlassen löschen",
       deleteBlankNotesDescription: "Eine private Notiz ohne Titel und Inhalt wird gelöscht, wenn du sie verlässt. Geteilte, angeheftete, untergeordnete und kommentierte Notizen bleiben erhalten.",
       autoLoadEmbeds: "Einbettungen automatisch laden",
-      autoLoadEmbedsDescription: "Beiträge von Threads, Instagram und TikTok in Notizen werden sofort geladen. Wenn deaktiviert, werden sie erst beim Anklicken geladen.",
+      autoLoadEmbedsDescription: "Beiträge von Threads, Instagram, Facebook, X und TikTok in Notizen werden sofort geladen. Wenn deaktiviert, werden sie erst beim Anklicken geladen.",
       keyScope: "Zugriff",
       scopeMcpRead: "MCP nur lesen",
       scopeMcpWrite: "MCP lesen und schreiben",
@@ -1401,6 +1401,8 @@ export default {
     "YoutubeEmbed":"YouTube",
     "ThreadsEmbed":"Threads",
     "InstagramEmbed":"Instagram",
+    "FacebookEmbed":"Facebook",
+    "XEmbed":"X",
     "TiktokEmbed":"TikTok",
     "turnIntoLink":"In Link umwandeln",
     "embed":{

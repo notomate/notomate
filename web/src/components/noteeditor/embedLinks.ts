@@ -1,9 +1,11 @@
 import i18n from 'i18next'
 import { isShareLink, resolveShareLink } from '@/api/shareLink'
 import { defaultWikipediaLanguage, getWikipediaArticle, WIKIPEDIA_LANGUAGES } from '@/api/wikipedia'
+import { facebookPostUrl } from '@/components/editor/extensions/facebookembed/facebookUrl'
 import { instagramPostUrl } from '@/components/editor/extensions/instagramembed/instagramUrl'
 import { isValidThreadsUrl } from '@/components/editor/extensions/threadsembed/threadsUrl'
 import { isValidTiktokUrl } from '@/components/editor/extensions/tiktokembed/tiktokUrl'
+import { xPostUrl } from '@/components/editor/extensions/xembed/xUrl'
 import { extractYoutubeId } from '@/components/editor/extensions/youtubeembed/youtubeUrl'
 
 /** An embed block for a link: its type and attributes. */
@@ -47,7 +49,11 @@ function directEmbed(link: string, { hostname }: URL): LinkEmbed | null {
     return { type: 'tiktokEmbed', props: { url: link } }
   }
   const instagram = instagramPostUrl(link)
-  return instagram ? { type: 'instagramEmbed', props: { url: instagram } } : null
+  if (instagram) return { type: 'instagramEmbed', props: { url: instagram } }
+  const facebook = facebookPostUrl(link)
+  if (facebook) return { type: 'facebookEmbed', props: { url: facebook } }
+  const x = xPostUrl(link)
+  return x ? { type: 'xEmbed', props: { url: x } } : null
 }
 
 /**
@@ -67,7 +73,7 @@ export function embedFromLink(text: string): LinkEmbed | Promise<LinkEmbed> | nu
   const direct = directEmbed(text, url)
   if (direct) return direct
 
-  if ((['threads', 'tiktok', 'instagram'] as const).some((site) => isShareLink(site, text))) {
+  if ((['threads', 'tiktok', 'instagram', 'facebook'] as const).some((site) => isShareLink(site, text))) {
     return resolveShareLink(text).then((resolved) => {
       const embed = directEmbed(resolved, new URL(resolved))
       if (!embed) throw new Error(`Not a post: ${resolved}`)

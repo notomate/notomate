@@ -35,7 +35,7 @@ export const BLOCK_KINDS: BlockKind[] = [
     { id: "video", icon: Video, nodeTypes: ["video", "youtubeEmbed", "tiktokEmbed"] },
     { id: "audio", icon: Music, nodeTypes: ["audio"] },
     { id: "attachment", icon: Paperclip, nodeTypes: ["attachment"] },
-    { id: "embed", icon: Globe, nodeTypes: ["threadsEmbed", "instagramEmbed", "wikipediaNode"] },
+    { id: "embed", icon: Globe, nodeTypes: ["threadsEmbed", "instagramEmbed", "facebookEmbed", "xEmbed", "wikipediaNode"] },
     { id: "table", icon: Table, nodeTypes: ["table"] },
     { id: "view", icon: LayoutGrid, nodeTypes: ["viewNode"] },
     { id: "todo", icon: ListTodo, nodeTypes: ["taskList"] },
