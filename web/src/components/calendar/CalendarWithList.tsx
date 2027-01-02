@@ -3,7 +3,14 @@ import { useTranslation } from "react-i18next"
 import { dayKey } from "@/lib/event-times"
 import Calendar from "./Calendar"
 import type { CalendarEntry } from "./calendar-entries"
+import type { CalendarMode } from "./calendar-grid"
 import type { CalendarPeriod } from "./use-calendar-period"
+
+const SHOW_ALL_LABEL: Record<CalendarMode, string> = {
+    month: "noteViews.showWholeMonth",
+    week: "noteViews.showWholeWeek",
+    day: "noteViews.showWholeDay",
+}
 
 interface CalendarWithListProps {
     period: CalendarPeriod
@@ -17,7 +24,7 @@ interface CalendarWithListProps {
     listHeader?: ReactNode
     /** Takes the place of the list and its title. */
     detail?: ReactNode
-    /** The list of the period or picked day; it pads its own sides. */
+    /** The list of the period, or of the picked day or note; it pads its own sides. */
     children: ReactNode
 }
 
@@ -26,7 +33,7 @@ const CalendarWithList = ({
     period, entries, loading, onEventClick, selectedEventId, listActions, listHeader, detail, children,
 }: CalendarWithListProps) => {
     const { t } = useTranslation()
-    const { mode, date, selectedDay, setSelectedDay, changeDate, changeMode, days, title } = period
+    const { mode, date, selectedDay, setSelectedDay, selectedNoteId, toggleNote, changeDate, changeMode, days, title } = period
 
     return (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -40,6 +47,8 @@ const CalendarWithList = ({
                 onSelectDay={setSelectedDay}
                 onEventClick={onEventClick}
                 selectedEventId={selectedEventId}
+                onToggleNote={toggleNote}
+                selectedNoteId={selectedNoteId}
                 loading={loading}
             />
             {/* Beside the calendar the list is as tall as it and scrolls on its own;
@@ -50,20 +59,20 @@ const CalendarWithList = ({
                         <>
                             <div className="shrink-0 px-4 pb-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                                 <span className="font-medium">{title}</span>
-                                {selectedDay && (
+                                {(selectedDay || selectedNoteId) && (
                                     <button
                                         type="button"
                                         onClick={() => setSelectedDay(null)}
                                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
                                     >
-                                        {t(mode === "week" ? "noteViews.showWholeWeek" : "noteViews.showWholeMonth")}
+                                        {t(SHOW_ALL_LABEL[mode])}
                                     </button>
                                 )}
                                 {listActions && <div className="ms-auto">{listActions}</div>}
                             </div>
                             {listHeader && <div className="shrink-0 px-4 pb-2">{listHeader}</div>}
-                            {/* Keyed so another period or day starts from the top. */}
-                            <div key={selectedDay ?? `${mode}-${dayKey(days[0])}`} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+                            {/* Keyed so another period, day or note starts from the top. */}
+                            <div key={selectedNoteId ?? selectedDay ?? `${mode}-${dayKey(days[0])}`} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
                                 {children}
                             </div>
                         </>

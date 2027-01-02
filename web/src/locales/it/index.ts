@@ -698,6 +698,7 @@ export default {
     nextMonth: "Mese successivo",
     showWholeMonth: "Mostra tutto il mese",
     showWholeWeek: "Mostra tutta la settimana",
+    showWholeDay: "Mostra tutto il giorno",
     prevDay: "Giorno precedente",
     nextDay: "Giorno successivo",
     noNotes: "Nessuna nota in questo periodo",

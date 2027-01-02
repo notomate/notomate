@@ -692,6 +692,7 @@ export default {
     nextMonth: "次の月",
     showWholeMonth: "月全体を表示",
     showWholeWeek: "週全体を表示",
+    showWholeDay: "日全体を表示",
     prevDay: "前の日",
     nextDay: "次の日",
     noNotes: "この期間にノートはありません",

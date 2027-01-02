@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import { DAY_MINUTES, dayKey, minutesOn, type EventTimes } from "@/lib/event-times"
 import CalendarEvent from "./CalendarEvent"
-import { noteDotClass, type CalendarEntry } from "./calendar-entries"
+import CalendarNoteDot from "./CalendarNoteDot"
+import type { CalendarEntry } from "./calendar-entries"
 
 const HOUR_HEIGHT = 48
 /** How many minutes a dot covers, with a little room around it. */
@@ -23,6 +24,9 @@ interface CalendarTimeGridProps {
     /** Makes the events clickable. */
     onEventClick?: (id: string) => void
     selectedEventId?: string
+    /** Called with the note, and the day it is on, when its dot is clicked. */
+    onToggleNote?: (id: string, day: string) => void
+    selectedNoteId?: string | null
     /** Keeps the small-screen height at any width. */
     embedded?: boolean
 }
@@ -90,7 +94,7 @@ const layOutDay = (day: string, entries: CalendarEntry[]) => {
  * A week or a day by the hour. Events without a time, and the days in the middle of a
  * longer one, sit in the all-day row; notes are dots at the time they were created.
  */
-const CalendarTimeGrid = ({ days, byDay, selectedDay, onSelectDay, onEventClick, selectedEventId, embedded }: CalendarTimeGridProps) => {
+const CalendarTimeGrid = ({ days, byDay, selectedDay, onSelectDay, onEventClick, selectedEventId, onToggleNote, selectedNoteId, embedded }: CalendarTimeGridProps) => {
     const { t, i18n } = useTranslation()
     const scrollRef = useRef<HTMLDivElement>(null)
     const headerRef = useRef<HTMLDivElement>(null)
@@ -203,10 +207,13 @@ const CalendarTimeGrid = ({ days, byDay, selectedDay, onSelectDay, onEventClick,
                             )
                         })}
                         {dots.map(({ entry, start, column, columns: count, besideEvent }) => (
-                            <span
+                            <CalendarNoteDot
                                 key={entry.id}
+                                entry={entry}
                                 title={`${timeFmt.format(entry.createdAt)} ${entry.title}`}
-                                className={cn(noteDotClass, "absolute")}
+                                onToggle={onToggleNote}
+                                selected={entry.id === selectedNoteId}
+                                className="absolute p-1 -m-1"
                                 style={{
                                     top: (start / 60) * HOUR_HEIGHT + 2,
                                     ...(besideEvent

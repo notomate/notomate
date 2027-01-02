@@ -25,11 +25,11 @@ interface NoteCalendarViewProps {
     listProps?: Omit<ComponentProps<typeof NoteList>, "notes" | "getLinkTo">
 }
 
-/** Notes on a month, week or day calendar by their calendar blocks and creation dates, with that period's or a picked day's notes beside it. */
+/** Notes on a month, week or day calendar by their calendar blocks and creation dates, with the notes of that period or a picked day, or a picked note, beside it. */
 const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, listProps }: NoteCalendarViewProps) => {
     const { t } = useTranslation()
     const period = useCalendarPeriod()
-    const { days, from, to } = period
+    const { days, from, to, selectedNoteId } = period
 
     // Every day on screen, so a month's leading and trailing days show their notes too.
     const { range, createdRange } = useMemo(() => {
@@ -71,11 +71,12 @@ const NoteCalendarView = ({ queryKey, fetchNotes, enabled = true, getLinkTo, lis
 
     const entries = useMemo(() => noteEntries(notes, t("editor.titlePlaceholder")), [notes, t])
 
-    // With a day picked, only its notes; otherwise every note dated in the month, week or day itself.
+    // With a note picked, only that one; with a day picked, only its notes; otherwise every note dated in the month, week or day itself.
     const listed = useMemo(() => notes.filter((n) => {
+        if (selectedNoteId) return n.id === selectedNoteId
         const created = createdDay(n)
         return n.events?.some((e) => isWithin(e, from, to)) || (created >= from && created <= to)
-    }), [notes, from, to])
+    }), [notes, from, to, selectedNoteId])
 
     return (
         <CalendarWithList

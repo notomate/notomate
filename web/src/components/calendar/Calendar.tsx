@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import { dayKey } from "@/lib/event-times"
 import CalendarEvent from "./CalendarEvent"
+import CalendarNoteDot from "./CalendarNoteDot"
 import CalendarTimeGrid from "./CalendarTimeGrid"
-import { entriesByDay, noteDotClass, type CalendarEntry } from "./calendar-entries"
+import { entriesByDay, type CalendarEntry } from "./calendar-entries"
 import { periodLabel, shiftDate, visibleDays, type CalendarMode } from "./calendar-grid"
 
 /** The most events and notes a day of the month shows; the rest are counted. */
@@ -28,6 +29,9 @@ interface CalendarProps {
     /** Makes the events clickable, apart from the day they are on. */
     onEventClick?: (id: string) => void
     selectedEventId?: string
+    /** Called with the note, and the day it is on, when its dot is clicked. */
+    onToggleNote?: (id: string, day: string) => void
+    selectedNoteId?: string | null
     loading?: boolean
     /** Inside a note's own frame: no border, and the small-screen height at any width. */
     embedded?: boolean
@@ -35,9 +39,9 @@ interface CalendarProps {
 
 /**
  * Events, and notes on the day they were created, by month, week or day;
- * clicking a day of a month or week narrows the list beside it to that day.
+ * clicking a day of a month or week narrows the list beside it to that day, and a note's dot to that note.
  */
-const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay, onSelectDay, onEventClick, selectedEventId, loading, embedded }: CalendarProps) => {
+const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay, onSelectDay, onEventClick, selectedEventId, onToggleNote, selectedNoteId, loading, embedded }: CalendarProps) => {
     const { t, i18n } = useTranslation()
     const days = useMemo(() => visibleDays(mode, date), [mode, date])
     const today = dayKey(new Date())
@@ -105,6 +109,8 @@ const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay
                     onSelectDay={mode === "week" ? onSelectDay : undefined}
                     onEventClick={onEventClick}
                     selectedEventId={selectedEventId}
+                    onToggleNote={onToggleNote}
+                    selectedNoteId={selectedNoteId}
                     embedded={embedded}
                 />
             ) : (
@@ -142,10 +148,20 @@ const Calendar = ({ mode, onModeChange, date, onDateChange, entries, selectedDay
                                         <CalendarEvent key={e.id} entry={e} onClick={onEventClick} selected={e.id === selectedEventId} />
                                     ))}
                                     {(dots.length > 0 || hidden > 0) && (
-                                        <span className="h-2.5 flex items-center justify-center gap-0.5 lg:gap-1">
-                                            {dots.map((e) => <span key={e.id} className={noteDotClass} />)}
+                                        // The dots' buttons reach into the room left below them.
+                                        <span className="grow min-h-2.5 max-h-6 flex justify-center">
+                                            {dots.map((e) => (
+                                                <CalendarNoteDot
+                                                    key={e.id}
+                                                    entry={e}
+                                                    title={e.title}
+                                                    onToggle={onToggleNote}
+                                                    selected={e.id === selectedNoteId}
+                                                    className="w-3 only:w-7 flex justify-center pt-0.5 lg:pt-px"
+                                                />
+                                            ))}
                                             {hidden > 0 && (
-                                                <span className="text-[10px] leading-none text-muted-foreground tabular-nums">+{hidden}</span>
+                                                <span className="shrink-0 text-[10px] leading-none text-muted-foreground tabular-nums">+{hidden}</span>
                                             )}
                                         </span>
                                     )}

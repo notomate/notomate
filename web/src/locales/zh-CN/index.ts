@@ -693,6 +693,7 @@ export default {
     nextMonth: "下个月",
     showWholeMonth: "显示整个月",
     showWholeWeek: "显示整周",
+    showWholeDay: "显示整天",
     prevDay: "前一天",
     nextDay: "后一天",
     noNotes: "这段期间没有笔记",

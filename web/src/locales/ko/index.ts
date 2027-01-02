@@ -692,6 +692,7 @@ export default {
     nextMonth: "다음 달",
     showWholeMonth: "한 달 전체 보기",
     showWholeWeek: "한 주 전체 보기",
+    showWholeDay: "하루 전체 보기",
     prevDay: "이전 날",
     nextDay: "다음 날",
     noNotes: "이 기간에 노트가 없습니다",

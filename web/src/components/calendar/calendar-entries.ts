@@ -46,6 +46,3 @@ export const eventClass = (color?: string) =>
 /** An event's own color, light enough for text on it in both themes. */
 export const eventStyle = (color?: string): CSSProperties | undefined =>
     color ? { backgroundColor: `color-mix(in srgb, ${color} 25%, transparent)`, borderInlineStart: `3px solid ${color}` } : undefined
-
-/** A note on its creation date, shown as a dot. */
-export const noteDotClass = "shrink-0 w-1.5 h-1.5 lg:w-2 lg:h-2 rounded-full bg-neutral-400 dark:bg-neutral-300"

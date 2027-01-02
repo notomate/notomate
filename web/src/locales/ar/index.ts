@@ -710,6 +710,7 @@ export default {
     nextMonth: "الشهر التالي",
     showWholeMonth: "عرض الشهر كاملاً",
     showWholeWeek: "عرض الأسبوع كاملاً",
+    showWholeDay: "عرض اليوم كاملاً",
     prevDay: "اليوم السابق",
     nextDay: "اليوم التالي",
     noNotes: "لا توجد ملاحظات في هذه الفترة",
