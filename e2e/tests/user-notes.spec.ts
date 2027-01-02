@@ -98,6 +98,12 @@ test('my own page gathers every workspace and filters by visibility and archive'
   await expect(page.getByText('Archived three')).toBeVisible()
   await expect(page.getByText('Public two')).toBeHidden()
 
+  // The map takes the whole page, with the user floating over it.
+  await page.goto(`${url}?view=map`)
+  await expect(page.getByRole('heading', { name: account.username })).toBeVisible()
+  await expect(page.getByText('2 notes', { exact: true })).toBeVisible()
+  await expect(page.getByRole('definition')).toBeHidden()
+
   // A phone has no left column: the user and their activity are above the notes.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(url)

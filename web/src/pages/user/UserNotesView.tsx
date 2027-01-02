@@ -119,7 +119,7 @@ const UserNotesView = ({ user }: { user: UserProfile }) => {
         }
     }, [hasNextPage, isFetchingNextPage, isPlaceholderData, fetchNextPage])
 
-    // From `lg` the user is in a column at the left edge, which stays in every view;
+    // From `lg` the user is in a column at the left edge, which stays in the list and calendar;
     // below it, in a card above the notes. Activity goes there where the side column doesn't show.
     const isLg = useIsLg()
     const isXl = useMediaQuery("(min-width: 1280px)")
@@ -135,12 +135,13 @@ const UserNotesView = ({ user }: { user: UserProfile }) => {
         </div>
     )
 
-    // The map has no room for the card.
-    const nameChip = (
-        <span className="inline-flex items-center gap-1.5 max-w-full ps-1 pe-2.5 py-1 rounded-full text-xs font-medium shadow bg-white dark:bg-neutral-900 text-gray-700 dark:text-gray-200">
-            <Avatar name={user.name} avatarUrl={user.avatar_url} size={20} />
-            <span className="truncate">{user.name}</span>
-        </span>
+    // The map takes the whole page, with the user in a chip floating over it.
+    const userChip = (
+        <div className="inline-flex items-center gap-2 max-w-full ps-1 pe-3 py-1 rounded-full text-sm shadow bg-white dark:bg-neutral-900 text-muted-foreground">
+            <Avatar name={user.name} avatarUrl={user.avatar_url} size={28} />
+            <h1 className="min-w-0 truncate text-sm font-semibold text-heading">{user.name}</h1>
+            {stats.data && <span className="shrink-0 text-xs">{t("pages.home.activityCell", { count: stats.data.notes })}</span>}
+        </div>
     )
 
     // A note opens where the viewer may edit it, or read-only as Explore does.
@@ -179,9 +180,9 @@ const UserNotesView = ({ user }: { user: UserProfile }) => {
             view={view}
             onViewChange={setView}
             filter={{ activeCount, open: filterOpen, onOpenChange: setFilterOpen }}
-            chips={((floating && !isLg) || activeCount > 0) && (
+            chips={(floating || activeCount > 0) && (
                 <>
-                    {floating && !isLg && nameChip}
+                    {floating && userChip}
                     {archived && <FilterChip icon={Archive} label={t("common.archived")} removeLabel={t("common.clear")} onRemove={() => setArchived(false)} />}
                     {visibility && <FilterChip icon={Eye} label={t(`visibility.${visibility}`)} removeLabel={t("common.clear")} onRemove={() => setVisibility()} />}
                     {tags.map((tag) => <TagChip key={tag} tag={tag} onRemove={() => toggleTag(tag)} />)}
@@ -193,7 +194,7 @@ const UserNotesView = ({ user }: { user: UserProfile }) => {
     )
 
     if (view === "map") {
-        return withSidebar(
+        return (
             <div className="h-full">
                 <NoteMapView
                     queryKey={["user-notes", user.id, "map", base, params]}
